@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-for (const path of ["/", "/inbox", "/worlds", "/design", "/no-such-page", "/worlds/secret"]) {
+for (const path of ["/", "/inbox", "/worlds", "/design", "/no-such-page", "/worlds/secret", "/search", "/library", "/flags", "/graph", "/trash", "/import", "/settings", "/e/00000000-0000-4000-8000-000000000000", "/e/00000000-0000-4000-8000-000000000000/history"]) {
   test(`signed out, ${path} goes to sign-in`, async ({ request }) => {
     const r = await request.get(path, { maxRedirects: 0 });
     expect([r.status(), r.headers().location]).toEqual([307, "/sign-in"]);
@@ -12,7 +12,7 @@ test("signed out, page data is refused too", async ({ request }) => {
   const r = await request.get("/worlds", { headers: { rsc: "1" }, maxRedirects: 0 });
   expect(r.status()).toBe(307);
 });
-for (const path of ["/api/files/a.png", "/api/no-such-route"]) {
+for (const path of ["/api/files/a.png", "/api/no-such-route", "/api/files", "/api/search", "/api/graph", "/api/library", "/api/import", "/api/export", "/api/export/00000000-0000-4000-8000-000000000000", "/api/entries/00000000-0000-4000-8000-000000000000"]) {
   test(`signed out, ${path} is refused`, async ({ request }) => {
     for (const r of [await request.get(path), await request.post(path)]) {
       expect(r.status()).toBe(401);

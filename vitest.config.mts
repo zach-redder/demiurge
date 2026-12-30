@@ -17,7 +17,7 @@ export default defineConfig({
       },
       {
         resolve: { alias },
-        test: { name: "db", include: ["tests/db/**/*.test.ts"], environment: "node", maxWorkers: 4 },
+        test: { name: "db", include: ["tests/db/**/*.test.ts"], environment: "node", maxWorkers: 4, testTimeout: 20_000, hookTimeout: 20_000 } // Some rebuild a whole database,
       },
     ],
   },

@@ -13,12 +13,13 @@ export default defineConfig({
     { name: "site", dependencies: ["setup"], use: { storageState: STATE } },
   ],
   webServer: {
-    command: `node scripts/local-db.mjs start && node scripts/migrate.mjs && npx next start -H localhost -p ${port}`,
+    command: `node scripts/local-db.mjs start && node scripts/reset-e2e.mjs && node scripts/migrate.mjs && npm run -s db:seed && npx next start -H localhost -p ${port}`,
     url: `${site}/sign-in`,
     reuseExistingServer: false,
+    timeout: 90_000,
     env: {
       DATABASE_URL: "postgres://demiurge@127.0.0.1:5440/demiurge_e2e", BETTER_AUTH_URL: site, OWNER_EMAIL: OWNER,
-      BETTER_AUTH_SECRET: "only-for-browser-tests-on-this-computer", LINK_FILE: LINK, RESEND_API_KEY: "",
+      BETTER_AUTH_SECRET: "only-for-browser-tests-on-this-computer", LINK_FILE: LINK, RESEND_API_KEY: "", FILES_DIR: ".local/e2e-files",
     },
   },
 });
