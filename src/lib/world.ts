@@ -1,4 +1,5 @@
 import type { Times } from "./calendar";
+import type { Drawing } from "./chart";
 import type { Doc } from "./doc";
 import type { Work, Workspace } from "./work";
 
@@ -18,7 +19,7 @@ export type FlagKind = keyof typeof flagKinds;
 export const flagPlaces = ["text", "field", "entry", "map"] as const;
 export type FlagPlace = (typeof flagPlaces)[number];
 
-export type LinkOrigin = "mention" | "field" | "manual" | "beat" | "stop" | "part" | "pick";
+export type LinkOrigin = "mention" | "field" | "manual" | "beat" | "stop" | "part" | "pick" | "pin";
 export const credits = { me: "Made by me", ai: "Made with an AI tool", creator: "Made by a creator" } as const;
 export type CreditKind = keyof typeof credits;
 
@@ -30,9 +31,11 @@ export type Snapshot = {
   times?: Times;
   /** Missing from versions saved before workspaces. */
   work?: Work;
+  /** Only for 2D maps. */
+  drawing?: Drawing;
 };
 
 export type ViewFilters = { q?: string; type?: string[]; tag?: string[]; canon?: Canon[]; linksTo?: string; section?: string; sort?: "recent" | "title" };
 
 /** Relations the tool itself relies on. They can be renamed, but not removed. */
-export const FIXED_RELATIONS = ["mentions", "related", "part_of", "appears_in", "set_in", "sequel_to", "located_in", "orbits", "unfolds_in", "hinted_in", "revealed_in", "worked_on", "travels", "calls_at", "gathers"];
+export const FIXED_RELATIONS = ["mentions", "related", "part_of", "appears_in", "set_in", "sequel_to", "located_in", "orbits", "unfolds_in", "hinted_in", "revealed_in", "worked_on", "travels", "calls_at", "gathers", "shows", "map_of", "parent_of", "married_to", "heir_to", "leads"];

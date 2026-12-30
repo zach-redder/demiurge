@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "dri
 import type { Database } from "@/server/db";
 import { assets, assetUses, commissions, entries, entryTags, entryTypes, flags, links, relationTypes, revisions, tags, tasks, typeFields, writingDays } from "@/server/db/schema";
 import type { Times, WorldDate } from "@/lib/calendar";
+import { filesIn, pinsIn, type Drawing } from "@/lib/chart";
 import { assetsIn, countWords, docOf, flagsIn, mentionsIn, plainText, type Doc } from "@/lib/doc";
 import { isLinkKind, type Canon, type Snapshot } from "@/lib/world";
 import type { Work } from "@/lib/work";
@@ -16,7 +17,7 @@ export const TRASH_DAYS = 30;
 const live = isNull(entries.deletedAt);
 
 export type EntryPatch = Partial<{
-  title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, unknown>; authorNotes: string; times: Times; work: Work;
+  title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, unknown>; authorNotes: string; times: Times; work: Work; drawing: Drawing;
   canon: Canon; typeId: string; accent: Accent | null; icon: string | null; imageId: string | null;
 }>;
 type Reason = typeof revisions.$inferSelect["reason"];
@@ -42,8 +43,8 @@ async function snapshotOf(tx: Tx, entry: typeof entries.$inferSelect): Promise<S
     .where(and(eq(links.sourceId, entry.id), eq(links.origin, "field"), isNull(links.deletedAt))).orderBy(asc(links.position));
   const byField: Record<string, string[]> = {};
   for (const r of rows) if (r.fieldId) (byField[r.fieldId] ??= []).push(r.targetId);
-  const { title, aliases, summary, body, fields, authorNotes, canon, typeId, times, work } = entry;
-  return { title, aliases, summary, body, fields, authorNotes, canon, typeId, times, work, links: byField };
+  const { title, aliases, summary, body, fields, authorNotes, canon, typeId, times, work, drawing } = entry;
+  return { title, aliases, summary, body, fields, authorNotes, canon, typeId, times, work, ...(drawing ? { drawing } : {}), links: byField };
 }
 const writeRevision = async (tx: Tx, entry: typeof entries.$inferSelect, reason: Reason) => {
   await tx.insert(revisions).values({ entryId: entry.id, version: entry.version, snapshot: await snapshotOf(tx, entry), reason });
@@ -79,6 +80,20 @@ async function syncBody(tx: Tx, entry: typeof entries.$inferSelect) {
   for (const f of open) if (quotes.has(f.id) && quotes.get(f.id) !== f.quote) await tx.update(flags).set({ quote: quotes.get(f.id)! }).where(eq(flags.id, f.id));
 }
 
+/** Pins and pictures on a map, as rows, rebuilt from the drawing like mentions are from the text. */
+async function syncDrawing(tx: Tx, entry: typeof entries.$inferSelect) {
+  const pins = pinsIn(entry.drawing), files = [...filesIn(entry.drawing)], mine = and(eq(links.sourceId, entry.id), eq(links.origin, "pin")); pins.delete(entry.id);
+  const keep = pins.size ? (await tx.select({ id: entries.id }).from(entries).where(and(inArray(entries.id, [...pins]), eq(entries.universeId, entry.universeId)))).map((e) => e.id) : [];
+  await tx.delete(links).where(keep.length ? and(mine, sql`${links.targetId} not in ${keep}`) : mine);
+  if (keep.length) {
+    const relation = await relationByKey(tx, entry.universeId, "shows");
+    await tx.insert(links).values(keep.map((targetId, position) => ({ universeId: entry.universeId, sourceId: entry.id, targetId, relationTypeId: relation.id, origin: "pin" as const, position }))).onConflictDoNothing();
+  }
+  await tx.delete(assetUses).where(and(eq(assetUses.entryId, entry.id), eq(assetUses.place, "drawing")));
+  const known = files.length ? await tx.select({ id: assets.id }).from(assets).where(inArray(assets.id, files)) : [];
+  if (known.length) await tx.insert(assetUses).values(known.map((a) => ({ assetId: a.id, entryId: entry.id, place: "drawing" })));
+}
+
 export async function createEntry(db: Database | Tx, input: {
   id?: string; universeId: string; typeId: string; title: string; importBatchId?: string; reason?: Reason; useTemplate?: boolean;
 } & Omit<EntryPatch, "typeId" | "title">) {
@@ -92,6 +107,7 @@ export async function createEntry(db: Database | Tx, input: {
       canon: rest.canon ?? (type.group === "Workshop" ? "Brainstorm" : "Draft"),
     }).returning();
     await syncBody(tx, entry);
+    if (entry.drawing) await syncDrawing(tx, entry);
     await writeRevision(tx, entry, reason);
     return entry;
   });
@@ -114,6 +130,7 @@ export async function saveEntry(db: Database | Tx, id: string, version: number, 
     if (patch.fields) set.fields = Object.fromEntries(Object.entries({ ...now.fields, ...patch.fields }).filter(([, v]) => v !== null && v !== undefined && v !== ""));
     const [entry] = await tx.update(entries).set(set).where(eq(entries.id, id)).returning();
     if (patch.body !== undefined) await syncBody(tx, entry);
+    if (patch.drawing !== undefined) await syncDrawing(tx, entry);
     if (day && entry.words !== now.words) await tx.insert(writingDays).values({ universeId: entry.universeId, entryId: id, day, words: entry.words - now.words }).onConflictDoUpdate({ target: [writingDays.entryId, writingDays.day], set: { words: sql`${writingDays.words} + excluded.words` } });
     if (patch.imageId !== undefined) {
       await tx.delete(assetUses).where(and(eq(assetUses.entryId, id), eq(assetUses.place, "image")));
@@ -243,11 +260,12 @@ export async function restoreRevision(db: Database | Tx, revisionId: string) {
     const [entry] = await tx.select().from(entries).where(and(eq(entries.id, revision.entryId), live)).for("update");
     if (!entry) throw new NotFound();
     const { links: byField, ...content } = revision.snapshot, bodyText = plainText(content.body, await titlesFor(tx, content.body));
-    const [saved] = await tx.update(entries).set({ ...content, bodyText, words: countWords(bodyText), version: entry.version + 1 }).where(eq(entries.id, entry.id)).returning();
+    const [saved] = await tx.update(entries).set({ ...content, drawing: content.drawing ?? null, bodyText, words: countWords(bodyText), version: entry.version + 1 }).where(eq(entries.id, entry.id)).returning();
     const current = await snapshotOf(tx, saved);
     const known = new Set((await tx.select({ id: typeFields.id }).from(typeFields).where(isNull(typeFields.deletedAt))).map((f) => f.id));
     for (const fieldId of new Set([...Object.keys(current.links), ...Object.keys(byField)])) if (known.has(fieldId)) await writeLinkField(tx, saved, fieldId, byField[fieldId] ?? []);
     await syncBody(tx, saved);
+    await syncDrawing(tx, saved);
     await writeRevision(tx, saved, "restore");
     return saved;
   });
@@ -261,7 +279,7 @@ export async function mergeInto(db: Database | Tx, sourceId: string, targetId: s
     if (!source || !target) throw new NotFound();
     if ((await within(tx, [sourceId])).includes(targetId)) throw new Error("That page is inside this one, so they can’t be merged.");
     const added = source.body?.content?.length ? source.body.content : [{ type: "paragraph", content: [{ type: "text", text: source.title }] }];
-    await saveEntry(tx, targetId, target.version, { body: docOf(...(target.body?.content ?? []), ...added) }, "merge");
+    await saveEntry(tx, targetId, target.version, { body: docOf(...(target.body?.content ?? []), ...added), ...(source.drawing ? { drawing: target.drawing ? { ...target.drawing, layers: [...target.drawing.layers, ...source.drawing.layers] } : source.drawing } : {}) }, "merge");
     const names = async (id: string) => (await tagsOf(tx, [id])).map((t) => t.name);
     await setTags(tx, target.universeId, targetId, [...(await names(targetId)), ...(await names(sourceId))]);
     // Its place on the map goes along, unless the target already has one.

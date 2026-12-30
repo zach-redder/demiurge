@@ -1,9 +1,10 @@
 import type { Times } from "./calendar";
+import type { Drawing } from "./chart";
 import type { Doc } from "./doc";
 import type { Work } from "./work";
 
 export type Patch = Partial<{
-  title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, string | number | boolean | null>; authorNotes: string; times: Times; canon: string; accent: string | null; icon: string | null; imageId: string | null; work: Work;
+  title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, string | number | boolean | null>; authorNotes: string; times: Times; canon: string; accent: string | null; icon: string | null; imageId: string | null; work: Work; drawing: Drawing;
 }>;
 export type Change = { patch: Patch; links: Record<string, string[]> };
 export type SaveStatus = "saved" | "saving" | "offline" | "conflict" | "gone" | "refused";

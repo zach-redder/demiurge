@@ -47,10 +47,13 @@ export const starterRelations: [key: string, name: string, inverse: string][] = 
   ["hidden_in", "hidden in", "hides"],
   ["unlocks", "unlocks", "unlocked by"],
   ["uses", "uses", "used by"],
+  ["map_of", "map of", "mapped in"],
+  ["comes_from", "comes from", "root of"],
+  ["heir_to", "heir to", "has heir"],
 ];
 
 /** Goes up when something is added below. Universes that already exist are then offered what is marked with a newer number, once. */
-export const STARTER_VERSION = 4;
+export const STARTER_VERSION = 5;
 
 export type StarterField = { /** For facts the timelines read */ key?: string; since?: number; label: string; kind: FieldKind; choices?: string[]; to?: string[]; relation?: string; inverse?: boolean; secret?: boolean };
 export type StarterType = {
@@ -84,6 +87,7 @@ export const starterTypes: StarterType[] = [
   { key: "gate", map: { kind: "gate", size: 0.8, color: "brass", glow: 0.9 }, name: "Bellgate", group: "Cosmos", section: "worlds", icon: "gate", accent: "brass", fields: [one("Location", "located_in", places), text("Leads to")] },
   { key: "phenomenon", map: { kind: "nebula", size: 6, color: "violet", glow: 0.8 }, name: "Phenomenon", plural: "Phenomena", group: "Cosmos", section: "worlds", icon: "sparkle", accent: "violet", fields: [one("Location", "located_in", places), text("Effects")] },
   { key: "path", name: "Path", group: "Cosmos", section: "worlds", icon: "path", accent: "teal", fields: [keyed("joins", many("Joins", "related", places))] },
+  { since: 5, key: "chart", name: "Map", group: "Cosmos", section: "worlds", icon: "map", accent: "brass", face: "reading", layout: "chart", fields: [keyed("shows", one("Shows", "map_of", [...places, "ship", "ship_class"]))] },
   // People
   { key: "character", name: "Character", group: "People", section: "characters", icon: "user", accent: "teal", fields: [
     text("Pronouns"), one("Species or people", "species", ["species"]), one("Homeworld", "homeworld", ["world", "moon", "station"]), text("Occupation"),
@@ -96,6 +100,9 @@ export const starterTypes: StarterType[] = [
   { key: "house", name: "House or family", plural: "Houses and families", group: "People", section: "peoples", icon: "shield", accent: "ember", fields: [many("Head", "leads", ["character"], true), one("Seat", "located_in", places), text("Words")] },
   { key: "culture", name: "Culture", group: "People", section: "peoples", icon: "mask", accent: "violet", fields: [many("Found on", "located_in", places), many("Languages", "speaks", ["language"])], sections: ["Overview", "Customs", "Beliefs", "Food and dress", "Art", "Naming"] },
   { key: "language", name: "Language", group: "People", section: "peoples", icon: "translate", accent: "pale", layout: "language", sections: ["Overview", "Sounds", "Naming rules"] },
+  // Inside a language
+  { ...part("word", "Word", "quotes", "pale", [keyed("sound", text("Pronunciation")), keyed("speech", pick("Part of speech", "Noun", "Verb", "Adjective", "Adverb", "Pronoun", "Preposition", "Conjunction", "Number", "Particle", "Name")), keyed("root", many("Root", "comes_from", ["word"])), keyed("notes", long("Notes"))]), since: 5, group: "Inside a language" },
+  { ...part("phrase", "Phrase", "chat", "pale", [keyed("sound", text("Pronunciation")), keyed("literal", text("Word for word")), keyed("used", long("When it’s said"))]), since: 5, group: "Inside a language" },
   { key: "religion", name: "Religion or faith", plural: "Religions and faiths", group: "People", section: "peoples", icon: "flame", accent: "brass", fields: [text("Reveres"), many("Holy sites", "located_in", places)], sections: ["Beliefs", "Origin", "Rites and holy days", "Clergy", "Schisms"] },
   // Lore
   { key: "mechanism", name: "System", group: "Lore", section: "universe", icon: "gear", accent: "brass", sections: ["Overview", "How it works", "Limits", "What it costs"] },

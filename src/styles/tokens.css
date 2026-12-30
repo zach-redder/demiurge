@@ -29,6 +29,23 @@
   --color-pale: #8cc8ff;
   --color-danger: #ff6b6b;
 
+  /* Inks for hand-made maps. Never used in the interface itself */
+  --color-ink-sea: #12283f;
+  --color-ink-shallow: #1f4a61;
+  --color-ink-land: #59604a;
+  --color-ink-meadow: #6d7a4c;
+  --color-ink-forest: #34503f;
+  --color-ink-marsh: #465a52;
+  --color-ink-sand: #a08a5e;
+  --color-ink-snow: #c9d3de;
+  --color-ink-stone: #4a5060;
+  --color-ink-rock: #6b6a73;
+  --color-ink-lava: #a2452c;
+  --color-ink-wood: #6b4e37;
+  --color-ink-paper: #cdbf9d;
+  --color-ink-night: #0b101d;
+  --color-ink-chalk: #eef0f6;
+
   /* Type */
   --font-display: var(--font-cinzel), "Times New Roman", serif;
   --font-reading: var(--font-literata), Georgia, serif;

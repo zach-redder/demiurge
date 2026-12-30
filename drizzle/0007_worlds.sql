@@ -1,0 +1,2 @@
+ALTER TABLE "entries" ADD COLUMN "drawing" jsonb;--> statement-breakpoint
+CREATE UNIQUE INDEX "idx_links_pin_unique" ON "links" USING btree ("source_id","target_id") WHERE "links"."origin" = 'pin' and "links"."deleted_at" is null;

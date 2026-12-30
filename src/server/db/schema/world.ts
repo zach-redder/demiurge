@@ -3,6 +3,7 @@ import { boolean, customType, date, index, integer, jsonb, pgTable, text, timest
 import type { Accent } from "@/components/ui/cx";
 import type { Canon, CreditKind, FieldKind, FieldOptions, FlagKind, FlagPlace, LinkOrigin, Snapshot, ViewFilters } from "@/lib/world";
 import type { Calendar, Times, WorldDate } from "@/lib/calendar";
+import type { Drawing } from "@/lib/chart";
 import type { Doc } from "@/lib/doc";
 import type { Look, MapSettings, Orbit, PathLook, PathPoint, RegionShape, Shape, StateLook, Vec, ViewData } from "@/lib/map";
 import type { Slot, Work } from "@/lib/work";
@@ -72,6 +73,8 @@ export const entries = pgTable("entries", {
   /** What its workspace is set to, such as a card frame or a checklist. */
   work: jsonb().$type<Work>().notNull().default({}),
   words: integer().notNull().default(0),
+  /** What a 2D map is made of. */
+  drawing: jsonb().$type<Drawing>(),
   accent: text().$type<Accent>(),
   icon: text(),
   imageId: uuid(),
@@ -124,6 +127,7 @@ export const links = pgTable("links", {
   index("idx_links_target_id").on(t.targetId).where(live(t)),
   uniqueIndex("idx_links_mention_unique").on(t.sourceId, t.targetId).where(sql`${t.origin} = 'mention' and ${t.deletedAt} is null`),
   uniqueIndex("idx_links_field_unique").on(t.sourceId, t.fieldId, t.targetId).where(sql`${t.origin} = 'field' and ${t.deletedAt} is null`),
+  uniqueIndex("idx_links_pin_unique").on(t.sourceId, t.targetId).where(sql`${t.origin} = 'pin' and ${t.deletedAt} is null`),
   // Part of one thing at a time.
   uniqueIndex("idx_links_part_unique").on(t.sourceId).where(sql`${t.origin} = 'part' and ${t.deletedAt} is null`),
   uniqueIndex("idx_links_manual_unique").on(t.sourceId, t.relationTypeId, t.targetId).where(sql`${t.origin} = 'manual' and ${t.deletedAt} is null`),

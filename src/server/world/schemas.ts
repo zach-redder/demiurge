@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { chartFonts, chartKinds, inks, lineStyles, textures, type ChartFont, type ChartKind, type Drawing, type LineStyle, type Texture } from "@/lib/chart";
 import type { Doc } from "@/lib/doc";
 import { cardFrames, workspaces, type CardFrame, type Workspace } from "@/lib/work";
 import { canons, credits, fieldKinds, flagKinds, flagPlaces, type FieldKind, type FlagKind, type CreditKind, type ViewFilters } from "@/lib/world";
@@ -35,9 +36,26 @@ export const work = z.strictObject({
 }).partial();
 
 
+const spot = z.tuple([z.number().min(-100_000).max(100_000), z.number().min(-100_000).max(100_000)]), size = z.number().min(0).max(20_000), share = z.number().min(0).max(1), turn = z.number().min(-360).max(360), named = z.string().min(1).max(64);
+const ink = z.union([keysOf(inks), z.string().regex(/^#[0-9a-f]{6}$/i)]), texture = keysOf<Texture>(textures), run = z.array(spot).min(2).max(5000);
+const item = z.discriminatedUnion("t", [
+  z.strictObject({ id: named, t: z.literal("area"), points: run, ink, texture, smooth: z.boolean(), rough: share, soft: size, opacity: share, edge: ink.nullable(), width: size, shore: z.boolean() }),
+  z.strictObject({ id: named, t: z.literal("line"), points: run, ink, style: keysOf<LineStyle>(lineStyles), smooth: z.boolean(), rough: share, width: size, opacity: share }),
+  z.strictObject({ id: named, t: z.literal("symbol"), at: spot, symbol: line(40), file: id.nullable(), size, turn, ink }),
+  z.strictObject({ id: named, t: z.literal("label"), at: spot, text: line(500), font: keysOf<ChartFont>(chartFonts), italic: z.boolean(), size, spacing: z.number().min(-100).max(1000), turn, ink, curve: run.nullable() }),
+  z.strictObject({ id: named, t: z.literal("pin"), at: spot, entryId: id, named: z.boolean(), size }),
+  z.strictObject({ id: named, t: z.literal("picture"), at: spot, w: size, h: size, turn, file: id, opacity: share }),
+]);
+const side = z.number().min(100).max(20_000);
+export const drawing = z.strictObject({
+  kind: keysOf<ChartKind>(chartKinds), size: z.tuple([side, side]), ground: z.strictObject({ ink, texture, file: id.nullable() }), grid: z.strictObject({ on: z.boolean(), step: z.number().min(5).max(5000) }),
+  scale: z.strictObject({ on: z.boolean(), at: spot, length: size, label: line(120) }), compass: z.strictObject({ on: z.boolean(), at: spot, size, turn, label: line(40) }),
+  layers: z.array(z.strictObject({ id: named, name: line(120), hidden: z.boolean(), locked: z.boolean(), opacity: share, items: z.array(item).max(10_000) })).max(100),
+}) satisfies z.ZodType<Drawing>;
+
 export const patch = z.strictObject({
   title: line(500), aliases: z.array(line(300)).max(100), summary: line(4000), body: doc.nullable(), fields: z.record(id, z.union([line(50_000), z.number(), z.boolean(), z.null()])),
-  authorNotes: line(200_000), times, work, canon: z.enum(canons), typeId: id, accent: accent.nullable(), icon: line(40).nullable(), imageId: id.nullable(),
+  authorNotes: line(200_000), times, work, drawing, canon: z.enum(canons), typeId: id, accent: accent.nullable(), icon: line(40).nullable(), imageId: id.nullable(),
 }).partial();
 export const save = z.strictObject({ version: z.number().int().positive(), patch: patch.optional(), links: z.record(id, z.array(id).max(500)).optional(), day: day.optional() });
 
