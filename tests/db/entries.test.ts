@@ -27,7 +27,7 @@ const save = async (id: string, patch: Parameters<typeof saveEntry>[3]) => saveE
 describe("starting types", () => {
   it("come with fields that point at real types and relations", async () => {
     const relations = new Set((await getRelations(t.db, universeId)).map((r) => r.id)), ids = new Set(types.map((x) => x.id));
-    expect(types).toHaveLength(40);
+    expect(types).toHaveLength(41);
     for (const f of types.flatMap((x) => x.fields).filter((x) => x.kind === "link" || x.kind === "links")) {
       expect(relations.has(f.options.relationTypeId!), f.label).toBe(true);
       expect(f.options.typeIds!.length && f.options.typeIds!.every((i) => ids.has(i)), f.label).toBe(true);

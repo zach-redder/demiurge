@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { Database } from "@/server/db";
-import { assets, assetUses, entries, entryTags, entryTypes, flags, links, relationTypes, revisions, tags, typeFields } from "@/server/db/schema";
+import { assets, assetUses, commissions, entries, entryTags, entryTypes, flags, links, relationTypes, revisions, tags, tasks, typeFields } from "@/server/db/schema";
+import type { Times, WorldDate } from "@/lib/calendar";
 import { assetsIn, docOf, flagsIn, mentionsIn, plainText, type Doc } from "@/lib/doc";
 import { isLinkKind, type Canon, type Snapshot } from "@/lib/world";
 import type { Accent } from "@/components/ui/cx";
@@ -10,7 +11,7 @@ export const TRASH_DAYS = 30;
 const live = isNull(entries.deletedAt);
 
 export type EntryPatch = Partial<{
-  title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, unknown>; authorNotes: string;
+  title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, unknown>; authorNotes: string; times: Times;
   canon: Canon; typeId: string; accent: Accent | null; icon: string | null; imageId: string | null;
 }>;
 type Reason = typeof revisions.$inferSelect["reason"];
@@ -36,8 +37,8 @@ async function snapshotOf(tx: Tx, entry: typeof entries.$inferSelect): Promise<S
     .where(and(eq(links.sourceId, entry.id), eq(links.origin, "field"), isNull(links.deletedAt))).orderBy(asc(links.position));
   const byField: Record<string, string[]> = {};
   for (const r of rows) if (r.fieldId) (byField[r.fieldId] ??= []).push(r.targetId);
-  const { title, aliases, summary, body, fields, authorNotes, canon, typeId } = entry;
-  return { title, aliases, summary, body, fields, authorNotes, canon, typeId, links: byField };
+  const { title, aliases, summary, body, fields, authorNotes, canon, typeId, times } = entry;
+  return { title, aliases, summary, body, fields, authorNotes, canon, typeId, times, links: byField };
 }
 const writeRevision = async (tx: Tx, entry: typeof entries.$inferSelect, reason: Reason) => {
   await tx.insert(revisions).values({ entryId: entry.id, version: entry.version, snapshot: await snapshotOf(tx, entry), reason });
@@ -150,12 +151,13 @@ export async function addLink(db: Tx, input: { universeId: string; sourceId: str
     .onConflictDoUpdate({ target: [links.sourceId, links.relationTypeId, links.targetId], targetWhere: sql`origin = 'manual' and deleted_at is null`, set: { note: input.note ?? "" } });
 }
 export const removeLink = (db: Tx, id: string) => db.update(links).set({ deletedAt: new Date() }).where(and(eq(links.id, id), eq(links.origin, "manual")));
-export const noteLink = (db: Tx, id: string, note: string) => db.update(links).set({ note }).where(eq(links.id, id));
+/** What the owner knows about a connection: a note, and when it held. */
+export const describeLink = (db: Tx, id: string, about: { note: string; starts: WorldDate | null; ends: WorldDate | null }) => db.update(links).set(about).where(and(eq(links.id, id), isNull(links.deletedAt)));
 
 /** Every link touching an entry, read from its side: the relation's name when it's the source, the opposite name when it's the target. */
 export async function linksOf(db: Tx, id: string) {
   const rows = await db.select({
-    id: links.id, sourceId: links.sourceId, targetId: links.targetId, origin: links.origin, fieldId: links.fieldId, contexts: links.contexts, note: links.note, position: links.position,
+    id: links.id, sourceId: links.sourceId, targetId: links.targetId, origin: links.origin, fieldId: links.fieldId, contexts: links.contexts, note: links.note, position: links.position, kind: links.kind, spot: links.spot, starts: links.starts, ends: links.ends,
     relationId: relationTypes.id, name: relationTypes.name, inverse: relationTypes.inverse, order: relationTypes.position, fieldInverse: typeFields.options,
   }).from(links).innerJoin(relationTypes, eq(relationTypes.id, links.relationTypeId)).leftJoin(typeFields, eq(typeFields.id, links.fieldId))
     .where(and(or(eq(links.sourceId, id), eq(links.targetId, id)), isNull(links.deletedAt))).orderBy(asc(relationTypes.position), asc(links.position), asc(links.createdAt));
@@ -213,7 +215,7 @@ export async function purge(db: Database | Tx, which: { ids: string[] } | { olde
     const files = await tx.delete(assets).where(inArray(assets.entryId, ids)).returning({ id: assets.id, path: assets.path });
     if (files.length) await tx.delete(assetUses).where(inArray(assetUses.assetId, files.map((f) => f.id)));
     await tx.delete(links).where(or(inArray(links.sourceId, ids), inArray(links.targetId, ids)));
-    for (const t of [revisions, entryTags, flags, assetUses]) await tx.delete(t).where(inArray(t.entryId, ids));
+    for (const t of [revisions, entryTags, flags, assetUses, tasks, commissions]) await tx.delete(t).where(inArray(t.entryId, ids));
     await tx.delete(entries).where(inArray(entries.id, ids));
     return files.flatMap((f) => (f.path ? [f.path] : []));
   });

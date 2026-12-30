@@ -12,6 +12,6 @@ export async function entryData(id: string): Promise<EntryData | null> {
   const { db } = await here(), entry = await getEntry(db, id);
   if (!entry) return null;
   const [body, links, tags, flags, asset] = await Promise.all([withCurrentTitles(db, entry.body), linksOf(db, id), tagsOf(db, [id]), flagsOf(db, id), assetOfEntry(db, id)]);
-  const { typeId, title, aliases, summary, fields, authorNotes, canon, accent, icon, imageId, version, pinnedAt, createdAt, updatedAt } = entry;
-  return { entry: { id, typeId, title, aliases, summary, body, fields, authorNotes, canon, accent, icon, imageId, version, pinned: Boolean(pinnedAt), createdAt, updatedAt }, links, tags: tags.map((t) => t.name), flags, asset };
+  const { typeId, title, aliases, summary, fields, authorNotes, times, canon, accent, icon, imageId, version, pinnedAt, createdAt, updatedAt } = entry;
+  return { entry: { id, typeId, title, aliases, summary, body, fields, authorNotes, times, canon, accent, icon, imageId, version, pinned: Boolean(pinnedAt), createdAt, updatedAt }, links, tags: tags.map((t) => t.name), flags, asset };
 }

@@ -1,10 +1,11 @@
+import type { Times } from "./calendar";
 import type { Doc } from "./doc";
 
 export const canons = ["Brainstorm", "Draft", "Canon", "Retired"] as const;
 export type Canon = (typeof canons)[number];
 
 export const fieldKinds = {
-  text: "Text", long: "Long text", number: "Number", date: "Date", choice: "Choice", boolean: "Yes or no",
+  text: "Text", long: "Long text", number: "Number", date: "Date", when: "Rough date", choice: "Choice", boolean: "Yes or no",
   link: "Link to an entry", links: "List of links", image: "Image", color: "Color",
 } as const;
 export type FieldKind = keyof typeof fieldKinds;
@@ -14,7 +15,7 @@ export type FieldOptions = { choices?: string[]; typeIds?: string[]; relationTyp
 export const flagKinds = { work: "Needs work", question: "Open question", check: "Check facts", idea: "Idea" } as const;
 export type FlagKind = keyof typeof flagKinds;
 
-export type LinkOrigin = "mention" | "field" | "manual";
+export type LinkOrigin = "mention" | "field" | "manual" | "beat";
 export const credits = { me: "Made by me", ai: "Made with an AI tool", creator: "Made by a creator" } as const;
 export type CreditKind = keyof typeof credits;
 
@@ -22,6 +23,8 @@ export type CreditKind = keyof typeof credits;
 export type Snapshot = {
   title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, unknown>;
   authorNotes: string; canon: Canon; typeId: string; links: Record<string, string[]>;
+  /** Missing from versions saved before pages had dates. */
+  times?: Times;
 };
 
 export type ViewFilters = { q?: string; type?: string[]; tag?: string[]; canon?: Canon[]; linksTo?: string; section?: string; sort?: "recent" | "title" };

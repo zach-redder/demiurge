@@ -1,4 +1,5 @@
 import type { Accent } from "@/components/ui/cx";
+import { titleStyles } from "@/lib/story";
 import type { FieldKind } from "@/lib/world";
 
 /** What a new universe starts with. After that it is data the owner edits; none of this is read again. */
@@ -32,11 +33,18 @@ export const starterRelations: [key: string, name: string, inverse: string][] = 
   ["causes", "causes", "caused by"],
   ["reveals", "reveals", "revealed by"],
   ["shows", "shows", "shown in"],
+  ["unfolds_in", "unfolds in", "advances"],
+  ["hinted_in", "hinted in", "hints at"],
+  ["revealed_in", "revealed in", "reveals"],
+  ["worked_on", "worked on", "made with"],
 ];
 
-export type StarterField = { label: string; kind: FieldKind; choices?: string[]; to?: string[]; relation?: string; inverse?: boolean; secret?: boolean };
+/** Goes up when something is added below. Universes that already exist are then offered what is marked with a newer number, once. */
+export const STARTER_VERSION = 2;
+
+export type StarterField = { /** For facts the timelines read */ key?: string; since?: number; label: string; kind: FieldKind; choices?: string[]; to?: string[]; relation?: string; inverse?: boolean; secret?: boolean };
 export type StarterType = {
-  key: string; name: string; plural?: string; group: string; section: string; icon: string; accent: Accent;
+  since?: number; key: string; name: string; plural?: string; group: string; section: string; icon: string; accent: Accent;
   face?: "display" | "reading"; layout?: string; fields?: StarterField[]; sections?: string[];
 };
 const text = (label: string): StarterField => ({ label, kind: "text" });
@@ -44,6 +52,9 @@ const long = (label: string): StarterField => ({ label, kind: "long" });
 const one = (label: string, relation: string, to: string[]): StarterField => ({ label, kind: "link", relation, to });
 const many = (label: string, relation: string, to: string[], inverse?: boolean): StarterField => ({ label, kind: "links", relation, to, inverse });
 const pick = (label: string, ...choices: string[]): StarterField => ({ label, kind: "choice", choices });
+
+const keyed = (key: string, f: StarterField, since?: number): StarterField => ({ ...f, key, since });
+const style = keyed("title_style", pick("Title style", ...titleStyles), 2);
 
 const worldSections = ["Overview", "Geography", "Peoples and cultures", "History", "Politics", "Economy", "Places of note", "In the stories"];
 const settled = [text("Climate"), text("Day length"), text("Population"), many("Rulers", "leads", ["faction", "house", "character"], true), text("Resources")];
@@ -90,11 +101,15 @@ export const starterTypes: StarterType[] = [
   { key: "era", name: "Era", group: "Lore", section: "lore", icon: "hourglass", accent: "brass" },
   // Story
   { key: "piece", name: "Content piece", group: "Story", section: "stories", icon: "book", accent: "brass", face: "reading", layout: "piece", fields: [
-    pick("Medium", "Novel", "Novella", "Short story", "Film", "Short film", "TV show", "YouTube video", "Comic", "Card game", "Board game", "Video game", "Song", "Score", "Poem", "ARG", "Map", "Art print", "Handbook", "Website"),
-    one("Series", "part_of", ["series"]), many("Settings", "set_in", places), many("Cast", "appears_in", ["character"], true), one("Sequel to", "sequel_to", ["piece"]), long("Logline"),
+    keyed("medium", pick("Medium", "Novel", "Novella", "Short story", "Film", "Short film", "TV show", "YouTube video", "Comic", "Card game", "Board game", "Video game", "Song", "Score", "Poem", "ARG", "Map", "Art print", "Handbook", "Website")),
+    keyed("status", pick("Stage", "Idea", "Outline", "Drafting", "Revising", "Done", "Released"), 2),
+    keyed("release", { label: "Release date", kind: "when" }, 2), keyed("phase", one("Phase", "part_of", ["phase"]), 2),
+    keyed("series", one("Series", "part_of", ["series"])), keyed("settings", many("Settings", "set_in", places)), keyed("cast", many("Cast", "appears_in", ["character"], true)), keyed("sequel", one("Sequel to", "sequel_to", ["piece"])),
+    keyed("logline", long("Logline")), keyed("pitch", long("Pitch"), 2), keyed("headliner", { label: "Headliner", kind: "boolean" }, 2), style, keyed("research", many("Research", "related", ["research"]), 2),
   ] },
-  { key: "series", name: "Series", plural: "Series", group: "Story", section: "stories", icon: "books", accent: "brass", face: "reading" },
-  { key: "phase", name: "Phase", group: "Story", section: "stories", icon: "stack", accent: "violet", face: "reading" },
+  { key: "series", name: "Series", plural: "Series", group: "Story", section: "stories", icon: "books", accent: "brass", face: "reading", fields: [style] },
+  { key: "phase", name: "Phase", group: "Story", section: "stories", icon: "stack", accent: "violet", face: "reading", fields: [keyed("opens", { label: "Opens", kind: "when" }, 2), keyed("closes", { label: "Closes", kind: "when" }, 2)] },
+  { since: 2, key: "convergence", name: "Convergence", group: "Story", section: "stories", icon: "sparkle", accent: "ember", face: "reading", fields: [keyed("pieces", many("Pieces", "part_of", ["piece"], true))] },
   { key: "thread", name: "Plot thread", group: "Story", section: "stories", icon: "path", accent: "teal", face: "reading" },
   { key: "reveal", name: "Reveal", group: "Story", section: "stories", icon: "eye", accent: "ember", face: "reading" },
   { key: "scene_idea", name: "Scene idea", group: "Story", section: "stories", icon: "film", accent: "pale", face: "reading", fields: [one("Might belong to", "part_of", ["piece"])] },

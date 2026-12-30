@@ -16,9 +16,19 @@ const okDoc = (n: unknown, depth = 0): n is Doc => {
 };
 export const doc = z.custom<Doc>((v) => okDoc(v) && v.type === "doc", "Not a document");
 
+export const worldDate = z.strictObject({ era: id, year: z.number().int().min(-1_000_000).max(1_000_000_000), part: z.number().int().min(0).max(99).optional(), day: z.number().int().min(1).max(100_000).optional() });
+export const times = z.strictObject({ from: worldDate, to: worldDate, states: z.array(z.strictObject({ id, at: worldDate, label: line(300), note: line(4000).optional() })).max(200) }).partial();
+export const calendar = z.strictObject({
+  eras: z.array(z.strictObject({ id, years: z.number().int().min(1).max(1_000_000_000).nullable(), countsDown: z.boolean().optional() })).max(200),
+  parts: z.array(z.strictObject({ name: line(60).trim().min(1), days: z.number().int().min(1).max(100_000) })).max(100),
+  partName: line(40).trim().min(1), dayName: line(40).trim().min(1), yearName: line(40).trim().min(1),
+});
+/** A real calendar day, such as 2031-06-14. */
+export const day = z.iso.date();
+
 export const patch = z.strictObject({
   title: line(500), aliases: z.array(line(300)).max(100), summary: line(4000), body: doc.nullable(), fields: z.record(id, z.union([line(50_000), z.number(), z.boolean(), z.null()])),
-  authorNotes: line(200_000), canon: z.enum(canons), typeId: id, accent: accent.nullable(), icon: line(40).nullable(), imageId: id.nullable(),
+  authorNotes: line(200_000), times, canon: z.enum(canons), typeId: id, accent: accent.nullable(), icon: line(40).nullable(), imageId: id.nullable(),
 }).partial();
 export const save = z.strictObject({ version: z.number().int().positive(), patch: patch.optional(), links: z.record(id, z.array(id).max(500)).optional() });
 

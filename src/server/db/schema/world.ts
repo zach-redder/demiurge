@@ -1,8 +1,10 @@
 import { sql, type SQL } from "drizzle-orm";
-import { boolean, customType, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { boolean, customType, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import type { Accent } from "@/components/ui/cx";
 import type { Canon, CreditKind, FieldKind, FieldOptions, FlagKind, LinkOrigin, Snapshot, ViewFilters } from "@/lib/world";
+import type { Calendar, Times, WorldDate } from "@/lib/calendar";
 import type { Doc } from "@/lib/doc";
+import type { BeatKind, CommissionStatus, TaskStatus } from "@/lib/story";
 
 const id = () => uuid().primaryKey().default(sql`uuid_generate_v4()`);
 const time = () => timestamp({ withTimezone: true });
@@ -10,7 +12,11 @@ const stamps = () => ({ createdAt: time().notNull().defaultNow(), updatedAt: tim
 const live = (t: { deletedAt: AnyPgColumn }) => sql`${t.deletedAt} is null`;
 const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
 
-export const universes = pgTable("universes", { id: id(), name: text().notNull(), ...stamps() });
+export const universes = pgTable("universes", {
+  id: id(), name: text().notNull(), calendar: jsonb().$type<Calendar>(),
+  /** Which starting types and facts it has been offered. */
+  starterVersion: integer().notNull().default(1), ...stamps(),
+});
 
 export const entryTypes = pgTable("entry_types", {
   id: id(),
@@ -33,13 +39,15 @@ export const entryTypes = pgTable("entry_types", {
 export const typeFields = pgTable("type_fields", {
   id: id(),
   typeId: uuid().notNull(),
+  /** A stable handle for the few facts the timelines read, whatever the owner calls them. */
+  key: text(),
   label: text().notNull(),
   kind: text().$type<FieldKind>().notNull(),
   options: jsonb().$type<FieldOptions>().notNull().default({}),
   secret: boolean().notNull().default(false),
   position: integer().notNull().default(0),
   ...stamps(),
-}, (t) => [index("idx_type_fields_type_id").on(t.typeId).where(live(t))]);
+}, (t) => [index("idx_type_fields_type_id").on(t.typeId).where(live(t)), uniqueIndex("idx_type_fields_key_unique").on(t.typeId, t.key).where(sql`${t.key} is not null`)]);
 
 export const entries = pgTable("entries", {
   id: id(),
@@ -52,6 +60,8 @@ export const entries = pgTable("entries", {
   bodyText: text().notNull().default(""),
   fields: jsonb().$type<Record<string, unknown>>().notNull().default({}),
   authorNotes: text().notNull().default(""),
+  /** When it exists inside the world, and how it changes. */
+  times: jsonb().$type<Times>().notNull().default({}),
   canon: text().$type<Canon>().notNull().default("Draft"),
   accent: text().$type<Accent>(),
   icon: text(),
@@ -91,6 +101,11 @@ export const links = pgTable("links", {
   /** For mentions: each sentence that names the target. */
   contexts: jsonb().$type<string[]>().notNull().default([]),
   note: text().notNull().default(""),
+  /** For beats: what a thread or reveal does in a piece, and where in it. */
+  kind: text().$type<BeatKind>(),
+  spot: text().notNull().default(""),
+  starts: jsonb().$type<WorldDate>(),
+  ends: jsonb().$type<WorldDate>(),
   position: integer().notNull().default(0),
   ...stamps(),
 }, (t) => [
@@ -136,8 +151,10 @@ export const assets = pgTable("assets", {
   prompt: text().notNull().default(""),
   license: text().notNull().default(""),
   madeOn: text().notNull().default(""),
+  /** The commission it was delivered for. */
+  commissionId: uuid(),
   ...stamps(),
-}, (t) => [uniqueIndex("idx_assets_entry_id_unique").on(t.entryId), index("idx_assets_creator_id").on(t.creatorId)]);
+}, (t) => [uniqueIndex("idx_assets_entry_id_unique").on(t.entryId), index("idx_assets_creator_id").on(t.creatorId), index("idx_assets_commission_id").on(t.commissionId)]);
 
 export const assetUses = pgTable("asset_uses", {
   id: id(), assetId: uuid().notNull(), entryId: uuid().notNull(), place: text().notNull(), createdAt: time().notNull().defaultNow(),
@@ -166,3 +183,16 @@ export const savedViews = pgTable("saved_views", {
 export const importBatches = pgTable("import_batches", {
   id: id(), universeId: uuid().notNull(), source: text().notNull(), entryCount: integer().notNull().default(0), ...stamps(),
 });
+
+export const tasks = pgTable("tasks", {
+  id: id(), universeId: uuid().notNull(), entryId: uuid().notNull(), title: text().notNull(), dueOn: date({ mode: "string" }),
+  /** Whose job it is; empty means the owner's. */
+  creatorId: uuid(), status: text().$type<TaskStatus>().notNull().default("todo"), position: integer().notNull().default(0), ...stamps(),
+}, (t) => [index("idx_tasks_entry_id").on(t.entryId).where(live(t)), index("idx_tasks_due_on").on(t.universeId, t.dueOn).where(live(t))]);
+
+export const commissions = pgTable("commissions", {
+  id: id(), universeId: uuid().notNull(), entryId: uuid().notNull(), creatorId: uuid(), ask: text().notNull(),
+  /** In the smallest coin, so sums are exact. */
+  amount: integer().notNull().default(0), currency: text().notNull().default("USD"), status: text().$type<CommissionStatus>().notNull().default("Briefed"),
+  dueOn: date({ mode: "string" }), note: text().notNull().default(""), ...stamps(),
+}, (t) => [index("idx_commissions_entry_id").on(t.entryId).where(live(t)), index("idx_commissions_creator_id").on(t.creatorId).where(live(t))]);

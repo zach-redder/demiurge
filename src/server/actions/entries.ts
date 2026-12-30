@@ -4,6 +4,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { docOf, paragraph } from "@/lib/doc";
+import type { WorldDate } from "@/lib/calendar";
 import type { ViewFilters } from "@/lib/world";
 import { entries, savedViews } from "@/server/db/schema";
 import { ownerAction } from "@/server/guard";
@@ -71,7 +72,11 @@ export const linkPages = ownerAction(async (input: { sourceId: string; targetId:
   refresh();
 });
 export const unlinkPages = ownerAction(async (linkId: string) => { const { db } = await here(); await e.removeLink(db, s.id.parse(linkId)); refresh(); });
-export const saveLinkNote = ownerAction(async (linkId: string, note: string) => { const { db } = await here(); await e.noteLink(db, s.id.parse(linkId), z.string().max(1000).parse(note)); refresh(); });
+export const describeConnection = ownerAction(async (linkId: string, about: { note: string; starts: WorldDate | null; ends: WorldDate | null }) => {
+  const { db } = await here();
+  await e.describeLink(db, s.id.parse(linkId), z.object({ note: z.string().max(1000), starts: s.worldDate.nullable(), ends: s.worldDate.nullable() }).parse(about));
+  refresh();
+});
 
 export const flagSpot = ownerAction(async (input: Parameters<typeof addFlag>[1]) => { const { db } = await here(), flag = await addFlag(db, s.flag.parse(input)); refresh(); return flag; });
 export const clearFlag = ownerAction(async (flagId: string) => { const { db } = await here(); await resolveFlag(db, s.id.parse(flagId)); refresh(); });

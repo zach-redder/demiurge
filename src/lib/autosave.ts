@@ -1,7 +1,8 @@
+import type { Times } from "./calendar";
 import type { Doc } from "./doc";
 
 export type Patch = Partial<{
-  title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, string | number | boolean | null>; authorNotes: string; canon: string; accent: string | null; icon: string | null; imageId: string | null;
+  title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, string | number | boolean | null>; authorNotes: string; times: Times; canon: string; accent: string | null; icon: string | null; imageId: string | null;
 }>;
 export type Change = { patch: Patch; links: Record<string, string[]> };
 export type SaveStatus = "saved" | "saving" | "offline" | "conflict" | "gone" | "refused";

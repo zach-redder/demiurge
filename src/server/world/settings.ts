@@ -7,8 +7,8 @@ import type { field, relation, type } from "./schemas";
 import { getTypes, NotFound, relationByKey, type Tx } from "./universe";
 
 /** Types the tool itself relies on. They can be renamed and restyled, but not removed. */
-export const FIXED_TYPES = ["inbox", "asset", "creator", "brainstorm"];
-export const FIXED_RELATIONS = ["mentions", "related"];
+export const FIXED_TYPES = ["inbox", "asset", "creator", "brainstorm", "piece", "series", "phase", "convergence", "thread", "reveal", "event", "era"];
+export const FIXED_RELATIONS = ["mentions", "related", "part_of", "appears_in", "set_in", "sequel_to", "located_in", "orbits", "unfolds_in", "hinted_in", "revealed_in", "worked_on"];
 
 const max = (rows: { position: number }[]) => rows.reduce((n, r) => Math.max(n, r.position + 1), 0);
 
@@ -39,13 +39,17 @@ export async function addField(db: Database, universeId: string, typeId: string,
 /** A field's kind is fixed once made, because its saved values depend on it. Changing its relation carries over to links already made. */
 export async function saveField(db: Database, universeId: string, id: string, input: Omit<z.infer<typeof field>, "kind">) {
   await db.transaction(async (tx) => {
-    const [f] = await tx.update(typeFields).set(input).where(and(eq(typeFields.id, id), isNull(typeFields.deletedAt))).returning();
-    if (!f) throw new NotFound("That field");
+    const [was] = await tx.select().from(typeFields).where(and(eq(typeFields.id, id), isNull(typeFields.deletedAt))).for("update");
+    if (!was) throw new NotFound("That field");
+    const [f] = await tx.update(typeFields).set(input).where(eq(typeFields.id, id)).returning();
+    // A choice given another name in the same place was renamed, so pages that chose it follow.
+    const old = was.options.choices ?? [], now = input.options.choices ?? [], renamed = old.length === now.length ? old.flatMap((c, i) => (c !== now[i] && !now.includes(c) && !old.includes(now[i]) ? [[c, now[i]]] : [])) : [];
+    if (f.kind === "choice") for (const [from, to] of renamed) await tx.update(entries).set({ fields: sql`jsonb_set(${entries.fields}, ${sql`array[${id}]::text[]`}, to_jsonb(${to}::text))` }).where(sql`${entries.fields} ->> ${id} = ${from}`);
     if (f.kind === "link" || f.kind === "links") await tx.update(links).set({ relationTypeId: f.options.relationTypeId ?? (await relationByKey(tx, universeId, "related")).id }).where(eq(links.fieldId, id));
   });
 }
 /** Hides a field. What pages hold in it stays, links included, and comes back if the field is restored. */
-export const removeField = (db: Tx, id: string) => db.update(typeFields).set({ deletedAt: new Date() }).where(eq(typeFields.id, id));
+export const removeField = (db: Tx, id: string) => db.update(typeFields).set({ deletedAt: new Date() }).where(and(eq(typeFields.id, id), isNull(typeFields.key)));
 export const restoreField = (db: Tx, id: string) => db.update(typeFields).set({ deletedAt: null }).where(eq(typeFields.id, id));
 export async function orderFields(db: Database, ids: string[]) {
   await db.transaction(async (tx) => { for (const [position, id] of ids.entries()) await tx.update(typeFields).set({ position }).where(eq(typeFields.id, id)); });
