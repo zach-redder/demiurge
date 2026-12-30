@@ -1,0 +1,48 @@
+import { z } from "zod";
+import type { Doc } from "@/lib/doc";
+import { canons, credits, fieldKinds, flagKinds, type FieldKind, type FlagKind, type CreditKind, type ViewFilters } from "@/lib/world";
+
+/** What the browser may send. Everything is checked here before it reaches the database. */
+export const id = z.uuid();
+export const accent = z.enum(["brass", "teal", "violet", "ember", "pale", "faint"]);
+const line = (max: number) => z.string().max(max);
+
+const MAX_DEPTH = 60;
+const okDoc = (n: unknown, depth = 0): n is Doc => {
+  if (typeof n !== "object" || n === null || depth > MAX_DEPTH) return false;
+  const d = n as Doc;
+  return typeof d.type === "string" && (d.text === undefined || typeof d.text === "string") && (d.marks === undefined || Array.isArray(d.marks))
+    && (d.content === undefined || (Array.isArray(d.content) && d.content.every((c) => okDoc(c, depth + 1))));
+};
+export const doc = z.custom<Doc>((v) => okDoc(v) && v.type === "doc", "Not a document");
+
+export const patch = z.strictObject({
+  title: line(500), aliases: z.array(line(300)).max(100), summary: line(4000), body: doc.nullable(), fields: z.record(id, z.union([line(50_000), z.number(), z.boolean(), z.null()])),
+  authorNotes: line(200_000), canon: z.enum(canons), typeId: id, accent: accent.nullable(), icon: line(40).nullable(), imageId: id.nullable(),
+}).partial();
+export const save = z.strictObject({ version: z.number().int().positive(), patch: patch.optional(), links: z.record(id, z.array(id).max(500)).optional() });
+
+export const filters = z.object({
+  q: line(300), type: z.array(id), tag: z.array(line(100)), canon: z.array(z.enum(canons)), linksTo: id, section: line(40), sort: z.enum(["recent", "title"]),
+}).partial() satisfies z.ZodType<ViewFilters>;
+
+const keysOf = <K extends string>(o: Record<K, unknown>) => z.enum(Object.keys(o) as [K, ...K[]]);
+export const flagKind = keysOf<FlagKind>(flagKinds);
+export const flag = z.strictObject({ id: id.optional(), entryId: id, kind: flagKind, note: line(2000), place: z.enum(["text", "field", "entry"]), fieldId: id.optional(), quote: line(2000).optional() });
+export const creditPatch = z.strictObject({ credit: keysOf<CreditKind>(credits), creatorId: id.nullable(), tool: line(200), prompt: line(20_000), license: line(2000), madeOn: line(40) }).partial();
+export const type = z.strictObject({ name: line(80).trim().min(1), plural: line(80).trim().min(1), section: line(40), group: line(40), icon: line(40), accent, face: z.enum(["display", "reading"]) });
+export const field = z.strictObject({
+  label: line(80).trim().min(1), kind: keysOf<FieldKind>(fieldKinds), secret: z.boolean(),
+  options: z.strictObject({ choices: z.array(line(120)).max(100), typeIds: z.array(id), relationTypeId: id, inverse: z.boolean() }).partial(),
+});
+export const relation = z.strictObject({ name: line(80).trim().min(1), inverse: line(80).trim().min(1) });
+
+/** Filters as they appear in a page address: `?q=lamp&type=…&type=…` */
+export function filtersFrom(params: Record<string, string | string[] | undefined>): ViewFilters {
+  const list = (k: string) => { const v = params[k]; return v === undefined ? undefined : Array.isArray(v) ? v : [v]; }, first = (k: string) => list(k)?.[0] || undefined;
+  const raw = { q: first("q"), type: list("type"), tag: list("tag"), canon: list("canon"), linksTo: first("linksTo"), section: first("section"), sort: first("sort") };
+  const out: Record<string, unknown> = {};
+  // One bad value in an address shouldn't break the page, so it's just ignored.
+  for (const [k, v] of Object.entries(raw)) if (v !== undefined && filters.shape[k as keyof typeof raw].safeParse(v).success) out[k] = v;
+  return out as ViewFilters;
+}

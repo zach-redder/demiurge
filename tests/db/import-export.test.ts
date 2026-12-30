@@ -123,6 +123,17 @@ describe("importing documents", () => {
     expect(parts.map((p) => [p.title, p.body.content!.length])).toEqual([["Guide", 1], ["A", 2], ["B", 1]]);
     expect(splitSections(docOf(paragraph("only text")), "file")).toEqual([{ title: "file", body: docOf(paragraph("only text")) }]);
   });
+  it("refuses archives that lie about their size", async () => {
+    const honest = zipSync({ "word/document.xml": new Uint8Array(200_000), "a.md": strToU8("x") }), forged = Buffer.from(honest);
+    // Rewrite the declared size in the central directory
+    const at = forged.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+    forged.writeUInt32LE(10, at + 24);
+    for (const path of ["bomb.docx", "bomb.zip"]) {
+      const read = await readSources([{ path, data: new Uint8Array(forged) }]);
+      expect(read.drafts.reduce((n, d) => n + d.words, 0)).toBeLessThan(5);
+      expect(read.problems.length).toBeGreaterThan(0);
+    }
+  });
   it("reports damaged files instead of failing", async () => {
     const read = await readSources([{ path: "bad.docx", data: strToU8("nope") }, { path: "bad.zip", data: strToU8("nope") }, md("ok.md", "Fine")]);
     expect(read.problems.map((p) => p.path).sort()).toEqual(["bad.docx", "bad.zip"]);

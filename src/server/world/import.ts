@@ -4,7 +4,8 @@ import type { Doc } from "@/lib/doc";
 import type { Database } from "@/server/db";
 import { assets, entries, importBatches } from "@/server/db/schema";
 import { deleteFile } from "@/server/storage";
-import { createAsset, createVideo, videoEmbed } from "./assets";
+import { videoEmbed } from "@/lib/video";
+import { createAsset, createVideo } from "./assets";
 import { addLink, createEntry, saveEntry, setLinkField, setTags, trashEntries } from "./entries";
 import { baseName, namesIn, stem, type Draft, type Read } from "./import-read";
 import { getRelations, getTypes, type EntryType, type Tx } from "./universe";
@@ -113,6 +114,7 @@ export async function commitImport(db: Database, universeId: string, read: Read,
             if (!videoEmbed(url)) return say(url, [{ type: "link", attrs: { href: url } }]);
             return { type: "video", attrs: { assetId: (await createVideo(tx, universeId, url, undefined, batch.id)).id, url } };
           }
+          case "heading": return { ...n, attrs: { ...n.attrs, level: Math.min(4, Math.max(2, Number(n.attrs?.level ?? 2))) } }; // The page's title is its only top heading
           default: { if (!n.content) return n; const content: Doc[] = []; for (const c of n.content) content.push(await settle(c)); return { ...n, content }; }
         }
       };

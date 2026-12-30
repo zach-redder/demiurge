@@ -1,4 +1,4 @@
-import { unzipSync, strFromU8 } from "fflate";
+import { strFromU8, unzipSync, zipSync } from "fflate";
 import mammoth from "mammoth";
 import { docOf, plainText, countWords, walk, type Doc } from "@/lib/doc";
 import { fromHtml } from "@/lib/docx-html";
@@ -15,16 +15,26 @@ export const stem = (path: string) => baseName(path).replace(/\.[^.]+$/, "");
 const ext = (path: string) => /\.([^.\\/]+)$/.exec(path)?.[1].toLowerCase() ?? "";
 const hidden = (path: string) => path.split("/").some((p) => p.startsWith(".") || p === "__MACOSX");
 
-function unpack(file: SourceFile, problems: Read["problems"]): SourceFile[] {
-  let total = 0, count = 0;
-  const out = unzipSync(file.data, {
+type Budget = { bytes: number; entries: number };
+/** Opens a zip without trusting what it says about itself: each file unpacks into a buffer of its declared size, and one budget covers the whole import. */
+function open(data: Uint8Array, budget: Budget, keep: (name: string, size: number) => boolean) {
+  let packed = 0;
+  return unzipSync(data, {
     filter: (f) => {
-      if (f.name.endsWith("/") || hidden(f.name)) return false;
-      if (f.originalSize > MAX_ONE) { problems.push({ path: f.name, reason: "It is over 100 MB." }); return false; }
-      total += f.originalSize;
-      if (total > MAX_UNPACKED || ++count > MAX_ENTRIES) throw new Error("too big");
+      const size = Math.max(f.size, f.originalSize);
+      if (f.name.endsWith("/") || !keep(f.name, size)) return false;
+      packed += f.size; budget.bytes += size; budget.entries++;
+      if (packed > data.byteLength || (f.compression === 0 && f.size !== f.originalSize)) throw new Error("dishonest");
+      if (budget.bytes > MAX_UNPACKED || budget.entries > MAX_ENTRIES) throw new Error("too big");
       return true;
     },
+  });
+}
+function unpack(file: SourceFile, budget: Budget, problems: Read["problems"]): SourceFile[] {
+  const out = open(file.data, budget, (name, size) => {
+    if (hidden(name)) return false;
+    if (size > MAX_ONE) { problems.push({ path: name, reason: "It is over 100 MB." }); return false; }
+    return true;
   });
   const files = Object.entries(out).map(([path, data]) => ({ path, data }));
   // One of our own exports: the tables, the readme and the pages about files aren't pages to import.
@@ -58,10 +68,10 @@ export function splitSections(doc: Doc, fallback: string): { title: string; body
 
 /** Reads whatever was dropped in, without touching the database. The same files always give the same keys. */
 export async function readSources(input: SourceFile[], split: "auto" | "files" | "sections" = "auto"): Promise<Read> {
-  const problems: Read["problems"] = [], drafts: Draft[] = [], files: SourceFile[] = [];
+  const budget: Budget = { bytes: 0, entries: 0 }, problems: Read["problems"] = [], drafts: Draft[] = [], files: SourceFile[] = [];
   const sources = input.flatMap((f) => {
     if (ext(f.path) !== "zip") return [f];
-    try { return unpack(f, problems); } catch { problems.push({ path: f.path, reason: "This zip is damaged or too large to open." }); return []; }
+    try { return unpack(f, budget, problems); } catch { problems.push({ path: f.path, reason: "This zip is damaged or too large to open." }); return []; }
   }).map((f) => ({ ...f, path: f.path.replace(/\\/g, "/") })).filter((f) => !hidden(f.path)).sort((a, b) => a.path.localeCompare(b.path, "en"));
   const texts = sources.filter((f) => ["md", "markdown", "txt"].includes(ext(f.path)));
 
@@ -81,7 +91,9 @@ export async function readSources(input: SourceFile[], split: "auto" | "files" |
         add(f.path, body, data, own || stem(f.path), cut);
       } else if (ext(f.path) === "docx") {
         let n = 0;
-        const html = await mammoth.convertToHtml({ buffer: Buffer.from(f.data) }, {
+        // A Word file is a zip too. Unpacked within the budget and packed again, its sizes are known to be true.
+        const parts = open(f.data, budget, (_, size) => { if (size > MAX_ONE) throw new Error("too big"); return true; });
+        const html = await mammoth.convertToHtml({ buffer: Buffer.from(zipSync(parts, { level: 0 })) }, {
           styleMap: ["p[style-name='Title'] => h1:fresh"],
           convertImage: mammoth.images.imgElement(async (image) => {
             const name = `${stem(f.path)} picture ${++n}.${image.contentType.split("/")[1] ?? "png"}`;
