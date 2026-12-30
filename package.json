@@ -20,6 +20,7 @@
     "pretest:db": "npm run -s db:start"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@phosphor-icons/react": "^2.1.10",
     "@tiptap/core": "^3.35.3",
     "@tiptap/extension-details": "^3.35.3",
