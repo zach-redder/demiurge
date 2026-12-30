@@ -23,3 +23,6 @@ Record every significant decision: date, decision, why. Newest first.
 | 2026-12-28 | Added types: Religion or faith, Calling or order, Creature, System, Law, Ability or power, Ship; ships move on the 3D map along dated voyages | Rules (physics) and laws (decrees) kept separate; space travel documented as a System page |
 | 2026-12-28 | Ships get a role (shuttle, cargo, ferry, courier...), Ship class, and Line (scheduled service) types; line ships follow their schedule on the map automatically | Routine traffic shouldn't need plotting trip by trip |
 | 2026-12-28 | The site starts empty; Claude Code never imports, seeds or copies the owner's world. Import tools are optional and run only by the owner; the world bible is removed from references/ | The owner wants to add his world himself |
+| 2026-12-29 | One light source: lit top edges, entries glow in their own color, nebula behind openings only | The first sheet was orderly but flat. The owner asked for an otherworldly feel that is still modern and solid to use |
+| 2026-12-29 | Local Postgres runs from the installed PostgreSQL programs in its own folder and port, not Docker | Docker Desktop does not work on the owner's computer; a separate cluster leaves other databases alone |
+| 2026-12-29 | The GitHub repository stays public for now | The owner's choice, made knowing that `references/` is in it |

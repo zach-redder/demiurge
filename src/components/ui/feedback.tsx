@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { CheckIcon, CircleNotchIcon, WarningCircleIcon, WifiSlashIcon } from "@phosphor-icons/react/dist/ssr";
-import { Starfield } from "./atmosphere";
+import { Sky } from "./atmosphere";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 
@@ -41,8 +41,8 @@ export const Progress = ({ value, label }: { value: number; label: string }) => 
 );
 
 export const EmptyState = ({ icon, title, children, action }: { icon: string; title: string; children: ReactNode; action?: ReactNode }) => (
-  <div className="relative isolate overflow-hidden rounded-card border px-6 py-12">
-    <Starfield className="-z-10" seed={title.length} />
+  <div className="relative isolate overflow-hidden rounded-card border px-6 shadow-lit py-12">
+    <Sky seed={title.length} />
     <Icon name={icon} className="size-8 text-brass" />
     <h2 className="mt-4 font-reading text-title-sm font-semibold">{title}</h2>
     <div className="mt-2 max-w-measure text-ui text-muted">{children}</div>

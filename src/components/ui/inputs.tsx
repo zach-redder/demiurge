@@ -6,7 +6,7 @@ import { Checkbox as RCheckbox, RadioGroup as RRadio, Switch as RSwitch } from "
 import { cx } from "./cx";
 
 export const controlClass =
-  "w-full rounded-control border border-control bg-raised px-3 text-ui text-text transition-colors hover:border-muted disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger";
+  "w-full rounded-control border border-control bg-raised px-3 text-ui text-text shadow-well transition hover:border-muted disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger";
 
 export const Input = ({ className, ...p }: ComponentProps<"input">) => (
   <input className={cx(controlClass, "h-control max-md:h-touch", className)} {...p} />

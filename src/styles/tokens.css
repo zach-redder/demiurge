@@ -10,6 +10,9 @@
   --color-overlay: #1c2439;
   --color-line: #232c45;
   --color-control: #66718f;
+  /* Nebula light, only behind openings and empty states */
+  --color-dusk: #211b45;
+  --color-tide: #0c2b38;
   --color-scrim: color-mix(in srgb, #04060d 72%, transparent);
 
   /* Text */
@@ -35,6 +38,9 @@
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
 
+  --text-hero: 64px;
+  --text-hero--line-height: 72px;
+  --text-hero--letter-spacing: 0.02em;
   --text-display: 40px;
   --text-display--line-height: 48px;
   --text-display--letter-spacing: 0.01em;
@@ -91,7 +97,12 @@
   --radius-control: 4px;
   --radius-card: 8px;
   --radius-dialog: 12px;
-  --shadow-overlay: 0 16px 48px color-mix(in srgb, #02030a 64%, transparent);
+  /* One light from above: raised things catch it on their top edge, wells fall into shade. */
+  --shadow-lit: inset 0 1px 0 color-mix(in srgb, #e6e9f5 9%, transparent), 0 1px 2px color-mix(in srgb, #02030a 48%, transparent);
+  --shadow-key: inset 0 1px 0 color-mix(in srgb, #fff6dc 56%, transparent), 0 1px 2px color-mix(in srgb, #02030a 64%, transparent), 0 4px 16px color-mix(in srgb, #d9b25c 16%, transparent);
+  --shadow-well: inset 0 1px 3px color-mix(in srgb, #02030a 56%, transparent);
+  --shadow-overlay: inset 0 1px 0 color-mix(in srgb, #e6e9f5 12%, transparent), 0 16px 48px color-mix(in srgb, #02030a 64%, transparent);
+  --background-image-brass-plate: linear-gradient(#ebca7c, #d9b25c);
   --shadow-focus: 0 0 16px color-mix(in srgb, #d9b25c 32%, transparent);
 
   /* Motion */
@@ -127,6 +138,7 @@
   --color-accent: var(--accent);
   --color-accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
   --color-accent-line: color-mix(in srgb, var(--accent) 40%, transparent);
+  --shadow-glow: inset 0 1px 0 color-mix(in srgb, var(--accent) 32%, transparent), 0 8px 32px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 :root,

@@ -16,7 +16,7 @@ const canonLook: Record<Canon, { accent: Accent; Shape: typeof CircleIcon; weigh
 export function CanonBadge({ status }: { status: Canon }) {
   const { accent, Shape, weight } = canonLook[status];
   return (
-    <span data-accent={accent} className="inline-flex items-center gap-1 text-ui-xs text-accent">
+    <span data-accent={accent} className="inline-flex items-center gap-1 align-middle text-ui-xs text-accent">
       <Shape aria-hidden weight={weight} className="size-4" />
       {status}
     </span>
@@ -31,7 +31,7 @@ export const TypeMark = ({ type, size = "md" }: { type: SampleType; size?: "md" 
   <span
     data-accent={type.accent}
     title={type.name}
-    className={cx("grid shrink-0 place-items-center rounded-card border border-accent-line bg-accent-soft text-accent", size === "lg" ? "size-12" : "size-8")}
+    className={cx("grid shrink-0 place-items-center rounded-card border border-accent-line bg-accent-soft text-accent shadow-glow", size === "lg" ? "size-12" : "size-8")}
   >
     <Icon name={type.icon} className={size === "lg" ? "size-6" : "size-4"} />
     <span className="sr-only">{type.name}</span>
@@ -72,13 +72,13 @@ export function EntrySummary({ title, type, summary, canon }: { title: string; t
 }
 
 export const EntryCard = ({ href, ...entry }: { href: string } & Parameters<typeof EntrySummary>[0]) => (
-  <a href={href} className="block rounded-card border bg-panel p-4 transition-colors hover:border-control hover:bg-raised">
+  <a href={href} data-accent={entry.type.accent} className="accent-light block rounded-card border bg-panel p-4 shadow-lit transition hover:border-accent-line hover:bg-raised hover:shadow-glow active:translate-y-px">
     <EntrySummary {...entry} />
   </a>
 );
 
 export const InfoBox = ({ rows, label }: { rows: { label: string; value: ReactNode }[]; label: string }) => (
-  <dl aria-label={label} className="rounded-card border bg-panel px-4">
+  <dl aria-label={label} className="rounded-card border bg-panel px-4 shadow-lit">
     {rows.map((r) => (
       <div key={r.label} className="grid grid-cols-3 gap-3 border-b py-3 text-ui-sm last:border-b-0">
         <dt className="text-muted">{r.label}</dt>

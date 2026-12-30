@@ -53,7 +53,7 @@ export function SidebarItem({ href, icon, label, current, collapsed, onNavigate 
       aria-label={collapsed ? label : undefined}
       className={cx(
         "relative flex h-control items-center gap-3 rounded-control pl-4 text-ui-sm transition-colors max-md:h-touch",
-        current ? "bg-raised text-text" : "text-muted hover:bg-raised hover:text-text",
+        current ? "bg-raised text-text shadow-lit" : "text-muted hover:bg-raised hover:text-text",
       )}
     >
       {current && <span aria-hidden className="engraved-mark absolute inset-y-2 left-1" />}

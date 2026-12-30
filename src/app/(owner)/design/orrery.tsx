@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { accents, spacePixels } from "./tokens-data";
 
 const C = 300;
@@ -27,6 +27,34 @@ export function Orrery() {
   return (
     <figure className="w-full">
       <svg viewBox="0 0 600 600" className="w-full" role="group" aria-label="The five accent colors, drawn as bodies in orbit">
+        <defs>
+          <radialGradient id="starlight">
+            <stop offset="0" stopColor="var(--color-brass)" stopOpacity="0.32" />
+            <stop offset="0.35" stopColor="var(--color-brass)" stopOpacity="0.08" />
+            <stop offset="1" stopColor="var(--color-brass)" stopOpacity="0" />
+          </radialGradient>
+          {bodies.map((b) => {
+            // Lit on the side that faces the star
+            const away = (b.angle * Math.PI) / 180, lean = b.orbit > 0 ? 0.32 : 0;
+            const cx = (0.5 - lean * Math.cos(away)).toFixed(3), cy = (0.5 - lean * Math.sin(away)).toFixed(3);
+            const color = `var(--color-${b.name})`;
+            return (
+              <Fragment key={b.name}>
+                <radialGradient id={`body-${b.name}`} cx={cx} cy={cy} r="0.85">
+                  <stop offset="0" stopColor={`color-mix(in srgb, ${color} 55%, white)`} />
+                  <stop offset="0.35" stopColor={color} />
+                  <stop offset="1" stopColor={b.orbit > 0 ? `color-mix(in srgb, ${color} 18%, var(--color-canvas))` : color} />
+                </radialGradient>
+                <radialGradient id={`air-${b.name}`}>
+                  <stop offset="0.3" stopColor={color} stopOpacity="0.4" />
+                  <stop offset="1" stopColor={color} stopOpacity="0" />
+                </radialGradient>
+              </Fragment>
+            );
+          })}
+        </defs>
+        <circle cx={C} cy={C} r={LIMB} fill="var(--color-canvas)" fillOpacity="0.5" />
+        <circle cx={C} cy={C} r={LIMB} fill="url(#starlight)" />
         <g fill="none" stroke="var(--color-control)">
           <circle cx={C} cy={C} r={LIMB} strokeOpacity="0.9" />
           <circle cx={C} cy={C} r={LIMB + 22} strokeOpacity="0.45" />
@@ -58,8 +86,14 @@ export function Orrery() {
                 className="group outline-none"
               >
                 <circle cx={p.x} cy={p.y} r="32" fill="transparent" />
-                <circle cx={p.x} cy={p.y} r={b.size + 6} fill="var(--color-canvas)" stroke={`var(--color-${b.name})`} strokeOpacity={on ? 1 : 0.4} />
-                <circle cx={p.x} cy={p.y} r={b.size} fill={`var(--color-${b.name})`} />
+                <circle cx={p.x} cy={p.y} r={b.size * (on ? 3.4 : 2.6)} fill={`url(#air-${b.name})`} />
+                <circle cx={p.x} cy={p.y} r={b.size} fill={`url(#body-${b.name})`} />
+                {b.name === "pale" && (
+                  <path
+                    d={`M${p.x - 31} ${p.y} A31 8 0 0 0 ${p.x + 31} ${p.y} A31 8 0 0 0 ${p.x + b.size} ${p.y - 6.5} M${p.x - 31} ${p.y} A31 8 0 0 1 ${p.x - b.size} ${p.y - 6.5}`}
+                    transform={`rotate(-18 ${p.x} ${p.y})`} fill="none" stroke="var(--color-pale)" strokeWidth="2" strokeOpacity="0.7"
+                  />
+                )}
                 <circle cx={p.x} cy={p.y} r={b.size + 11} fill="none" stroke="var(--color-brass)" strokeWidth="2" className="opacity-0 group-focus-visible:opacity-100" />
               </a>
             </g>

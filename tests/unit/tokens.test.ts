@@ -25,6 +25,9 @@ describe("token contrast", () => {
   it.each(readable.flatMap((f) => surfaces.map((s) => [f, s])))("%s on %s is readable", (f, s) => {
     expect(ratio(f, s)).toBeGreaterThanOrEqual(4.5);
   });
+  it.each(["text", "muted", "brass"].flatMap((f) => ["dusk", "tide"].map((s) => [f, s])))("%s on the %s nebula is readable", (f, s) => {
+    expect(ratio(f, s)).toBeGreaterThanOrEqual(4.5);
+  });
   it.each(surfaces)("control outlines show on %s", (s) => {
     expect(ratio("control", s)).toBeGreaterThanOrEqual(3);
   });

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { EngravedRule } from "@/components/ui/atmosphere";
+import { EngravedRule, Sky } from "@/components/ui/atmosphere";
 import { Button } from "@/components/ui/button";
 import { Callout, Table } from "@/components/ui/content";
 import { Avatar, CanonBadge, EntryCard, EntryTitle, InfoBox, Tag, TypeMark } from "@/components/ui/entry";
@@ -41,16 +41,19 @@ const specimens = [
 export default function DesignPage() {
   const winter = sampleById("winter"), harrowmere = sampleById("harrowmere");
   return (
-    <main className="mx-auto max-w-page px-4 pb-24 md:px-8">
-      <header className="grid items-center gap-8 py-12 lg:grid-cols-2">
+    <main className="pb-24">
+      <header className="relative isolate">
+        <Sky count={220} />
+        <div className="mx-auto grid max-w-page items-center gap-8 px-4 py-12 md:px-8 lg:grid-cols-2">
         <div>
-          <h1 className="font-display text-display-sm font-semibold md:text-display">Demiurge</h1>
+          <h1 className="font-display text-display font-semibold md:text-hero">Demiurge</h1>
           <p className="mt-4 max-w-measure font-reading text-title-sm text-muted">The parts this place is made of, set out where you can see how they fit.</p>
         </div>
         <Orrery />
+        </div>
       </header>
 
-      <div className="grid gap-8 lg:grid-cols-5">
+      <div className="mx-auto grid max-w-page gap-8 px-4 md:px-8 lg:grid-cols-5">
         <IndexNav sections={sections} />
         <div className="min-w-0 lg:col-span-4">
           <Section id="color" intro="Four dark blues for depth and five accents for meaning. Brass always marks the main action or your place."><Swatches /></Section>
@@ -81,8 +84,8 @@ export default function DesignPage() {
               ))}
             </div>
             <div className="mt-8 grid gap-4 text-ui-sm md:grid-cols-3">
-              <div className="rounded-control border border-control bg-raised p-4">Controls<span className="block text-muted">Radius 4</span></div>
-              <div className="rounded-card border bg-panel p-4">Cards<span className="block text-muted">Radius 8</span></div>
+              <div className="rounded-control border border-control bg-raised p-4 shadow-lit">Controls<span className="block text-muted">Radius 4</span></div>
+              <div className="rounded-card border bg-panel p-4 shadow-lit">Cards<span className="block text-muted">Radius 8</span></div>
               <div className="rounded-dialog border bg-overlay p-4 shadow-overlay">Dialogs<span className="block text-muted">Radius 12, with a shadow</span></div>
             </div>
           </Section>
@@ -134,19 +137,21 @@ export default function DesignPage() {
           </Section>
 
           <Section id="together" intro="A finished page, to judge the parts by how they sit side by side.">
-            <article className="rounded-dialog border bg-canvas">
+            <article data-accent={sampleTypes.moon.accent} className="overflow-hidden rounded-dialog border bg-canvas shadow-lit">
               <div className="flex items-center justify-between gap-4 border-b px-4 py-3 md:px-6">
                 <Breadcrumb label="Sample entry location" trail={[{ label: "Worlds", href: "#together" }, { label: "Harrowmere" }]} />
                 <SaveIndicator state="saved" />
               </div>
-              <div className="p-4 md:p-8">
+              <div className="accent-light px-4 pt-4 md:px-8 md:pt-8">
                 <div className="flex items-center gap-4">
                   <TypeMark type={sampleTypes.moon} size="lg" />
                   <EntryTitle as="h3" title={harrowmere.title} type={sampleTypes.moon} size="lg" />
                 </div>
                 <p className="mt-4 max-w-measure text-pretty font-reading text-prose text-muted">{harrowmere.summary}</p>
                 <div className="mt-4 flex flex-wrap items-center gap-3"><CanonBadge status="Canon" />{harrowmere.tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>
-                <EngravedRule className="my-8" />
+                <EngravedRule className="mt-8" />
+              </div>
+              <div className="p-4 md:p-8">
                 <div className="grid items-start gap-8 xl:grid-cols-3">
                   <div className="prose xl:col-span-2">
                     <p>From above, Harrowmere looks like a lamp someone forgot to put out. The marsh burns all year beneath its own ice, and the light comes up amber through every crack.</p>
