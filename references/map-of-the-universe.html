@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Unwritten Hour: Map of the universe</title>
+<meta name="claude:search" content="An interactive star map of a fictional universe called The Unwritten Hour. Pan and zoom across irregular glowing regions, over a hundred worlds and moons, curving Chordway lanes, Bellgates, ports, asteroid belts, nebulae, black holes and comets, and click any place to read about it. Looks like a dark fantasy galaxy atlas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#03040a;--ink:#e9ebf7;--dim:#9aa0bd;--gold:#e2bd63;--line:#2a2f48;--panel:#0b0e1c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:100vh}
+@media(max-width:820px){.app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 40vh}}
+.stage{position:relative;overflow:hidden;cursor:grab;touch-action:none}
+.stage.drag{cursor:grabbing}
+svg#map{width:100%;height:100%;display:block;user-select:none}
+.title{position:absolute;left:16px;top:12px;pointer-events:none}
+.title h1{margin:0;font:800 clamp(20px,3vw,30px)/1.05 Cinzel,serif;color:var(--gold);letter-spacing:.03em;text-shadow:0 2px 14px #000}
+.title p{margin:4px 0 0;color:var(--dim);font-size:13px;text-shadow:0 1px 6px #000}
+.zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:5}
+button{font-family:Inter,sans-serif}
+.zoom button,.layers button{background:#11152acc;color:var(--ink);border:1px solid var(--line);border-radius:8px;font-weight:600;cursor:pointer}
+.zoom button{width:40px;height:40px;font-size:17px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.layers{position:absolute;right:62px;top:12px;display:none;flex-direction:column;gap:5px;background:#0b0e1cf0;border:1px solid var(--line);border-radius:10px;padding:8px;z-index:6}
+.layers.open{display:flex}
+#v3{position:absolute;inset:0;z-index:1}
+#v3[hidden]{display:none}
+#c3{width:100%;height:100%;display:block;cursor:grab}
+#l3{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.l3{position:absolute;transform:translate(-50%,6px);font:700 12px Cinzel,serif;color:#fff;text-shadow:0 0 4px #000,0 0 8px #000;white-space:nowrap}
+.l3.minor{font:400 10px Inter,sans-serif;color:#c9cde4}
+.l3.phen{font:500 10.5px Inter,sans-serif;color:#d6d9ea}
+.l3.big{font-size:15px}
+#h3{position:absolute;left:50%;top:14px;transform:translateX(-50%);font-size:12px;color:var(--dim);background:#0b0e1cc0;padding:4px 10px;border-radius:999px;pointer-events:none}
+body.is3d .title p{visibility:hidden}
+.tint{position:absolute;inset:0;pointer-events:none;mix-blend-mode:color;opacity:0;transition:opacity .4s}
+.viewbar{position:absolute;left:16px;top:76px;display:flex;align-items:center;gap:8px;z-index:3}
+.viewbar label{font-size:12px;color:var(--dim);text-shadow:0 1px 4px #000}
+.viewbar select{background:#11152ae8;color:var(--ink);border:1px solid #3a4166;border-radius:8px;padding:6px 8px;font:600 14px Inter,sans-serif}
+.lens{position:absolute;left:16px;top:116px;width:300px;max-height:calc(100% - 330px);overflow:auto;background:#0b0e1ce8;border:1px solid var(--line);border-radius:12px;padding:12px 14px;z-index:3;font-size:13px;color:#d6d9ea}
+.lens:empty{display:none}
+.lens h4{margin:0 0 2px;font:800 16px Cinzel,serif;color:var(--gold)}
+.lens .stamp{font-size:11.5px;color:var(--dim);font-style:italic;margin-bottom:6px}
+.lens p{margin:6px 0}
+.lens .lg{display:flex;align-items:center;gap:8px;margin:4px 0}
+.lens .sw{width:22px;height:10px;border-radius:3px;flex:none}
+.lens button.chipb{background:#141933;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:3px 9px;margin:2px 3px 2px 0;font-size:12px;cursor:pointer}
+.lens button.chipb[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.lens .lmin{float:right;background:none;border:0;color:var(--dim);cursor:pointer;font-size:12px}
+.timeline{position:absolute;left:12px;right:12px;bottom:10px;background:#0b0e1cec;border:1px solid #3a4166;border-radius:12px;padding:10px 14px 6px;z-index:4}
+.tl-top{display:flex;gap:12px;align-items:flex-start}
+.tl-cap{flex:1;max-height:92px;overflow:auto;font-size:13px;color:#d6d9ea}
+.tl-cap .era{display:inline-block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-right:8px}
+.tl-cap b{font:800 16px Cinzel,serif;color:var(--gold)}
+.tl-cap .when{color:var(--dim);margin-left:8px;font-size:12px}
+.tl-cap p{margin:3px 0}
+.tl-cap .evs button{background:none;border:0;color:#cfe3ff;padding:0;margin-right:12px;cursor:pointer;font-size:12.5px;text-align:left}
+.tl-ctl{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.tl-ctl .sp{font-size:12px;color:var(--dim);display:flex;gap:5px;align-items:center}
+.tl-ctl button{background:#141933;border:1px solid var(--line);color:var(--ink);border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer}
+#tlr{width:100%;accent-color:#e2bd63;margin:8px 0 0}
+.ticks{display:flex;justify-content:space-between;gap:2px}
+.ticks button{flex:1;background:none;border:0;color:var(--dim);font-size:10.5px;cursor:pointer;padding:2px 0;text-align:center;line-height:1.15}
+.ticks button[aria-current=true]{color:var(--gold);font-weight:600}
+.timeline.min .tl-top{display:none}
+.th{display:none!important}
+.evt .pulse{animation:pulse 2.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.2);opacity:0}}
+.flow{animation:flowa 3s linear infinite}@keyframes flowa{to{stroke-dashoffset:-60}}
+[data-ov]{display:none}
+.pw{display:none}
+svg[data-view=power] .pw{display:inline}
+svg[data-view=imperial] [data-ov=patrols],svg[data-view=imperial] [data-ov=census]{display:inline}
+svg[data-view=quiet] [data-ov=network],svg[data-view=quiet] [data-ov=census],svg[data-view=quiet] [data-ov=fading],svg[data-view=quiet] [data-ov=abouron]{display:inline}
+svg[data-view=tide] [data-ov=currents],svg[data-view=tide] [data-ov=hazards]{display:inline}
+svg[data-view=kestrel] [data-ov=hot]{display:inline}
+svg[data-view=discord] [data-ov=discord]{display:inline}
+svg[data-view=trade] [data-ov=trade]{display:inline}
+svg[data-view=imperial] [data-layer=kestrel],svg[data-view=imperial] [data-layer=secret],svg[data-view=imperial] [data-layer=interval],svg[data-view=imperial] [data-layer=whales],svg[data-view=imperial] [data-layer=paths]{display:none}
+svg[data-view=quiet] [data-layer=kestrel]{display:none}
+svg[data-view=tide] [data-layer=minor],svg[data-view=tide] [data-layer=kestrel]{display:none}
+svg[data-view=tide] [data-layer=main],svg[data-view=tide] [data-layer=spur],svg[data-view=tide] [data-layer=chime],svg[data-view=tide] [data-layer=ghost]{opacity:.25}
+svg[data-view=kestrel] [data-layer=main],svg[data-view=kestrel] [data-layer=spur],svg[data-view=kestrel] [data-layer=chime]{opacity:.3}
+svg[data-view=kestrel] [data-layer=whales]{display:none}
+svg[data-view=discord] [data-layer=kestrel],svg[data-view=discord] [data-layer=whales]{display:none}
+svg[data-view=power] [data-layer=kestrel],svg[data-view=power] [data-layer=whales],svg[data-view=power] [data-layer=interval],svg[data-view=power] [data-layer=chime],svg[data-view=power] [data-layer=paths],svg[data-view=power] [data-layer=phen]{display:none}
+svg[data-view=power] [data-layer=main],svg[data-view=power] [data-layer=spur]{opacity:.45}
+svg[data-view=power] [data-layer=regions],svg[data-view=trade] [data-layer=regions]{opacity:.45}
+svg[data-view=trade] [data-layer=kestrel],svg[data-view=trade] [data-layer=whales],svg[data-view=trade] [data-layer=interval],svg[data-view=trade] [data-layer=chime],svg[data-view=trade] [data-layer=ghost],svg[data-view=trade] [data-layer=secret],svg[data-view=trade] [data-layer=minor],svg[data-view=trade] [data-layer=paths]{display:none}
+svg[data-view=trade] [data-layer=main],svg[data-view=trade] [data-layer=spur]{opacity:.22}
+@media(max-width:820px){.lens{display:none}}
+.layers button{padding:6px 10px;font-size:12.5px;min-height:34px}
+.layers button[aria-pressed=false]{opacity:.42}
+/* labels level of detail */
+.lbl{pointer-events:none}
+.lbl-phen,.lbl-minor,.lbl-moon,.lane-name{display:none}
+svg.z1 .lbl-phen{display:inline}
+svg.z2 .lbl-minor,svg.z2 .lane-name{display:inline}
+svg.z3 .lbl-moon{display:inline}
+svg.nolabels .lbl,svg.nolabels .lane-name{display:none!important}
+svg.z4 .region-label{display:none}
+.whaleline{animation:swim 6s linear infinite}@keyframes swim{to{stroke-dashoffset:-80}}
+svg.kview [data-layer=main],svg.kview [data-layer=spur],svg.kview [data-layer=chime]{opacity:.18}
+.kv{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:13.5px;color:var(--ink)}
+.kv input{width:18px;height:18px;accent-color:#ff7a45}
+.node{cursor:pointer}
+.node:hover .halo{opacity:1}
+.halo{opacity:0}
+.lanehit{cursor:pointer}
+/* card */
+.card{position:absolute;width:330px;max-height:min(70%,560px);overflow:auto;background:#0b0e1cf2;border:1px solid #3a4166;border-radius:14px;padding:14px 16px 16px;box-shadow:0 12px 40px #000c;z-index:5;cursor:auto}
+.card[hidden]{display:none}
+@media(max-width:600px){.card{left:8px!important;right:8px;top:auto!important;bottom:56px;width:auto;max-height:55%}}
+.card .x{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:#141933;color:var(--ink);font-size:18px;cursor:pointer}
+.info h2{margin:0 36px 0 0;font:800 22px/1.15 Cinzel,serif;color:var(--gold)}
+.info .kind{margin-top:3px;color:var(--dim);font-size:13px}
+.info .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.info .chip{font-size:12px;padding:3px 8px;border-radius:999px;border:1px solid var(--line)}
+.info p{margin:8px 0;color:#d6d9ea;font-size:14px}
+.info h3{margin:12px 0 4px;font:600 11.5px Inter,sans-serif;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+.info ul{margin:0;padding-left:18px;color:#d6d9ea;font-size:14px}
+.info .links{list-style:none;padding:0}
+.info .links button{background:none;border:0;color:#cfe3ff;padding:2px 0;cursor:pointer;text-align:left;font-size:14px}
+.info .links button:hover{color:var(--gold);text-decoration:underline}
+/* sidebar */
+aside{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+@media(max-width:820px){aside{border-left:0;border-top:1px solid var(--line)}}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;padding-left:1px!important;padding-right:1px!important;font-size:12.5px!important;background:none;border:0;color:var(--dim);padding:12px 6px;font-weight:600;font-size:13.5px;cursor:pointer;border-bottom:2px solid transparent}
+.tabs button[aria-selected=true]{color:var(--gold);border-bottom-color:var(--gold)}
+.panel{overflow:auto;padding:14px 16px 24px;flex:1}
+.panel[hidden]{display:none}
+.search{width:100%;background:#11152a;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:15px Inter,sans-serif}
+.count{color:var(--dim);font-size:12.5px;margin:8px 0 0}
+.grp{margin:14px 0 4px;font:600 11.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.item{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;color:var(--ink);text-align:left;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:14px}
+.item:hover{background:#151a33}
+.item .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.item small{color:var(--dim);margin-left:auto;font-size:12px;text-align:right}
+.note{color:var(--dim);font-size:13px;margin:0 0 10px}
+.legend .row{display:flex;align-items:center;gap:10px;font-size:13px;color:#cfd3e6;margin:6px 0}
+.legend svg{flex:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage">
+    <svg id="map" viewBox="0 0 6400 4200" aria-label="Star map of the universe"></svg>
+    <div class="title"><h1>The Unwritten Hour</h1><p>Map of the known universe · drag to move, scroll or pinch to zoom, click anything · press 3D for depth</p></div>
+    <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Show the whole map">⟲</button><button id="laybtn" aria-label="Layers" aria-expanded="false">≡</button><button id="btn3d" aria-pressed="false" aria-label="Switch between flat and 3D map" style="font-size:13px">3D</button></div>
+    <div id="v3" hidden><canvas id="c3"></canvas><div id="l3"></div><div id="h3">Drag to orbit · right-drag or two fingers to pan · scroll to zoom · click anything</div></div>
+    <div class="layers" id="layers"></div>
+    <div class="tint" id="tint"></div>
+    <div class="viewbar"><label for="view">Map view</label><select id="view"></select></div>
+    <div class="lens" id="lens"></div>
+    <div class="timeline" id="tl">
+      <div class="tl-top"><div class="tl-cap" id="tlcap"></div><div class="tl-ctl"><label class="sp"><input type="checkbox" id="spoil"> Author secrets</label><button id="tlmin" type="button">Hide</button></div></div>
+      <input type="range" id="tlr" min="0" max="11" step="1" value="6" aria-label="Point in history">
+      <div class="ticks" id="ticks"></div>
+    </div>
+    <div class="card info" id="card" hidden role="dialog" aria-label="Place details"><button class="x" id="cardx" aria-label="Close">×</button><div id="cardbody"></div></div>
+  </div>
+  <aside>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="places">Places</button>
+      <button role="tab" aria-selected="false" data-tab="gates">Bellgates</button>
+      <button role="tab" aria-selected="false" data-tab="kestrel">Kestrel</button>
+      <button role="tab" aria-selected="false" data-tab="whales">Whales</button>
+      <button role="tab" aria-selected="false" data-tab="key">Key</button>
+    </div>
+    <div class="panel" id="p-places"><input class="search" id="search" type="search" placeholder="Search worlds, ports, moons…" aria-label="Search places"><p class="count" id="count"></p><div id="plist"></div></div>
+    <div class="panel" id="p-gates" hidden><div id="glist"></div></div>
+    <div class="panel" id="p-kestrel" hidden></div>
+    <div class="panel" id="p-whales" hidden></div>
+    <div class="panel legend" id="p-key" hidden></div>
+  </aside>
+</div>
+
+<script>
+{
+// ---------- helpers ----------
+const NS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('map');
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const rand=mul(20261223);
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+// old design frame -> big map frame (stretched and sheared so nothing is a neat circle; Carillon sits off-center)
+const T=(x,y)=>{const dx=x-1000,dy=y-1000;return[2300+dx*(dx>0?2.8:2.1)+dy*.25,2050+dy*(dy<0?2.05:1.8)-dx*.15]};
+const smoothClosed=P=>{const n=P.length;let d=`M${P[0][0]} ${P[0][1]}`;for(let i=0;i<n;i++){const p0=P[(i-1+n)%n],p1=P[i],p2=P[(i+1)%n],p3=P[(i+2)%n];d+=` C${p1[0]+(p2[0]-p0[0])/6} ${p1[1]+(p2[1]-p0[1])/6} ${p2[0]-(p3[0]-p1[0])/6} ${p2[1]-(p3[1]-p1[1])/6} ${p2[0]} ${p2[1]}`}return d+'Z'};
+const smoothOpen=P=>{const Q=[P[0],...P,P[P.length-1]];let d=`M${P[0][0]} ${P[0][1]}`;for(let i=1;i<Q.length-2;i++){const p0=Q[i-1],p1=Q[i],p2=Q[i+1],p3=Q[i+2];d+=` C${p1[0]+(p2[0]-p0[0])/6} ${p1[1]+(p2[1]-p0[1])/6} ${p2[0]-(p3[0]-p1[0])/6} ${p2[1]-(p3[1]-p1[1])/6} ${p2[0]} ${p2[1]}`}return d};
+const orbit=(cx,cy,rx,ry,rot,a)=>{const r=rot*Math.PI/180,x=rx*Math.cos(a),y=ry*Math.sin(a);return T(cx+x*Math.cos(r)-y*Math.sin(r),cy+x*Math.sin(r)+y*Math.cos(r))};
+
+// ---------- regions ----------
+const R={choir:{n:'The Choir',c:'#e2bd63'},midsong:{n:'The Midsong',c:'#5fd3b3'},reaches:{n:'The Reaches',c:'#e0894d'},quiet:{n:'The Quiet',c:'#9aa3c4'},verge:{n:'The Verge',c:'#8cc8ff'},shunyata:{n:'The Shunyata',c:'#8a76b8'},interval:{n:'Raw Interval',c:'#a98bff'}};
+
+// ---------- gate names ----------
+const GN={carillon:'The Crown Gate',tollhaven:'The Toll Arch',aurel:'The Garden Gate',vigil:'The Oath Gate',cathedra:'The Psalm Gate',tessary:'The Morrow Gate',narrows:'The Knot',ashkaal:'The Sand Gate',ostmere:'The Ledger Gate',hearth:'The Harvest Gate',gant:'The Junk Gate',pellam:'The Scholar\u2019s Gate',brightwater:'The River Gate',hollowroot:'The Root Gate',morrowmere:'The Tide Gate',solace:'The Twin Gate',orra:'The Deep Gate',cantorsreach:'The Outer Gate',corvel:'The Smoke Gate',tamsin:'The Orchard Gate',larkspur:'The Waning Gate',hesper:'The Canyon Gate',crossnote:'The Fourfold Gate',rook:'The Sellsword Gate',harrow:'The Frost Gate',morvane:'The Flickering Gate',dusk:'The Dead Gate',wakened:'The Wakened Gate',stacks:'The Quiet Order\u2019s secret chord',wrenhold:'The Discordants\u2019 hedge gate'};
+
+// ---------- places (x,y in design frame) ----------
+// k: world | port | phen ; g: gate | shoal | none | drifted | dissonant | hidden | hedge
+const N=[
+// CHOIR
+{id:'carillon',n:'Carillon',x:1000,y:1000,k:'world',r:'choir',g:'gate',big:1,moons:['The Still Harbor (shipyard)','Censer','Matins'],t:'Imperial capital',p:['The Precentor and the Imperial court','House Cantor','The great noble Houses','The Choir clergy'],d:'A gilded city-world grown around the Founding Echo, the largest echoglass formation in existence, burned in the Burning. Cathedral-scale politics, ceremony and intrigue. The Still Harbor shipyard floats at its still point.'},
+{id:'tollhaven',n:'Tollhaven',x:1095,y:915,k:'port',r:'choir',g:'gate',t:'The Imperial port',p:['Imperial customs','Assayers','Dockworkers and traders from every world'],d:'A colossal, entirely man-made port: rings of docks, cranes and warehouses where cargo moves between ships bound for every corner of the universe. Where the Imperium collects its tolls.'},
+{id:'aurel',n:'Aurel',x:880,y:905,k:'world',r:'choir',g:'gate',moons:['Bloom'],t:'Garden world of the Houses',p:['Noble estates of the great Houses','Servants of the quiet class'],d:'A manicured garden world of palaces, hushstone villas and private replay houses, where the Houses spend their wealth and plot against each other.'},
+{id:'vigil',n:'Vigil',x:1130,y:1085,k:'world',r:'choir',g:'gate',moons:['Watch'],t:'Citadel of the Tollguard',p:['The Tollguard orders','Squires and oath-keepers'],d:'A grey fortress world of silent cloisters and training yards, home of the Tollguard. The yard where the Verity-class forks are built is here, and nobody outside the orders may visit it.'},
+{id:'cathedra',n:'Cathedra',x:905,y:1110,k:'world',r:'choir',g:'gate',moons:['Psalter'],t:'Seat of the Choir faith',p:['The Choir clergy','Cantor seminaries','Pilgrims'],d:'A world of cathedrals and bell towers where Cantors are trained to step through time and the Choir\u2019s hymns are written. The Census of Notes is kept here.'},
+{id:'tessary',n:'Tessary',x:1050,y:1190,k:'world',r:'choir',g:'gate',t:'Seat of House Morrow',p:['House Morrow','Its dwindling retainers'],d:'The ancestral seat of House Morrow, a once-great House whose owned moment is nearly mined out. Faded grandeur, unpaid debts and dangerous secrets. Lady Seren Morrow\u2019s home.'},
+{id:'chimes',n:'The Chimes',x:1190,y:800,k:'world',r:'choir',g:'none',chimes:1,t:'Drifting cluster of singing planetoids',p:['Pip and the small singing creatures of the Chimes'],d:'Tiny planetoids that each hum one note and slowly drift. Because they ring every note at once, they connect to every world. Source of chime-seeds, humfruit and song-shells.'},
+{id:'metron',n:'The Metron',x:1000,y:840,k:'phen',s:'beacon',r:'choir',t:'Beacon (pulsar)',d:'The Imperial Beacon. Its perfect beat sets the official calendar of the Imperium and guides every ship in the Choir.'},
+// MIDSONG
+{id:'narrows',n:'The Narrows',x:765,y:1000,k:'port',r:'midsong',g:'gate',t:'Chordway chokepoint',p:['Imperial garrison','Toll collectors'],d:'Where several great Chordways meet at one gate between the Choir and the west. Whoever holds it holds trade. It changes hands in wars.'},
+{id:'ashkaal',n:'Ashkaal',x:560,y:1060,k:'world',r:'midsong',g:'gate',big:1,moons:['Low Brass','Kiln','Ember','Cast'],t:'Desert world of glassed battlefields',p:['Listener nomad clans','Imperial mining Houses','Glasswyrms'],d:'Plains glassed over from the Cantor Wars. Nomad Listeners hear the past in the sand and forbid open flame. Its moons: Low Brass, the refinery moon of the Kestrels and the snap farms, and Kiln, Ember and Cast, the foundry moons where every great bell is cast.'},
+{id:'kestrelgate',n:'Kestrel hedge gate',x:490,y:1160,k:'phen',s:'hedge',r:'midsong',t:'Hedge gate (illegal)',d:'The Kestrels\u2019 crude homemade gate near Low Brass. Illegal, untaxed and unreliable. Used by people with no other choice.'},
+{id:'ostmere',n:'Ostmere',x:720,y:700,k:'world',r:'midsong',g:'gate',moons:['Coin','Tally'],t:'Independent merchant republic',p:['The Ostmere Republic','Merchant guilds','Bankers'],d:'A rich, proud republic that doesn\u2019t answer to the Imperium. Banks, trading houses and the best markets in the Midsong.'},
+{id:'hearth',n:'The Hearth Cluster',x:840,y:560,k:'world',r:'midsong',g:'gate',duet:1,moons:['Haverly','Wendle','Brask'],t:'Three farming worlds around a duet star',p:['Hearthfolk farmers and villagers'],d:'Haverly, Wendle and Brask circle a pair of stars ringing in harmony. Villages, harvest festivals and Hour Day traditions. The closest thing to home for many people.'},
+{id:'calder',n:'Calder',x:640,y:540,k:'world',r:'midsong',g:'shoal',moons:['Anvil'],t:'Mountain world of tunnel-cities',p:['The Calder clans','Miners and smiths'],d:'Clans living in deep tunnel-cities, fiercely loyal to family. Their smiths are second only to the Forge.'},
+{id:'gant',n:'Gant',x:665,y:850,k:'world',r:'midsong',g:'gate',t:'Junk moon',p:['The Gantry scavenger clan'],d:'A moon buried in wreckage where three Chordways meet. The Gantry strips every ship that dies nearby and sells the parts back to everyone.'},
+{id:'corvel',n:'Corvel',x:520,y:890,k:'world',r:'midsong',g:'gate',moons:['Rivet','Slag'],t:'Smog-choked shipyard world',p:['Shipwrights\u2019 guilds','Foundry workers','Imperial contractors'],d:'A grey industrial world under a permanent haze, where most of the Midsong\u2019s ships are built and repaired. The bells come from Ashkaal\u2019s foundry moons; almost everything else comes from here.'},
+{id:'kettle',n:'Kettle Haven',x:560,y:650,k:'port',r:'midsong',g:'none',t:'Haven',p:['Calder smiths','Miners on leave','Traders'],d:'A smoky haven built into a hollow asteroid near Calder. Good beer, bad company, and the best place in the west to buy a used drive.'},
+{id:'tamsin',n:'Tamsin',x:990,y:640,k:'world',r:'midsong',g:'gate',t:'Orchard world',p:['Orchard families','Cider guilds'],d:'Rolling orchards and cider towns on the quiet road between the Hearth Cluster and Pellam. Humfruit grafted from the Chimes grows here, and Hour Day is celebrated with lanterns hung in the trees.'},
+{id:'pellam',n:'Pellam',x:1250,y:700,k:'world',r:'midsong',g:'gate',moons:['Folio'],t:'World of scholars',p:['The Assayers\u2019 College','Imperial archivists','Students'],d:'A university world of libraries and listening halls, where Assayers are trained to read echoglass and catch forgeries.'},
+{id:'brightwater',n:'Brightwater',x:1330,y:560,k:'world',r:'midsong',g:'gate',moons:['Ferry'],t:'River-trade haven world',p:['Bargefolk','Merchants','Havenmasters'],d:'A world of wide rivers and floating markets, and the busiest haven in the north. Ships bound for the frontier refuel here.'},
+{id:'hollowroot',n:'Hollowroot',x:1420,y:860,k:'world',r:'midsong',g:'gate',moons:['Acorn'],t:'Forest of the listening trees',p:['The Rooted'],d:'Cathedral-sized trees that remember everything said beneath them. Rooted law accepts the trees as witnesses. A secret chord links it to the Stacks.'},
+{id:'mirelow',n:'Mirelow',x:1520,y:740,k:'world',r:'midsong',g:'shoal',t:'Swamp world',p:['River tribes','Stilt-town folk'],d:'Swamps and slow rivers where boats are the only roads.'},
+{id:'crossnote',n:'Crossnote',x:1270,y:1050,k:'port',r:'midsong',g:'gate',t:'Junction port',p:['Imperial lane wardens','Pilots and crews between jobs','Tuners'],d:'A ring station built around the Fourfold Gate, where four Chordways meet. Everyone going east passes through, and tuners here sell chime-seeds and repair tuning keys.'},
+{id:'larkspur',n:'Larkspur',x:1510,y:1080,k:'world',r:'midsong',g:'gate',t:'The last lit world',p:['Pilgrims','Lamplighters','Imperial wardens of the Quiet border'],d:'The last world with a working gate before the Quiet. Pilgrims rest here on the way to the Quiet\u2019s edge, and lamplighters keep beacons burning along the fading lanes beyond.'},
+{id:'morrowmere',n:'Morrowmere',x:760,y:1320,k:'world',r:'midsong',g:'gate',moons:['Undertow','Spindrift'],t:'Ocean world of sea-houses',p:['The sea-houses, including House Vey','Tide-seers','Tidewater harvesters'],d:'Island fortresses and longships on a storm ocean whose tides follow the Toll. Source of tidewater, brine-dream and storm-pearls.'},
+{id:'ondra',n:'Ondra',x:620,y:1420,k:'world',r:'midsong',g:'shoal',t:'Archipelago of fishing villages',p:['Ondran fisherfolk'],d:'Thousands of small islands and fishing villages, long-time rivals of Morrowmere\u2019s sea-houses.'},
+{id:'hesper',n:'Hesper',x:410,y:1300,k:'world',r:'midsong',g:'gate',t:'Canyon world of caravan towns',p:['Caravan clans','Cliff towns','Listener traders from Ashkaal'],d:'Red canyons and caravan towns cut into cliff faces. Trade runs between Ashkaal and the frontier, and Hesper\u2019s caravans carry what ships won\u2019t.'},
+{id:'solace',n:'Solace and Frosthelm',x:880,y:1400,k:'world',r:'midsong',g:'gate',twin:1,moons:['Frosthelm'],t:'The Twins',p:['Solace nobles and hospice orders','Frosthelm\u2019s miners and their families'],d:'Solace is warm and green, the hospice world of mercy glass. Frosthelm, orbiting with it, is frozen and bitter, because Solace\u2019s nobles burned Frosthelm\u2019s great glass to power the engines that keep Solace warm.'},
+{id:'ebb',n:'Ebbreach',x:900,y:1570,k:'world',r:'midsong',g:'shoal',t:'Tidal-flat world',p:['Flat-walkers','Shell gatherers'],d:'Endless tidal flats that flood and drain with the Toll. Gatherers walk out at low tide for shells and wreckage and race back before the water returns.'},
+{id:'orra',n:'Orra and Halcyon',x:1350,y:1210,k:'world',r:'midsong',g:'gate',big:1,moons:['Halcyon (floating city)','Gale','Whorl','Eddy'],t:'Singing gas giant',p:['The skyfolk of Halcyon'],d:'A gas giant with the deepest note known, whose storms hum loudly enough to feel from orbit. Halcyon floats on its winds. Songwhales are born in its atmosphere.'},
+{id:'kessa',n:'Kessa',x:1170,y:1370,k:'world',r:'midsong',g:'shoal',shatter:1,t:'The shattered world',p:['Islanders','Scavengers','Floating-market traders'],d:'A broken planet whose pieces float as islands, each with its own gravity and village, linked by rope bridges and skiffs.'},
+{id:'westhaven',n:'Westgate Haven',x:690,y:960,k:'port',r:'midsong',g:'none',t:'Haven',p:['Traders','Smugglers in good coats'],d:'A crowded regional port just past the Narrows. Markets, black markets and pleasure districts.'},
+{id:'southhaven',n:'Lantern Haven',x:1000,y:1430,k:'port',r:'midsong',g:'none',t:'Haven',p:['Traders','Hospice pilgrims bound for Solace'],d:'A haven strung with lanterns on the road to the Twins.'},
+{id:'saltmarket',n:'Saltmarket',x:0,y:0,orb:[1150,1390,200,95,-15,0.55],k:'port',r:'midsong',g:'none',comet:1,t:'Smugglers\u2019 port in a moving comet',p:['Smugglers','Fences','Kestrel agents'],d:'A port carved inside a hollow comet that never stops moving, so the Imperium can never pin it down. Its path loops through the southern Midsong (dashed line).'},
+{id:'gilded',n:'The Gilded Ruin',x:420,y:770,k:'phen',s:'crescendo',r:'midsong',t:'Crescendo field',d:'The glittering wreckage of a Crescendo: mountains of nova glass drifting in space. A gold rush and a war zone at once.'},
+{id:'veil',n:'The Whispering Veil',x:1110,y:500,k:'phen',s:'nebula',r:'midsong',t:'Echo nebula',d:'A cloud of glass dust from an ancient flare. Ships passing through hear whispers of a thousand forgotten moments.'},
+{id:'prayer',n:'The Unending Prayer',x:960,y:1260,k:'phen',s:'reverb',r:'midsong',t:'Reverb well',d:'A place where a prayer spoken centuries ago still repeats. Pilgrims come to add their own.'},
+{id:'lovers',n:'The Lovers',x:780,y:410,k:'phen',s:'duet',r:'midsong',t:'Duet star',d:'Two stars ringing in perfect harmony. Couples from Calder and the Hearth worlds marry under them.'},
+{id:'boneyard',n:'The Boneyard',x:600,y:1235,k:'phen',s:'debris',r:'midsong',t:'Battle debris field',d:'The wreckage of the fleets that fought the Cantor Wars, still drifting where they died. Picked over for generations.'},
+{id:'shards',n:'The Shards',x:1170,y:1370,dx:70,dy:60,k:'phen',s:'belt',r:'midsong',t:'Debris ring around Kessa',d:'The ring of smaller fragments circling shattered Kessa. Islanders fish it for metal and glass.'},
+// REACHES
+{id:'cantorsreach',n:'Cantor\u2019s Reach',x:290,y:1140,k:'world',r:'reaches',g:'gate',moons:['Gallows'],t:'The lawless frontier',p:['Outlaws and smugglers','Discordants','Static (somewhere)','The Unresolved'],d:'Where Discords linger and Drift wreckage washes up. Frontier towns, broadcast towers and nobody in charge.'},
+{id:'cinder',n:'Cinder',x:140,y:1010,k:'world',r:'reaches',g:'shoal',t:'Ash world',p:['Ash miners','Exiles'],d:'Grey ash plains and dead volcanoes, where exiles from Cantor\u2019s Reach scrape out a living.'},
+{id:'galdius',n:'Galdius',x:380,y:600,k:'world',r:'reaches',g:'shoal',storm:1,moons:['Spark'],t:'The storm world',p:['Storm-climbers','Snapglass companies'],d:'Endless thunderstorms; lightning grows snapglass on every peak. Storm-climbers harvest it and most die young. The source of nearly all medical snapglass.'},
+{id:'thistle',n:'Thistle',x:520,y:410,k:'world',r:'reaches',g:'shoal',t:'Frontier farm world',p:['Homesteaders'],d:'A thin-soiled world of scattered homesteads at the edge of the Midsong. Hard people, few visitors.'},
+{id:'varrow',n:'Varrow',x:640,y:290,k:'world',r:'reaches',g:'shoal',moons:['Stirrup'],t:'Plains of the rider clans',p:['The Varrow rider clans'],d:'Endless grass plains and nomadic rider clans who answer to no one.'},
+{id:'rook',n:'Rook',x:840,y:170,k:'world',r:'reaches',g:'gate',moons:['Talon'],t:'Mercenary world',p:['Mercenary companies','Weapon-smiths','Recruiters'],d:'A hard, cold world where mercenary companies keep their halls and hire out to any House with coin. Its gate is old and badly kept, and the Long Lane to the Hearth Cluster is how its companies go to war.'},
+{id:'vorantheim',n:'Vorantheim',x:170,y:840,k:'world',r:'reaches',g:'none',t:'The lost kingdom',p:['The kingdoms of Vorantheim','Alchemists','Beast hunters'],d:'A medieval world with no Bellgate, reachable only through raw Interval. Kings, alchemists and the beast trade.'},
+{id:'harrow',n:'Harrow',x:1440,y:410,k:'world',r:'reaches',g:'gate',moons:['Rime','Hoar'],t:'Frontier mining world',p:['Ice miners','Company towns','Prospectors'],d:'A frozen frontier world of company mining towns. The last working gate in the northeast; beyond it, only spurs and raw Interval.'},
+{id:'skelling',n:'Skelling',x:1660,y:300,k:'world',r:'reaches',g:'shoal',t:'Lighthouse world',p:['The Keepers of the Skelling Light'],d:'A tiny ice world with one great lighthouse, kept burning by an old order of keepers so ships at the edge of the Reaches can find the lane home.'},
+{id:'fathom',n:'Fathom',x:1010,y:250,k:'world',r:'reaches',g:'shoal',t:'Home of the Tidereaders',p:['The Tidereaders\u2019 guild'],d:'A deep-water world at the edge of raw Interval where Tidereaders are made. Neutral ground; no faction fights here.'},
+{id:'morvane',n:'Morvane',x:1250,y:1660,k:'world',r:'reaches',g:'dissonant',t:'The flickering world',p:['The Morvanese'],d:'A paradise city caught in an unresolved Discord, flickering every few hours between paradise and electrified ruin. Ships nearby have been crushed when it flickered back into existence.'},
+{id:'tarrows',n:'Tarrow\u2019s Rest',x:1370,y:1800,k:'port',r:'reaches',g:'none',t:'Haven',p:['Salvagers','Traders waiting on Morvane'],d:'A ramshackle haven where ships wait for Morvane to flicker into paradise so they can trade, and leave before it flickers back.'},
+{id:'brine',n:'Brine',x:1450,y:1560,k:'world',r:'reaches',g:'shoal',t:'Salt-flat world',p:['Salt cutters','Smugglers'],d:'Blinding white salt flats where Saltmarket\u2019s smugglers stash cargo between passes of the comet.'},
+{id:'gloam',n:'Gloam',x:850,y:1710,k:'world',r:'reaches',g:'shoal',t:'The slow world',p:['Gloamfolk','A hidden Quiet Order house'],d:'An atmosphere so thick that sound arrives a minute late and echoes hours later. Slow, quiet and unsettling.'},
+{id:'kharst',n:'Kharst',x:480,y:1520,k:'world',r:'reaches',g:'shoal',moons:['Shackle'],t:'Imperial penal world',p:['Convicts','Silenced prisoners','Imperial wardens'],d:'A volcanic world of labor camps and hushstone prisons, where the Imperium sends those it doesn\u2019t erase or strand.'},
+{id:'wrenhold',n:'Wrenhold',x:230,y:1390,k:'world',r:'reaches',g:'hedge',t:'Discordant stronghold',p:['The Discordants','Runaways'],d:'A hidden moon base reached by a rebel hedge gate. The Discordants plan their attacks on history here.'},
+{id:'lastlight',n:'Last Light Haven',x:330,y:1730,k:'port',r:'reaches',g:'none',t:'The last port before raw Interval',p:['Tidereaders for hire','Salvagers','Outlaws'],d:'The last port before raw Interval. Ships hire Tidereaders here, and salvagers set out for the Drift breaches.'},
+{id:'chorus',n:'The Chorus',x:1180,y:160,k:'phen',s:'chorus',r:'reaches',t:'Songwhale gathering ground',d:'Where thousands of songwhales gather and sing together. Sacred to the Tidereaders and the Procession; coveted by cantus hunters.'},
+{id:'maw',n:'The Maw',x:330,y:290,k:'phen',s:'mute',r:'reaches',t:'Mute (black hole)',d:'A Mute that swallows sound, light and time. Rings of horizon glass circle it. Ships that get too close lose years in minutes.'},
+{id:'sink',n:'The Sink',x:1060,y:1900,k:'phen',s:'mute',r:'reaches',t:'Mute (black hole)',d:'A small, hungry Mute in the south. Lanes curve wide around it.'},
+{id:'oldwar',n:'The Old War Reef',x:150,y:600,k:'phen',s:'glassreef',r:'reaches',t:'Glass reef',d:'A vast natural echoglass formation left by a war fought in space before anyone remembers.'},
+{id:'spring',n:'Hollow Spring',x:680,y:1830,k:'phen',s:'breach',r:'reaches',t:'Drift breach',d:'Where the Drift wells up into real space. Salvagers swarm it; not all come back.'},
+{id:'spill',n:'The Spill',x:200,y:1580,k:'phen',s:'breach',r:'reaches',t:'Drift breach',d:'A violent Drift breach near Last Light. Wreckage of ships that never existed washes out of it.'},
+{id:'overlap',n:'The Glimmering',x:1120,y:1760,k:'phen',s:'reef',r:'reaches',t:'Overlap reef',d:'A zone layered with piled-up Discords near Morvane, glittering like coral. Ships thread through it slowly.'},
+{id:'weeping',n:'The Weeping Crier',x:0,y:0,orb:[300,500,150,70,30,3.5],k:'phen',s:'crier',r:'reaches',t:'Crier (comet)',d:'A comet whose tail screams across the sky every few years. A bad omen, and a snapglass harvest for those brave enough.'},
+{id:'longwail',n:'The Long Wail',x:0,y:0,orb:[1500,1900,230,80,-10,1.2],k:'phen',s:'crier',r:'reaches',t:'Crier (comet)',d:'A comet that passes once a generation, screaming for weeks.'},
+{id:'unfin1',n:'The Broken Arch',x:100,y:1230,k:'phen',s:'unfinished',r:'reaches',t:'Unfinished gate',d:'An abandoned Old Song half-arch. Smugglers swear it still leads somewhere.'},
+{id:'mason',n:'The Mason\u2019s Arch',x:1620,y:170,k:'phen',s:'unfinished',r:'reaches',t:'Unfinished gate',d:'An unfinished gate far in the northeast, with half-sung stone still hanging in space beside it.'},
+{id:'scatter',n:'The Scatter',x:580,y:1660,k:'phen',s:'belt',r:'reaches',t:'Asteroid belt',d:'A wide belt of rock settlements, free miners and hideouts. Every rock is its own little nation.'},
+{id:'sable',n:'The Sable Bloom',x:1570,y:520,k:'phen',s:'crescendo',r:'reaches',t:'Crescendo field (young)',d:'A young Crescendo still glowing. Harrow\u2019s miners have started claiming its nova glass, and the Houses are taking notice.'},
+{id:'redhymn',n:'The Red Hymn',x:960,y:1910,k:'phen',s:'crescendo',r:'reaches',old:1,t:'Crescendo field (ancient)',d:'An ancient Crescendo whose dust glows red. Its nova glass was mined out centuries ago; what remains is a beautiful, empty ruin.'},
+{id:'tamber',n:'The Tamber Pulse',x:1560,y:1770,k:'phen',s:'beacon',r:'reaches',t:'Beacon (pulsar)',d:'A frontier Beacon with a slow, uneven beat. Pilots in the south navigate by it.'},
+{id:'westlamp',n:'The Westlamp',x:270,y:930,k:'phen',s:'beacon',r:'reaches',t:'Beacon (pulsar)',d:'A Beacon on the western frontier. The only steady light ships bound for Vorantheim can follow.'},
+{id:'hymncloud',n:'The Hymn Cloud',x:1290,y:300,k:'phen',s:'nebula',r:'reaches',t:'Echo nebula',d:'A blue echo nebula near the Chorus, full of songwhale calls from centuries past.'},
+// RAW INTERVAL
+{id:'strike',n:'The Strike Point (estimated)',x:1000,y:20,k:'phen',s:'strike',r:'interval',t:'Where the universe began',d:'Scholars\u2019 best estimate of where the Toll was struck and still rings loudest. Never reached.'},
+{id:'mourn',n:'Mourn',x:1640,y:1960,k:'world',r:'interval',g:'none',t:'Rogue world',p:['No known settlers'],d:'A world with no star, drifting alone in raw Interval. Frozen and dark. Tidereaders say lights move on its surface.'},
+// QUIET
+{id:'lull',n:'Lull',x:1660,y:1060,k:'world',r:'quiet',g:'shoal',t:'A fading farm world',p:['Lullfolk'],d:'A farming world where sound is slowly fading. People speak in whispers and lift is weak. Its lane is narrowing.'},
+{id:'dusk',n:'Dusk',x:1740,y:880,k:'world',r:'quiet',g:'drifted',t:'Abandoned city-world',p:['Holdouts','Scavengers'],d:'A great city-world whose gate drifted from its still point and stopped working. The Imperium left; some people didn\u2019t.'},
+{id:'fallow',n:'Fallow',x:1900,y:640,k:'world',r:'quiet',g:'none',t:'Abandoned colony',p:[],d:'A colony world emptied when its lane died. Houses, fields and an unrung bell tower left exactly as they were.'},
+{id:'murmur',n:'Murmur',x:1850,y:1430,k:'world',r:'quiet',g:'none',t:'Holdout moon',p:['Holdouts who refuse to leave'],d:'A small moon whose people still speak aloud, out of stubbornness, though the Quiet is closing in.'},
+{id:'vesper',n:'Vesper',x:1840,y:1170,k:'world',r:'quiet',g:'none',t:'The silent world',p:['The Unsung (sleeping)'],d:'The last kingdom of the Old Song, locked in silence, where the Mute King\u2019s people sleep. No Chordway reaches it. The only source of hushstone.'},
+{id:'stacks',n:'The Stacks (location secret)',x:1610,y:670,k:'world',r:'quiet',g:'hidden',t:'The Quiet Order\u2019s monastery',p:['The Quiet Order'],d:'A hidden monastery inside a hollowed asteroid, reached by the Order\u2019s secret chord from Hollowroot. Its true position is unknown; this mark is a rumor.'},
+{id:'wardens',n:'The Wardens\u2019 Watch',x:2010,y:1190,k:'port',r:'quiet',g:'none',t:'Imperial watch-post',p:['A small Imperial garrison'],d:'A lonely Imperial outpost facing the Shunyata, reached only by raw Interval. Its garrison is rotated every year and ordered to watch the silence. Nobody posted there is told what they are watching for.'},
+{id:'hollowmouth',n:'Hollowmouth',x:1700,y:1320,k:'phen',s:'graveyard',r:'quiet',t:'Bell graveyard',d:'A drifting cluster of the Old Song\u2019s dead bells, some the size of cities. Scavengers who enter talk in whispers.'},
+{id:'stillwater',n:'Stillwater',x:1790,y:740,k:'phen',s:'mute',r:'quiet',t:'Mute (black hole)',d:'A Mute at the edge of the Quiet. Some believe it is where sound goes to die.'},
+{id:'hollowchoir',n:'The Hollow Choir',x:1610,y:1480,k:'phen',s:'nebula',r:'quiet',grey:1,t:'Echo nebula',d:'A grey nebula whose whispers are all from the Old Song.'},
+{id:'weep',n:'The Weep',x:1560,y:1250,k:'phen',s:'breach',r:'quiet',t:'Drift breach',d:'A slow, constant upwelling of overwritten history. Things that never happened wash up here.'},
+{id:'lastword',n:'The Last Word',x:1960,y:1330,k:'phen',s:'reverb',r:'quiet',t:'Reverb well',d:'A reverb well where someone\u2019s final words still repeat. Nobody knows whose, or what language they are in.'},
+{id:'unfin2',n:'The Last Arch',x:1890,y:880,k:'phen',s:'unfinished',r:'quiet',t:'Unfinished gate',d:'One of the very last gates the Old Song tried to build, abandoned when its own Hush came.'},
+{id:'shingle',n:'The Shingle',x:1765,y:1010,k:'phen',s:'belt',r:'quiet',t:'Asteroid belt',d:'A thin, silent belt where the Quiet\u2019s holdouts hide their ships.'},
+// THE VERGE (northeast frontier)
+{id:'wakened',n:'The Wakened Gate',x:1840,y:420,k:'port',r:'verge',g:'gate',t:'Rediscovered Old Song gate',p:['Imperial Recorders registering claims','House garrisons','Prospectors arriving by the shipload'],d:'An Old Song gate that drifted out of tune and was lost before the Imperium existed. Forty years ago it was found drifting back toward its still point, and when it rang true again it opened the Verge. Since no gate can be built today, whoever controls this one controls the whole frontier, and every House wants it.'},
+{id:'highmoor',n:'Highmoor',x:1990,y:290,k:'world',r:'verge',g:'shoal',moons:['Stake'],t:'The claim capital',p:['Claim-holders','House agents','Recorders of the Claims Bench','Gamblers and claim-jumpers'],d:'A boomtown world of mud streets, claim offices and gambling halls, built in a hurry and still growing. Every claim in the Verge is registered here, and half of them are disputed.'},
+{id:'brightfell',n:'Brightfell',x:2150,y:200,k:'world',r:'verge',g:'shoal',moons:['Tithe'],t:'The contested world',p:['Settlers caught in the middle','Garrisons of three Houses'],d:'The richest world in the Verge: green, temperate, with seams of great glass in its mountains. Three Houses filed claims on it within the same hour, and the Benches of Record have never ruled. Their garrisons have been fighting a small, quiet war over it ever since.'},
+{id:'coldharbor',n:'Coldharbor',x:1760,y:520,k:'port',r:'verge',g:'none',t:'Frontier haven',p:['Outfitters','Tuners','Ship brokers','New arrivals'],d:'The haven where everyone bound for the Verge stops first: outfitters, used ships, claim maps of doubtful honesty, and a long wall of notices for the missing.'},
+{id:'ebon',n:'Ebon',x:2010,y:560,k:'world',r:'verge',g:'shoal',t:'Night-side world',p:['Glass miners','Aurora-watchers'],d:'A world locked with one face to its star and one in permanent night. The Lights burn over its dark side, and miners work there by their glow.'},
+{id:'glasswater',n:'Glasswater',x:1830,y:170,k:'world',r:'verge',g:'shoal',t:'World of glass lakes',p:['A few hermit Listeners','Cantus hunters, illegally'],d:'A cold world of still lakes that froze into natural echoglass. Each lake holds the song of a dying songwhale that passed overhead on its way to the Whalefall. Listening to one is said to break your heart.'},
+{id:'varnsfolly',n:'Varn\u2019s Folly',x:2200,y:440,k:'world',r:'verge',g:'none',t:'Failed claim',p:['Squatters','Kestrel agents'],d:'A world claimed in the first rush by a man named Varn, who sank a fortune into it before learning its note was too faint for ships to lift easily. Now a ghost town, and a useful one for smugglers.'},
+{id:'lights',n:'The Lights',x:2060,y:420,k:'phen',s:'aurora',r:'verge',t:'Resonance aurora',d:'A field of shifting light where the Toll rings against something unseen. Ships passing through hear a faint chord, and compasses tuned to the note go wild.'},
+{id:'whalefall',n:'The Whalefall',x:2060,y:130,k:'phen',s:'whalefall',r:'verge',t:'Songwhale graveyard',d:'Where old songwhales come to die. Their bodies slowly fall apart into drifting cantus and glass, singing as they go. Sacred to the Tidereaders and the Procession, and the richest hunting ground a cantus poacher could dream of.'},
+{id:'thunderhead',n:'The Thunderhead',x:1760,y:250,k:'phen',s:'nebula',r:'verge',storm:1,t:'Storm nebula',d:'A nebula full of lightning. Snapglass grows in its clouds, and the Skelling Light is the only thing that guides ships through it.'},
+// SHUNYATA
+{id:'shunyata',n:'The Shunyata',x:2180,y:1000,k:'phen',s:'void',r:'shunyata',t:'Region of absolute silence',d:'A vast void where nothing rings and nothing returns. Abouron, the most powerful worldsinger who ever lived, is imprisoned somewhere inside it by the Imperium. His exact location is lost, even to the Imperium.'}
+];
+N.forEach(n=>{if(n.orb){const [cx,cy,rx,ry,rot,a]=n.orb;[n.X,n.Y]=orbit(cx,cy,rx,ry,rot,a);[n.x,n.y]=[cx+rx*Math.cos(a),cy+ry*Math.sin(a)]}else[n.X,n.Y]=T(n.x,n.y)});
+if(N.find(n=>n.id==='shards')){const s=N.find(n=>n.id==='shards');s.X+=140;s.Y+=150}
+if(N.find(n=>n.id==='shingle')){}
+
+// ---------- minor worlds (generated, seeded) ----------
+const MT={
+'Farm world':{d:'A small farming world. A few towns, a market day, and a trade ship once a season.',p:['Farmers','Market towns']},
+'Mining moon':{d:'A mining moon of shafts and company barracks.',p:['Miners','A mining company']},
+'Waystation':{d:'A refuelling stop on a quiet lane: a dock, a tavern and a tuner.',p:['Dockhands','Travelers']},
+'Fishing world':{d:'An ocean world of scattered fishing towns.',p:['Fisherfolk']},
+'Hermit rock':{d:'A lonely rock with one or two dwellings, kept by people who want to be left alone.',p:['Hermits']},
+'Trade outpost':{d:'A small trading post where local ships swap cargo.',p:['Traders','Factors']},
+'Ice moon':{d:'A frozen moon. Water is cut from it and shipped to drier worlds.',p:['Ice cutters']},
+'Gas dwarf':{d:'A small gas world with a faint hum. Skimmers harvest its air for fuel.',p:['Gas skimmers']},
+'Barren rock':{d:'A dead world of stone and dust. Nothing here but the occasional prospector.',p:[]},
+'Claim world':{d:'A world staked out by prospectors, each claim guarded by a rifle.',p:['Prospectors','Claim-jumpers']},
+'Outlaw roost':{d:'A hidden hideout where outlaws rest, repair and fence cargo.',p:['Outlaws','Fences']},
+'Ruin world':{d:'A world with ruins older than the Imperium. Scavengers dig; few find much.',p:['Scavengers']},
+'Uncharted':{d:'Seen on scans and never visited. Nobody knows what is there.',p:[]},
+'Storm world':{d:'A world of constant storms, too violent to settle.',p:[]},
+'Fading world':{d:'A world in the Quiet where sound is thinning. Most people have left.',p:['A few holdouts']},
+'Abandoned colony':{d:'A colony left behind when its lane faded. Empty houses, silent bells.',p:[]},
+'Silent rock':{d:'A rock so quiet that ships struggle to lift from it.',p:[]},
+'Estate moon':{d:'A private moon owned by one of the Houses, kept for hunting and discreet meetings.',p:['House retainers']},
+'Chapel moon':{d:'A small moon of chapels and bell towers tended by the Choir clergy.',p:['Choir clergy']}
+};
+const RT={choir:['Estate moon','Chapel moon','Waystation','Estate moon'],midsong:['Farm world','Mining moon','Waystation','Fishing world','Hermit rock','Trade outpost','Ice moon','Gas dwarf','Farm world'],reaches:['Barren rock','Claim world','Outlaw roost','Ruin world','Uncharted','Storm world','Ice moon','Hermit rock','Mining moon','Barren rock'],quiet:['Fading world','Abandoned colony','Silent rock','Silent rock'],verge:['Claim world','Claim world','Ice moon','Mining moon','Uncharted','Hermit rock','Barren rock']};
+const SY1=['Ar','Bel','Cor','Dun','Esk','Fen','Gal','Hob','Ir','Jas','Kel','Lom','Mar','Nev','Or','Pell','Quil','Ros','Sel','Tav','Ul','Ven','Wick','Yar','Bram','Cair','Dray','Hale','Mott','Sorr','Thane','Vell'];
+const SY2=['a','is','on','ett','ow','um','ith','ar','ey','esk','ane','or','wyn','holm','mere','gard','by','ton'];
+const used=new Set(N.map(n=>n.n));
+const mkName=()=>{for(;;){let s=SY1[Math.floor(rand()*SY1.length)]+SY2[Math.floor(rand()*SY2.length)];const r=rand();if(r<.12)s=s+'\u2019s Rock';else if(r<.2)s='Little '+s;else if(r<.26)s=s+' Deep';if(!used.has(s)){used.add(s);return s}}};
+const anchors=N.filter(n=>n.k!=='phen'&&n.r!=='interval'&&n.r!=='shunyata');
+const allPts=N.map(n=>[n.x,n.y]);
+const minors=[];
+for(let tries=0;tries<6000&&minors.length<110;tries++){
+ const x=40+rand()*1960,y=60+rand()*1960;const dx=x-1000,dy=y-1000,a=Math.atan2(dy,dx),r=Math.hypot(dx,dy);
+ const Rb=900+150*Math.sin(3*a+1)+90*Math.sin(5*a+2.2)+60*Math.sin(7*a);
+ const inMain=r<Rb&&r>170, inQuiet=x>1500&&x<1990&&y>580&&y<1560, inVerge=x>1680&&x<2260&&y>90&&y<600;
+ if(!(inMain||inQuiet||inVerge))continue;
+ if(allPts.some(([px,py])=>Math.hypot(px-x,py-y)<62))continue;
+ let best=null,bd=1e9;anchors.forEach(n=>{const d=Math.hypot(n.x-x,n.y-y);if(d<bd){bd=d;best=n}});
+ const reg=inVerge?'verge':inQuiet&&!inMain?'quiet':best.r;const types=RT[reg]||RT.reaches;const ty=types[Math.floor(rand()*types.length)];
+ const m={id:'m'+minors.length,n:mkName(),x,y,k:'minor',r:reg,g:'none',t:ty,p:MT[ty].p,d:MT[ty].d,mm:rand()<.35?1+Math.floor(rand()*2):0,size:3+rand()*3};
+ [m.X,m.Y]=T(x,y);minors.push(m);allPts.push([x,y]);
+}
+const ALL=N.concat(minors);
+const byId=Object.fromEntries(ALL.map(n=>[n.id,n]));
+
+// ---------- lanes ----------
+const L=[
+// Chordways
+['carillon','tollhaven','main','The Gilded Mile'],['carillon','aurel','main'],['carillon','vigil','main'],['carillon','cathedra','main'],['carillon','tessary','main'],['carillon','narrows','main','The Crown Road'],['carillon','solace','main','The Mercy Road'],
+['tollhaven','pellam','main','The Scholar\u2019s Way'],['tollhaven','hollowroot','main','The Eastward'],['tollhaven','crossnote','main'],['vigil','crossnote','main'],['crossnote','orra','main','The Deep Road'],['crossnote','larkspur','main'],['hollowroot','larkspur','main','The Waning Road'],['orra','morvane','main','The Paradise Road'],
+['aurel','ostmere','main'],['cathedra','morrowmere','main'],['solace','morrowmere','main'],
+['narrows','ashkaal','main','The Crown Road'],['narrows','gant','main'],['narrows','morrowmere','main','The Tidal Line'],['gant','ostmere','main','The Ledger Run'],['gant','ashkaal','main'],['gant','corvel','main'],
+['ostmere','hearth','main'],['hearth','tamsin','main'],['tamsin','pellam','main'],['hearth','rook','main','The Long Lane'],['pellam','brightwater','main','The North Water'],['brightwater','harrow','main','The Frontier Line'],
+['ashkaal','cantorsreach','main','The Long Dust'],['ashkaal','hesper','main'],
+['harrow','wakened','main','The Rush Road'],
+// spurs
+['wakened','highmoor','spur'],['wakened','brightfell','spur'],['wakened','ebon','spur'],['wakened','coldharbor','spur'],['wakened','glasswater','spur'],['wakened','varnsfolly','ghost'],
+['ostmere','calder','spur'],['ostmere','kettle','spur'],['corvel','galdius','spur'],['calder','thistle','spur'],['hearth','varrow','spur'],['hollowroot','mirelow','spur'],['morrowmere','ondra','spur'],['solace','gloam','spur'],['solace','ebb','spur'],['solace','southhaven','spur'],['narrows','westhaven','spur'],['hesper','kharst','spur'],['hesper','lastlight','spur'],['brightwater','fathom','spur'],['rook','fathom','spur'],['cantorsreach','cinder','spur'],['harrow','skelling','spur'],['orra','kessa','spur'],['orra','brine','spur'],['morvane','tarrows','spur'],['larkspur','lull','spur'],
+// ghost lanes in the Quiet
+['lull','dusk','ghost'],['dusk','fallow','ghost'],['lull','murmur','ghost'],
+// secret chord
+['hollowroot','stacks','secret','The secret chord'],
+// hedge gates
+['ashkaal','kestrelgate','hedge'],['cantorsreach','wrenhold','hedge'],
+// chime links
+['chimes','carillon','chime'],['chimes','pellam','chime'],['chimes','hollowroot','chime'],['chimes','tollhaven','chime'],['chimes','tamsin','chime'],
+// raw Interval routes (Tidereaders only)
+['cantorsreach','vorantheim','interval'],['lastlight','spill','interval'],['brine','mourn','interval'],['fathom','chorus','interval'],['dusk','wardens','interval'],['harrow','mason','interval']
+];
+// spurs to some minor worlds
+const gateNodes=N.filter(n=>n.g==='gate'||n.g==='shoal');
+minors.forEach(m=>{if(!['Farm world','Mining moon','Waystation','Trade outpost','Claim world','Fishing world','Estate moon','Chapel moon','Gas dwarf'].includes(m.t))return;let best=null,bd=1e9;gateNodes.forEach(g=>{const d=Math.hypot(g.x-m.x,g.y-m.y);if(d<bd){bd=d;best=g}});if(bd<260&&rand()<.75){L.push([best.id,m.id,'spur']);m.g='shoal'}});
+
+// ---------- defs ----------
+const defs=el('defs');
+const rg=(id,stops,attrs={})=>{const g=el('radialGradient',{id,...attrs},defs);stops.forEach(([o,c,a])=>el('stop',{offset:o,'stop-color':c,'stop-opacity':a},g))};
+rg('gNeb',[['0','#9b7bff',.5],['.6','#6b4fd8',.18],['1','#6b4fd8',0]]);
+rg('gNebB',[['0','#7fc4ff',.45],['.6','#4f8fd8',.16],['1','#4f8fd8',0]]);
+rg('gNebQ',[['0','#b9c0d8',.35],['1','#b9c0d8',0]]);
+rg('gCres',[['0','#ffcf7a',.45],['.5','#ff8a3d',.15],['1','#ff8a3d',0]]);
+rg('gRed',[['0','#ff6a5a',.35],['1','#ff6a5a',0]]);
+rg('gVoid',[['0','#000',1],['.75','#04020a',.96],['1','#1d1530',.0]]);
+rg('gDust1',[['0','#3b3a7a',.22],['1','#3b3a7a',0]]);
+rg('gDust2',[['0','#6a3b5a',.16],['1','#6a3b5a',0]]);
+rg('gStar',[['0','#fff',1],['.3','#fff6d8',.8],['1','#fff6d8',0]]);
+
+const world=el('g',{id:'world'});
+// ---------- background: stars and galactic dust ----------
+const bg=el('g',{},world);
+el('rect',{x:-2000,y:-2000,width:9600,height:8000,fill:'transparent'},bg);
+[[2700,2000,3000,1400,-18,'gDust1'],[1500,2700,1500,700,25,'gDust2'],[3900,1300,1500,600,-35,'gDust2'],[1100,1200,1200,800,40,'gDust1'],[3200,3300,2000,500,-8,'gDust1'],[4500,2500,1200,700,30,'gDust2']].forEach(([cx,cy,rx,ry,rot,g])=>el('ellipse',{cx,cy,rx,ry,fill:`url(#${g})`,transform:`rotate(${rot} ${cx} ${cy})`},bg));
+for(let i=0;i<2600;i++){const z=rand();el('circle',{cx:-400+rand()*7200,cy:-400+rand()*5000,r:z>.992?4:z*2.2+.6,fill:z>.97?'#ffe2b0':z>.94?'#bcd4ff':'#fff','fill-opacity':.15+z*.6},bg)}
+
+// ---------- regions (organic shapes built from where their worlds are) ----------
+const regG=el('g',{'data-layer':'regions'},world);
+const hull=pts=>{pts=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];for(const p of pts){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(const p of pts.slice().reverse()){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}up.pop();lo.pop();return lo.concat(up)};
+const blob=(pts,pad,wob)=>{const h=hull(pts);const c=[h.reduce((s,p)=>s+p[0],0)/h.length,h.reduce((s,p)=>s+p[1],0)/h.length];const f1=rand()*6,f2=rand()*6,f3=rand()*6;const out=p=>{const dx=p[0]-c[0],dy=p[1]-c[1],l=Math.hypot(dx,dy)||1,th=Math.atan2(dy,dx);const e=pad+wob*(.45*Math.sin(3*th+f1)+.3*Math.sin(7*th+f2)+.2*Math.sin(12*th+f3));return[p[0]+dx/l*e,p[1]+dy/l*e]};const P=[];h.forEach((p,i)=>{const q=h[(i+1)%h.length];const seg=Math.max(2,Math.round(Math.hypot(q[0]-p[0],q[1]-p[1])/160));for(let j=0;j<seg;j++){const t=j/seg;P.push(out([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]))}});return smoothClosed(P)};
+const members=r=>ALL.filter(n=>n.r===r&&!['strike','shunyata','mourn'].includes(n.id)).map(n=>[n.X,n.Y]);
+const drawRegion=(r,pad,wob,op)=>{const d=blob(members(r),pad,wob);const c=R[r].c;el('path',{d,fill:c,'fill-opacity':op,stroke:c,'stroke-opacity':.05,'stroke-width':90,'stroke-linejoin':'round'},regG);el('path',{d,fill:'none',stroke:c,'stroke-opacity':.35,'stroke-width':4,'stroke-dasharray':'6 24'},regG)};
+drawRegion('reaches',240,220,.035);drawRegion('midsong',190,170,.05);drawRegion('quiet',170,140,.05);{const n0=regG.childNodes.length;drawRegion('verge',170,130,.06);[...regG.childNodes].slice(n0).forEach(e=>e.dataset.region='verge')}drawRegion('choir',150,80,.09);
+// Shunyata void
+{const [cx,cy]=T(2210,1000);const P=[];for(let i=0;i<36;i++){const a=i/36*Math.PI*2;const rr=1+.12*Math.sin(3*a+.7)+.08*Math.sin(7*a)+(rand()-.5)*.08;P.push([cx+Math.cos(a)*520*rr,cy+Math.sin(a)*1180*rr])}
+ const d=smoothClosed(P);el('path',{d,fill:'#9a84d0','fill-opacity':.05,stroke:'#9a84d0','stroke-opacity':.06,'stroke-width':120},regG);el('path',{d,fill:'#010104','fill-opacity':.93,stroke:'#8a76b8','stroke-opacity':.45,'stroke-width':4,'stroke-dasharray':'2 18'},regG)}
+const rl=(x,y,txt,c,size=120,rot=0)=>{const t=el('text',{x,y,fill:c,'fill-opacity':.42,'font-family':'Cinzel,serif','font-size':size,'font-weight':800,'letter-spacing':size*.25,'text-anchor':'middle',class:'region-label',transform:rot?`rotate(${rot} ${x} ${y})`:''},regG);t.textContent=txt};
+{const c=T(1000,780);rl(c[0],c[1],'THE CHOIR','#e2bd63',64)}
+{const c=T(1060,440);rl(c[0],c[1],'THE MIDSONG','#5fd3b3',90)}
+{const c=T(420,200);rl(c[0],c[1],'THE REACHES','#e0894d',110,-8)}
+{const c=T(620,1950);rl(c[0],c[1],'THE REACHES','#e0894d',95,4)}
+rl(4980,2050,'THE QUIET','#aab3cc',90,90);
+{const c=T(2210,1000);rl(c[0]+40,c[1]-700,'THE SHUNYATA','#9c8ac0',100,90)}
+rl(650,4020,'RAW INTERVAL','#a98bff',80);{const n0=regG.childNodes.length;rl(5560,470,'THE VERGE','#8cc8ff',80);[...regG.childNodes].slice(n0).forEach(e=>e.dataset.region='verge')}rl(700,220,'RAW INTERVAL','#a98bff',75);rl(4300,4050,'RAW INTERVAL','#a98bff',75);
+
+// ---------- area features (world-sized, under lanes) ----------
+const areaG=el('g',{'data-layer':'phen'},world);
+N.forEach(n=>{const X=n.X,Y=n.Y;n.area=el('g',{},areaG);
+ if(n.s==='nebula'){el('ellipse',{cx:X,cy:Y,rx:300,ry:170,fill:n.grey?'url(#gNebQ)':n.id==='hymncloud'?'url(#gNebB)':'url(#gNeb)',transform:`rotate(${(rand()-.5)*50} ${X} ${Y})`},n.area);el('ellipse',{cx:X+70,cy:Y-30,rx:170,ry:90,fill:n.grey?'url(#gNebQ)':'url(#gNeb)','fill-opacity':.7},n.area)}
+ if(n.s==='crescendo'){el('circle',{cx:X,cy:Y,r:n.old?220:260,fill:n.old?'url(#gRed)':'url(#gCres)'},n.area);for(let i=0;i<60;i++){const a=rand()*Math.PI*2,r=40+rand()*230;el('rect',{x:X+Math.cos(a)*r,y:Y+Math.sin(a)*r,width:5+rand()*9,height:8+rand()*12,fill:n.old?'#ff8f80':'#ffd890','fill-opacity':.25+rand()*.5,transform:`rotate(${rand()*180} ${X+Math.cos(a)*r} ${Y+Math.sin(a)*r})`},n.area)}}
+ if(n.s==='aurora'){[['#7dffc4',0],['#8cc8ff',40],['#c79bff',80]].forEach(([c,o])=>el('path',{d:`M${X-320} ${Y-60+o} q80 -90 160 0 t160 0 t160 0 t160 0`,fill:'none',stroke:c,'stroke-opacity':.22,'stroke-width':34,'stroke-linecap':'round'},n.area))}
+ if(n.s==='whalefall'){el('circle',{cx:X,cy:Y,r:220,fill:'url(#gNebB)','fill-opacity':.6},n.area);for(let i=0;i<40;i++){const a=rand()*Math.PI*2,r=rand()*200;el('circle',{cx:X+Math.cos(a)*r,cy:Y+Math.sin(a)*r*.6,r:2+rand()*4,fill:'#dff8f3','fill-opacity':.2+rand()*.4},n.area)}}
+ if(n.s==='mute'){for(let i=0;i<4;i++)el('ellipse',{cx:X,cy:Y,rx:90+i*30,ry:26+i*9,fill:'none',stroke:'#ffd9a0','stroke-opacity':.4-i*.08,'stroke-width':5-i,transform:`rotate(-20 ${X} ${Y})`},n.area)}
+ if(n.s==='debris'){for(let i=0;i<70;i++){const a=rand()*Math.PI*2,r=rand()*170;const x=X+Math.cos(a)*r*1.4,y=Y+Math.sin(a)*r*.8;el('path',{d:`M${x} ${y} l${6+rand()*10} ${-3+rand()*6} l${-4+rand()*4} ${5+rand()*6}z`,fill:'#9aa0b8','fill-opacity':.35+rand()*.4},n.area)}}
+ if(n.s==='reef'||n.s==='glassreef'){for(let i=0;i<40;i++){const a=rand()*Math.PI*2,r=rand()*150;const x=X+Math.cos(a)*r,y=Y+Math.sin(a)*r*.7;const h=10+rand()*26;el('path',{d:`M${x} ${y} l5 -${h} l5 ${h}z`,fill:n.s==='reef'?['#ff9de2','#9de8ff','#fff1a8'][i%3]:'#9fe9ff','fill-opacity':.25+rand()*.4},n.area)}}
+});
+// asteroid belts
+const BELTS=[];const rocks=(pts,width,count,color)=>{BELTS.push(pts);for(let i=0;i<count;i++){const t=rand()*(pts.length-1),j=Math.floor(t),f=t-j;const p=pts[j],q=pts[j+1];const x=p[0]+(q[0]-p[0])*f+(rand()-.5)*width,y=p[1]+(q[1]-p[1])*f+(rand()-.5)*width;el('circle',{cx:x,cy:y,r:1.5+rand()*4,fill:color,'fill-opacity':.35+rand()*.45},areaG)}};
+{const P=[];for(let t=0;t<=1;t+=.05){const x=(1-t)*(1-t)*430+2*(1-t)*t*580+t*t*740,y=(1-t)*(1-t)*1590+2*(1-t)*t*1740+t*t*1650;P.push(T(x,y))}rocks(P,120,420,'#d6c4a0');const s=byId.scatter;[s.X,s.Y]=P[10]}
+{const k=byId.kessa;const P=[];for(let a=0;a<=Math.PI*2+.01;a+=.2)P.push([k.X+Math.cos(a)*150,k.Y+Math.sin(a)*95]);rocks(P,40,260,'#c9b79a');const s=byId.shards;[s.X,s.Y]=[k.X+150,k.Y+10]}
+{const P=[];for(let t=0;t<=1;t+=.05)P.push(T(1745+Math.sin(t*3)*30,930+t*170));rocks(P,70,220,'#a3aac2');const s=byId.shingle;[s.X,s.Y]=P[10]}
+
+// ---------- routes & orbits ----------
+const pathsG=el('g',{'data-layer':'paths'},world);
+const orbPath=(cx,cy,rx,ry,rot)=>{const P=[];for(let i=0;i<40;i++)P.push(orbit(cx,cy,rx,ry,rot,i/40*Math.PI*2));return smoothClosed(P)};
+const dashOrb=(d,c)=>{const e=el('path',{d,fill:'none',stroke:c,'stroke-opacity':.4},pathsG);e.dataset.w=2;e.dataset.dash='6 10'};
+dashOrb(orbPath(1150,1390,200,95,-15),'#bfe6ff');dashOrb(orbPath(300,500,150,70,30),'#ffd0a0');dashOrb(orbPath(1500,1900,230,80,-10),'#ffd0a0');
+let ptx=null;
+
+// ---------- lanes ----------
+const LS={main:{c:'#e2bd63',w:3.2,o:.8},spur:{c:'#e2bd63',w:1.6,o:.55,d:'7 5'},ghost:{c:'#9aa3c4',w:1.6,o:.5,d:'2 6'},secret:{c:'#c8b6ff',w:1.6,o:.8,d:'1 5'},hedge:{c:'#ff5a5a',w:1.8,o:.8,d:'6 3 1 3'},chime:{c:'#ffd6f0',w:1,o:.4,d:'1 4'},interval:{c:'#a98bff',w:1.6,o:.55,d:'10 8'}};
+const LTXT={main:'Chordway',spur:'Spur',ghost:'Ghost lane',secret:'Secret chord',hedge:'Hedge gate route',chime:'Chime link',interval:'Raw Interval route'};
+const LDESC={main:'A road of the world\u2019s own note running from gate to gate. The fastest, safest way to travel, though storms, faint notes and crosstalk can still slow a ship.',spur:'A branch that leaves a lane and ends at a shoal, where the note is strong enough to drop out near a world with no gate of its own.',ghost:'A Chordway that is dying as its gate drifts or its world falls quiet. Slow, faint and unreliable.',secret:'A private lane known only to the Quiet Order.',hedge:'A route through an illegal homemade gate. Untaxed, unlicensed and dangerous.',chime:'The Chimes ring every note at once, so a pilot carrying chime-seeds can tune to them from these worlds.',interval:'No lane at all: open Interval. Only a Tidereader can guide a ship this way, and many who try it alone are never seen again.'};
+const laneLayers={};['interval','chime','ghost','spur','hedge','secret','main'].forEach(t=>laneLayers[t]=el('g',{'data-layer':t==='secret'||t==='hedge'?'secret':t},world));
+const lanes=[];const strokeEls=[];
+L.forEach((l,i)=>{const [a,b,t,name]=l;let A=byId[a],B=byId[b];if(!A||!B)return;if(A.X>B.X)[A,B]=[B,A];const st=LS[t];const r=mul(hash(a+b))();const dx=B.X-A.X,dy=B.Y-A.Y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;let d;
+ if(t==='main'||t==='chime'||t==='secret'||t==='hedge'){const off=(r-.5)*.4*len;const cx=(A.X+B.X)/2+nx*off,cy=(A.Y+B.Y)/2+ny*off;d=`M${A.X} ${A.Y} Q${cx} ${cy} ${B.X} ${B.Y}`}
+ else if(t==='interval'){const off=(r<.5?-1:1)*(.3+r*.2)*len;const cx=(A.X+B.X)/2+nx*off,cy=(A.Y+B.Y)/2+ny*off;d=`M${A.X} ${A.Y} Q${cx} ${cy} ${B.X} ${B.Y}`}
+ else{const o=(r-.5)*(t==='ghost'?.7:.5)*len;d=`M${A.X} ${A.Y} C${A.X+dx*.33+nx*o} ${A.Y+dy*.33+ny*o} ${A.X+dx*.66-nx*o} ${A.Y+dy*.66-ny*o} ${B.X} ${B.Y}`}
+ const g=laneLayers[t];const id='lane'+i;
+ let glow=null;if(t==='main'){glow=el('path',{d,fill:'none',stroke:st.c,'stroke-opacity':.09,'stroke-linecap':'round'},g);glow.dataset.w=12;strokeEls.push(glow)}
+ const p=el('path',{id,d,fill:'none',stroke:st.c,'stroke-opacity':st.o,'stroke-linecap':'round'},g);p.dataset.w=st.w;if(st.d)p.dataset.dash=st.d;strokeEls.push(p);
+ const hit=el('path',{d,fill:'none',stroke:'transparent',class:'lanehit'},g);hit.dataset.w=14;strokeEls.push(hit);
+ const lane={i,a,b,t,name:name||LTXT[t],named:!!name,el:p,glow,hit};lanes.push(lane);
+ hit.dataset.lane=lanes.length-1;
+ if(name&&t==='main'){const tx=el('text',{class:'lane-name','font-family':'Inter,sans-serif','font-style':'italic',fill:'#f1d792','fill-opacity':.9,'paint-order':'stroke',stroke:'#03040a','stroke-width':3},g);const tpp=el('textPath',{href:'#'+id,startOffset:'50%','text-anchor':'middle'},tx);tpp.textContent=name;lane.txt=tx}
+});
+document.querySelectorAll('path').forEach(()=>{});
+strokeEls.push(...pathsG.querySelectorAll('path[data-w]'));
+
+// ---------- nodes ----------
+const nodesG=el('g',{},world);
+const nodeEls=[];
+const C=n=>(R[n.r]||R.interval).c;
+const phenIcon=(n,g)=>{switch(n.s){
+ case 'beacon':el('circle',{r:5,fill:'#9ff6ff'},g);[12,20].forEach(r=>el('circle',{r,fill:'none',stroke:'#9ff6ff','stroke-opacity':.55},g));el('path',{d:'M0 -26 V26 M-26 0 H26',stroke:'#9ff6ff','stroke-opacity':.35},g);break;
+ case 'crescendo':for(let i=0;i<12;i++){const a=i*Math.PI/6,r2=i%2?14:22;el('line',{x1:Math.cos(a)*4,y1:Math.sin(a)*4,x2:Math.cos(a)*r2,y2:Math.sin(a)*r2,stroke:n.old?'#ff8f80':'#ffb347','stroke-width':2.2},g)}break;
+ case 'nebula':el('circle',{r:5,fill:'#e9e0ff'},g);el('circle',{r:11,fill:'none',stroke:'#e9e0ff','stroke-opacity':.4},g);break;
+ case 'reverb':[4,9,14,19].forEach((r,i)=>el('circle',{r,fill:'none',stroke:'#ffe7a8','stroke-opacity':.9-i*.2},g));break;
+ case 'mute':el('circle',{r:11,fill:'#000',stroke:'#fff','stroke-opacity':.75,'stroke-width':1.5},g);break;
+ case 'glassreef':for(let i=0;i<5;i++){const dx=-14+i*7,h=10+(i%3)*6;el('path',{d:`M${dx-3} 8 l3 -${h} l3 ${h}z`,fill:'#9fe9ff'},g)}break;
+ case 'breach':el('path',{d:'M0 0 m-2 0 a2 2 0 1 1 4 0 a5 5 0 1 1 -10 0 a8 8 0 1 1 16 0 a11 11 0 1 1 -22 0',fill:'none',stroke:'#b08cff','stroke-width':2.2},g);break;
+ case 'reef':for(let i=0;i<4;i++)el('rect',{x:-8+i*2.5,y:-8+i*2.5,width:16,height:16,fill:'none',stroke:['#ff9de2','#9de8ff','#fff1a8','#b6ffcc'][i],transform:'rotate(45)'},g);break;
+ case 'crier':el('path',{d:'M0 0 L40 -16 L37 -4 Z',fill:'#ffd0a0','fill-opacity':.55},g);el('circle',{r:5,fill:'#fff3d8'},g);break;
+ case 'unfinished':el('path',{d:'M-12 10 L-12 -1 A12 12 0 0 1 3 -11.5',fill:'none',stroke:'#e2bd63','stroke-width':3.5,'stroke-opacity':.8},g);break;
+ case 'graveyard':[[0,0,7],[12,6,5],[-11,8,4],[5,-11,3.5]].forEach(([dx,dy,r])=>el('path',{d:`M${dx-r} ${dy+r} Q${dx-r} ${dy-r} ${dx} ${dy-r} Q${dx+r} ${dy-r} ${dx+r} ${dy+r} Z`,fill:'#9aa3c4'},g));break;
+ case 'chorus':[0,1,2].forEach(i=>el('path',{d:`M${-22+i*14} ${i*5-4} q8 -11 17 0 q-8 6 -17 0`,fill:'#7fe7d3','fill-opacity':.8},g));el('circle',{r:24,fill:'none',stroke:'#7fe7d3','stroke-opacity':.35},g);break;
+ case 'strike':el('circle',{r:8,fill:'#fff'},g);[15,25,36].forEach(r=>el('circle',{r,fill:'none',stroke:'#fff','stroke-opacity':.3,'stroke-dasharray':'2 5'},g));break;
+ case 'hedge':el('path',{d:'M-10 7 A10 10 0 0 1 3 -9.5',fill:'none',stroke:'#ff5a5a','stroke-width':3},g);break;
+ case 'belt':[[-8,2],[0,-3],[7,3],[-2,6]].forEach(([x,y])=>el('circle',{cx:x,cy:y,r:2.6,fill:'#d6c4a0'},g));break;
+ case 'debris':el('path',{d:'M-9 -4 l7 -4 l3 6 z M2 2 l9 1 l-4 6 z M-6 5 l4 5 l-6 1z',fill:'#b8bdd0'},g);break;
+ case 'duet':el('circle',{cx:-6,r:6,fill:'#ffe7a8'},g);el('circle',{cx:7,r:4.5,fill:'#ffd0f0'},g);el('circle',{r:16,fill:'none',stroke:'#ffe7a8','stroke-opacity':.35},g);break;
+ case 'aurora':[0,6,12].forEach(o=>el('path',{d:`M-16 ${o-6} q8 -8 16 0 t16 0`,fill:'none',stroke:['#7dffc4','#8cc8ff','#c79bff'][o/6],'stroke-width':2},g));break;
+ case 'whalefall':el('path',{d:'M-12 -6 Q-4 -12 8 -8 Q13 -6 14 -3 Q12 0 8 1 Q-4 4 -12 -6Z M-12 -6 L-17 -11 M-12 -6 L-17 -2',fill:'#bff3ea',stroke:'#bff3ea','fill-opacity':.7},g);[3,7,11].forEach((x,i)=>el('circle',{cx:x-4,cy:6+i*3,r:1.6,fill:'#bff3ea','fill-opacity':.6},g));el('circle',{r:20,fill:'none',stroke:'#bff3ea','stroke-opacity':.35,'stroke-dasharray':'2 4'},g);break;
+ case 'drop':el('circle',{r:11,fill:'#1a0d08',stroke:'#ff8a50','stroke-width':1.5,'stroke-dasharray':'3 2'},g);el('path',{d:'M-5 -5 L5 5 M5 -5 L-5 5',stroke:'#ff8a50','stroke-width':2.4},g);break;
+ case 'void':el('circle',{r:6,fill:'#000',stroke:'#9c8ac0'},g);break;
+}};
+const drawNode=n=>{
+ const isMinor=n.k==='minor';
+ const g=el('g',{class:'node',tabindex:isMinor?-1:0,role:'button','aria-label':n.n,'data-layer':isMinor?'minor':n.k==='phen'?'phen':'places'},nodesG);
+ const inner=el('g',{},g);
+ el('circle',{r:isMinor?14:26,fill:'transparent'},inner);
+ el('circle',{class:'halo',r:isMinor?11:24,fill:'#fff','fill-opacity':.08},inner);
+ const c=C(n);let rad=10;
+ if(n.k==='world'){
+  if(n.shatter){for(let i=0;i<7;i++){const a=i*.9;el('circle',{cx:Math.cos(a)*11,cy:Math.sin(a)*9,r:2.5+(i%3),fill:c},inner)}}
+  else if(n.duet){el('circle',{cx:-6,r:6.5,fill:'#ffe7a8'},inner);el('circle',{cx:6.5,r:4.5,fill:'#ffd0f0'},inner)}
+  else if(n.chimes){for(let i=0;i<9;i++){const a=i*.7,r=3+i*1.1;el('circle',{cx:Math.cos(a)*r,cy:Math.sin(a)*r,r:2.2,fill:['#ffd6f0','#e2bd63','#9ff6ff'][i%3]},inner)}}
+  else{rad=n.big?14:9;el('circle',{r:rad,fill:c},inner);el('circle',{cx:-rad*.3,cy:-rad*.3,r:rad*.45,fill:'#fff','fill-opacity':.25},inner);
+   if(n.big&&n.id==='orra')el('ellipse',{rx:22,ry:5,fill:'none',stroke:'#d9f5ff','stroke-opacity':.6,transform:'rotate(-15)'},inner);
+   if(n.storm)el('path',{d:'M-2 -11 l5 8 h-4 l4 8',stroke:'#fff7a0','stroke-width':1.8,fill:'none'},inner);
+   if(n.id==='vesper')el('circle',{r:9,fill:'#05050c',stroke:'#cfd6f0','stroke-width':1.4},inner);
+   if(n.id==='mourn')el('circle',{r:9,fill:'#14121e',stroke:'#a98bff','stroke-width':1.4},inner);
+   if(n.twin)el('circle',{cx:14,cy:-10,r:4,fill:'#cfe8ff'},inner)}
+  (n.moons||[]).forEach((m,i)=>{if(n.twin)return;const orr=n.big?26:20;if(i===0)el('circle',{r:orr,fill:'none',stroke:'#cfd3e6','stroke-opacity':.18},inner);const a=-1.1+i*(Math.PI*2/Math.max(4,n.moons.length));const mx=Math.cos(a)*orr,my=Math.sin(a)*orr;el('circle',{cx:mx,cy:my,r:2.6,fill:'#d7dbee'},inner);const mt=el('text',{x:mx+(Math.cos(a)>=0?5:-5),y:my+3,'text-anchor':Math.cos(a)>=0?'start':'end','font-size':6.5,fill:'#c9cde4',class:'lbl lbl-moon','font-family':'Inter,sans-serif','paint-order':'stroke',stroke:'#03040a','stroke-width':2},inner);mt.textContent=m.replace(/ \(.*\)/,'')});
+ } else if(n.k==='port'){el('rect',{x:-6.5,y:-6.5,width:13,height:13,rx:2.5,fill:'#0b0e1c',stroke:c,'stroke-width':2.2,transform:'rotate(45)'},inner);el('circle',{r:2,fill:c},inner);if(n.comet)el('path',{d:'M3 1 L34 14 L34 5 Z',fill:'#bfe6ff','fill-opacity':.4},inner)}
+ else if(isMinor){rad=n.size;el('circle',{r:rad,fill:c,'fill-opacity':.7},inner);for(let i=0;i<n.mm;i++){const a=i*2.4+1;el('circle',{cx:Math.cos(a)*(rad+5),cy:Math.sin(a)*(rad+5),r:1.3,fill:'#c9cde4','fill-opacity':.8},inner)}}
+ else phenIcon(n,inner);
+ if(n.g==='gate')el('circle',{r:(n.big?19:14)+(n.k==='port'?1:0),fill:'none',stroke:'#e2bd63','stroke-width':1.8},inner);
+ if(n.g==='shoal'&&!isMinor)el('circle',{r:13,fill:'none',stroke:'#e2bd63','stroke-width':1.3,'stroke-dasharray':'2.5 3','stroke-opacity':.85},inner);
+ if(n.g==='shoal'&&isMinor)el('circle',{r:rad+3.5,fill:'none',stroke:'#e2bd63','stroke-width':.9,'stroke-dasharray':'2 2.5','stroke-opacity':.7},inner);
+ if(n.g==='drifted')el('path',{d:'M-14 0 A14 14 0 0 1 10 -10',fill:'none',stroke:'#9aa3c4','stroke-width':1.8},inner);
+ if(n.g==='dissonant'){el('circle',{r:14,fill:'none',stroke:'#ff9de2','stroke-width':1.6,'stroke-dasharray':'4 3'},inner);el('circle',{cx:3,cy:-2,r:14,fill:'none',stroke:'#9de8ff','stroke-width':1,'stroke-dasharray':'4 3'},inner)}
+ if(n.g==='hidden')el('circle',{r:15,fill:'none',stroke:'#c8b6ff','stroke-width':1.3,'stroke-dasharray':'1 3.5'},inner);
+ if(n.g==='hedge')el('path',{d:'M-13 5 A13 13 0 0 1 5 -12',fill:'none',stroke:'#ff5a5a','stroke-width':2},inner);
+ const big=n.big?1:0;const off=isMinor?rad+9:n.k==='phen'?(n.s==='mute'?22:26):(n.big?36:28);
+ const cls=isMinor?'lbl lbl-minor':n.k==='phen'?'lbl lbl-phen':'lbl';
+ const t=el('text',{y:off,'text-anchor':'middle',class:cls,fill:isMinor?'#b9bed6':n.k==='phen'?'#c9cde4':'#fff','font-size':isMinor?8.5:n.k==='phen'?10:big?15:12.5,'font-family':isMinor||n.k==='phen'?'Inter,sans-serif':'Cinzel,serif','font-weight':isMinor?400:n.k==='phen'?500:700,'paint-order':'stroke',stroke:'#03040a','stroke-width':3},inner);t.textContent=n.n;n.lbl=t;
+ g.dataset.id=n.id;
+ g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(n.id)}});
+ n.g_el=g;n.inner=inner;nodeEls.push(n);
+};
+minors.forEach(drawNode);N.forEach(drawNode);
+const ring=el('circle',{r:30,fill:'none',stroke:'#fff','stroke-width':2.5,'stroke-dasharray':'4 4',visibility:'hidden'},world);
+
+
+
+// ---------- songwhale migrations ----------
+const WC='#9ff0e0';
+const WHALES=[
+{n:'The Calving Run',season:'Every spring',stops:['orra','hymncloud','chorus'],pts:[[1350,1210],[1470,1000],[1530,700],[1400,420],[1290,300],[1180,160]],d:'Songwhales are born in the deep storms of Orra. Each spring the calves rise out of the atmosphere in their thousands and swim north through the Midsong to join the Chorus. The skyfolk of Halcyon sing them off; cantus hunters wait for stragglers in the Hymn Cloud.'},
+{n:'The Great Circle',season:'A circuit of about seven years',stops:['chorus','spill','spring','weep','orra'],procession:1,pts:[[1180,160],[760,60],[360,150],[100,560],[40,1050],[200,1580],[430,1880],[690,1840],[1000,2000],[1420,1990],[1700,1770],[1600,1400],[1560,1250],[1350,1210]],d:'The great feeding migration. Adult herds leave the Chorus and swim the outer dark of the Reaches, feeding on the Drift where it breaks into real space at the Spill, Hollow Spring and the Weep, then return to Orra to calve. The Procession has followed this route for longer than anyone remembers.'},
+{n:'The Quiet Feed',season:'Irregular, in small grey pods',stops:['orra','weep','hollowchoir','lastword'],pts:[[1350,1210],[1560,1250],[1650,1480],[1860,1540],[1970,1330],[1830,1250],[1700,1180],[1560,1250]],d:'Small grey pods that break from the Great Circle to feed in the Quiet. They drift slowly past the Hollow Choir and the Last Word, eating echoes of the Old Song. Holdouts on Murmur say their songs are the only music left out there.'},
+{n:'The Last Song',season:'Whenever a songwhale grows old',stops:['chorus','mason','whalefall'],pts:[[1180,160],[1400,110],[1620,170],[1830,100],[2060,130]],d:'When a songwhale grows old it leaves the Chorus alone and swims east to the Whalefall to die, singing the whole way. Its song falls on the worlds below; on Glasswater the lakes froze around it.'}
+];
+const whaleGlyphs=[];
+{const wg=el('g',{'data-layer':'whales'});world.insertBefore(wg,nodesG);
+ WHALES.forEach((w,wi)=>{const d=smoothOpen(w.pts.map(p=>T(...p)));
+  const band=el('path',{d,fill:'none',stroke:WC,'stroke-opacity':.07,'stroke-linecap':'round'},wg);band.dataset.w=26;
+  const line=el('path',{d,id:'whale'+wi,fill:'none',stroke:WC,'stroke-opacity':.6,'stroke-linecap':'round',class:'whaleline'},wg);line.dataset.w=1.8;line.dataset.dash='1 7';
+  const hit=el('path',{d,fill:'none',stroke:'transparent',class:'whit'},wg);hit.dataset.w=18;hit.dataset.whale=wi;strokeEls.push(band,line,hit);w.el=line;
+  const len=line.getTotalLength();[.2,.45,.7,.9].forEach((f,j)=>{if(wi===3&&j===3)return;const q=line.getPointAtLength(len*f),q2=line.getPointAtLength(Math.min(len,len*f+5));const g=el('g',{class:'whale'},wg);el('path',{d:'M-14 0 Q-6 -7 8 -4 Q14 -2 16 0 Q14 2 8 4 Q-6 7 -14 0 Z M-13 0 L-21 -6 L-18 0 L-21 6 Z',fill:'#dff8f3','fill-opacity':.85},g);whaleGlyphs.push({el:g,X:q.x,Y:q.y,a:Math.atan2(q2.y-q.y,q2.x-q.x)*180/Math.PI})});
+  if(w.procession){ptx=el('text',{fill:'#7fe7d3','fill-opacity':.85,'font-family':'Inter,sans-serif','font-size':38,class:'lbl'},wg);const tp=el('textPath',{href:'#whale'+wi,startOffset:'22%'},ptx);tp.textContent='The Great Circle \u2192 the Procession follows the herds'}
+ });}
+function showWhale(w,e){sel=null;highlightRoute(null);cbody.replaceChildren(mk('h2',w.n),mk('div','Songwhale migration','kind'));const ch=mk('div',null,'chips');const c=mk('span',w.season,'chip');c.style.borderColor=WC;ch.append(c);if(w.procession){const c2=mk('span','Followed by the Procession','chip');c2.style.borderColor='#7fe7d3';ch.append(c2)}cbody.append(ch,mk('p',w.d),mk('h3','Passes'),linkList(w.stops.map(id=>[byId[id].n,id])));card.hidden=false;ring.setAttribute('visibility','hidden');if(e){const p=toSvg(e.clientX,e.clientY);selLane={px:(p.x-tx)/k,py:(p.y-ty)/k}}else{const L=w.el.getTotalLength(),q=w.el.getPointAtLength(L*.5);selLane={px:q.x,py:q.y}}placeCard()}
+function openWhale(w){const b=w.el.getBBox();k=Math.min(7,Math.max(.8,Math.min(6400/(b.width+900),4200/(b.height+900))));tx=3200-(b.x+b.width/2)*k;ty=2100-(b.y+b.height/2)*k;apply();showWhale(w)}
+
+// ---------- Kestrel smuggling routes (pathfound through raw Interval) ----------
+const KC='#ff7a45';
+const ROUTES=[
+{n:'The Brass Run',stops:['kestrelgate','brine'],cargo:'Untaxed bell bronze and pressed dregs from Low Brass',danger:'Medium',d:'The Kestrels\u2019 oldest route. It drops off the hedge gate, swings south around Kharst\u2019s prison patrols and the Boneyard, and runs dark across the southern Reaches to the salt flats of Brine, where Saltmarket collects the cargo on its next pass.',mark:['Mother Kess\u2019s Cache','A hollow rock packed with fuel, spare tuning keys and a ledger every Kestrel crew signs. Named for the woman who first flew the Brass Run.']},
+{n:'The Glass Road',stops:['kestrelgate','galdius','kettle'],cargo:'Black-market snapglass and skimmed nova glass',danger:'High',d:'North from Low Brass to buy snapglass straight from Galdius\u2019s storm-climbers, skimming the edge of the Gilded Ruin on the way, then into Kettle Haven to sell. It never touches a gate.',mark:['The Cracked Lamp','A dead lantern-buoy the Kestrels relit with a single cracked shard. If it\u2019s dark, the road is watched.']},
+{n:'The Widow\u2019s Line',stops:['wrenhold','spring','gloam'],cargo:'Drift salvage, and passengers who need to vanish',danger:'Very high',d:'Shared with the Discordants. It runs from Wrenhold to the edge of Hollow Spring, where salvagers pull things that never happened out of the Drift, then on to Gloam, where sound is so slow nobody hears a ship arrive.',mark:['Widow\u2019s Mark','A wreck tethered in place as a signpost. Every crew that passes adds a name scratched into its hull.']},
+{n:'The Saltwater Thread',stops:['saltmarket','ondra'],cargo:'Storm-pearls and brine-dream, sold past the sea-houses',danger:'Low',d:'A short, quiet route from Saltmarket to the Ondran islands, kept off Morrowmere\u2019s lanes so the sea-houses never see their own goods being sold back to them.',mark:['The Gull Stone','A small rock where Ondran fishers leave payment and pick up cargo without ever meeting the smugglers.']},
+{n:'The Northern Dark',stops:['kettle','thistle','varrow','rook'],cargo:'Weapons and drive parts for the mercenary companies',danger:'Medium',d:'Out through the homestead worlds, across the rider plains and up to Rook, keeping wide of the Maw. The companies on Rook pay best for what the Imperium won\u2019t sell them.',mark:['Cold Hook','A turn mark where the route bends away from the Maw. Pilots who miss it lose years.']},
+{n:'The Morvane Ladder',stops:['tarrows','morvane','brine'],cargo:'Paradise goods from Morvane\u2019s good hours',danger:'Extreme',d:'Timed to the flicker. Kestrel pilots know the safe gaps through the Glimmering and land on Morvane during its paradise hours, then race out before it flickers back. Every rung of the ladder is a timing mark; miss one and the ship is crushed.',mark:['The Third Rung','The last timing mark before Morvane. Crews wait here, counting, for the flicker.']},
+{n:'The Hush Run',stops:['murmur','mirelow'],cargo:'Hushstone chipped from the edge of Vesper',danger:'Extreme',d:'The most illegal cargo there is. Holdouts on Murmur trade hushstone gathered at Vesper\u2019s edge; Kestrel ships with muffled drives carry it through the Quiet to the river tribes of Mirelow, who move it on.',mark:['The Muffled Bell','A cache wrapped in hushstone so no Assayer\u2019s instrument can hear what\u2019s inside.']},
+{n:'The Crown Shadow',stops:['westhaven','tollhaven'],cargo:'Anything the Houses want without a record',danger:'High',d:'The Kestrels\u2019 boldest route: from Westgate Haven into Tollhaven\u2019s back docks, threading the gaps between Imperial Chordways where patrols don\u2019t fly. The Houses are its best customers.',mark:['The Blind Spot','A patch of space the Metron\u2019s beat doesn\u2019t quite reach. Patrol pilots don\u2019t know it exists.']},
+{n:'The Claim Jumper',stops:['mirelow','varnsfolly'],cargo:'Forged claim deeds and false Record-glass for the Verge land rush',danger:'High',d:'Opened when the Wakened Gate rang true. The Kestrels run forged claims and untaxed supplies into the Verge the long way round, through the dark between the Quiet and the frontier, to the ghost town on Varn\u2019s Folly. Half the claims filed on Highmoor passed through it.',mark:['Notary\u2019s Rock','A rock where a disgraced Recorder forges claim deeds and Record-glass for anyone who pays.']},
+{n:'The Lantern Way',stops:['lastlight','cinder','vorantheim'],cargo:'Beast parts and alchemy from Vorantheim',danger:'High',d:'The Kestrels\u2019 own path to the lost kingdom, steered by the Westlamp\u2019s beat instead of a hired Tidereader. Cheaper, and nearly as safe if you know the marks.',mark:['Tinker\u2019s Hollow','A hollowed moonlet with a workshop inside, kept by a Kestrel tinker who fixes ships for whatever they\u2019re carrying.']}
+];
+{
+const CS=40,GW=Math.ceil(6400/CS),GH=Math.ceil(4200/CS),NC=GW*GH;const cost=new Float32Array(NC).fill(1);
+const paint=(x,y,r,fn)=>{const x0=Math.max(0,Math.floor((x-r)/CS)),x1=Math.min(GW-1,Math.floor((x+r)/CS)),y0=Math.max(0,Math.floor((y-r)/CS)),y1=Math.min(GH-1,Math.floor((y+r)/CS));for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){if(Math.hypot(gx*CS+CS/2-x,gy*CS+CS/2-y)<=r)fn(gy*GW+gx)}};
+const B=i=>cost[i]=Infinity;
+{const [sx,sy]=T(2210,1000);for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const x=gx*CS+CS/2,y=gy*CS+CS/2;if(((x-sx)/620)**2+((y-sy)/1300)**2<1)cost[gy*GW+gx]=Infinity}}
+paint(byId.carillon.X,byId.carillon.Y,750,i=>cost[i]+=3);
+lanes.forEach(l=>{if(l.t!=='main'&&l.t!=='spur')return;const p=l.el,len=p.getTotalLength();for(let d=0;d<len;d+=35){const q=p.getPointAtLength(d);paint(q.x,q.y,l.t==='main'?70:45,i=>cost[i]+=(l.t==='main'?6:1.5))}});
+BELTS.forEach(P=>P.forEach(([x,y])=>paint(x,y,80,B)));
+const RAD={aurora:170,whalefall:180,mute:310,crescendo:300,debris:240,reef:200,glassreef:200,breach:170,beacon:110,chorus:200,strike:120,crier:90,reverb:110,graveyard:170,unfinished:110,hedge:80,duet:150};
+ALL.forEach(n=>{if(n.s==='nebula'||n.s==='belt'||n.s==='void')return;const r=n.k==='minor'?60:n.k==='port'?110:n.k==='world'?(n.big?190:130):(RAD[n.s]||90);paint(n.X,n.Y,n.old?220:r,B)});
+N.filter(n=>n.s==='nebula').forEach(n=>paint(n.X,n.Y,270,i=>{if(cost[i]!==Infinity)cost[i]*=.35}));
+const cellOf=(x,y)=>Math.min(GH-1,Math.max(0,Math.floor(y/CS)))*GW+Math.min(GW-1,Math.max(0,Math.floor(x/CS)));
+ROUTES.forEach(r=>r.stops.forEach(id=>{const n=byId[id];paint(n.X,n.Y,n.k==='phen'?200:n.big?230:170,i=>{if(cost[i]===Infinity)cost[i]=2})}));
+const astar=(s,t)=>{const g=new Float32Array(NC).fill(Infinity),came=new Int32Array(NC).fill(-1),closed=new Uint8Array(NC);const tx=t%GW,ty=Math.floor(t/GW);const H=[];const push=(f,i)=>{H.push([f,i]);let c=H.length-1;while(c>0){const p=(c-1)>>1;if(H[p][0]<=H[c][0])break;[H[p],H[c]]=[H[c],H[p]];c=p}};const pop=()=>{const top=H[0],last=H.pop();if(H.length){H[0]=last;let c=0;for(;;){const l=2*c+1,r=l+1;let m=c;if(l<H.length&&H[l][0]<H[m][0])m=l;if(r<H.length&&H[r][0]<H[m][0])m=r;if(m===c)break;[H[m],H[c]]=[H[c],H[m]];c=m}}return top};
+ g[s]=0;push(0,s);while(H.length){const [,a]=pop();if(closed[a])continue;closed[a]=1;if(a===t)break;const ax=a%GW,ay=Math.floor(a/GW);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const bx=ax+dx,by=ay+dy;if(bx<0||by<0||bx>=GW||by>=GH)continue;const b=by*GW+bx;if(cost[b]===Infinity||closed[b])continue;const ng=g[a]+(dx&&dy?1.414:1)*(cost[a]+cost[b])/2;if(ng<g[b]){g[b]=ng;came[b]=a;push(ng+Math.hypot(bx-tx,by-ty)*.35,b)}}}
+ const out=[];let c=t;while(c!==-1){out.push(c);if(c===s)break;c=came[c]}return out.reverse()};
+const kg=el('g',{'data-layer':'kestrel'});world.insertBefore(kg,nodesG);
+ROUTES.forEach((r,ri)=>{let pts=[];for(let i=0;i<r.stops.length-1;i++){const A=byId[r.stops[i]],Bn=byId[r.stops[i+1]];const cells=astar(cellOf(A.X,A.Y),cellOf(Bn.X,Bn.Y));const seg=[[A.X,A.Y]];cells.forEach((c,j)=>{if(j%3===0&&j>1&&j<cells.length-2)seg.push([(c%GW)*CS+CS/2,Math.floor(c/GW)*CS+CS/2])});seg.push([Bn.X,Bn.Y]);pts=pts.concat(i?seg.slice(1):seg)}
+ const d=smoothOpen(pts);const glow=el('path',{d,fill:'none',stroke:KC,'stroke-opacity':.12,'stroke-linecap':'round'},kg);glow.dataset.w=9;
+ const p=el('path',{d,fill:'none',stroke:KC,'stroke-opacity':.85,'stroke-linecap':'round'},kg);p.dataset.w=2;p.dataset.dash='9 5 2 5';
+ const hit=el('path',{d,fill:'none',stroke:'transparent',class:'khit lanehit'},kg);hit.dataset.w=16;hit.dataset.route=ri;strokeEls.push(glow,p,hit);
+ r.el=p;r.glow=glow;r.idx=ri;const len=p.getTotalLength();const q=p.getPointAtLength(len*.5);r.mx=q.x;r.my=q.y;
+ let best=null,bd=1e9;anchors.forEach(n=>{const dd=Math.hypot(n.X-q.x,n.Y-q.y);if(dd<bd){bd=dd;best=n}});
+ const m={id:'drop'+ri,n:r.mark[0],X:q.x,Y:q.y,k:'phen',s:'drop',r:best.r,t:'Kestrel dead drop',d:r.mark[1],route:ri};ALL.push(m);byId[m.id]=m;drawNode(m);
+});
+}
+function highlightRoute(r){ROUTES.forEach(x=>{if(!x.el)return;const on=!r||x===r;x.el.setAttribute('stroke-opacity',on?.9:.25);x.glow.setAttribute('stroke-opacity',r&&x===r?.35:on?.12:.04)})}
+function showRoute(r,e){sel=null;highlightRoute(r);cbody.replaceChildren(mk('h2',r.n),mk('div','Kestrel smuggling route · raw Interval','kind'));const ch=mk('div',null,'chips');const dc={Low:'#5fd3b3',Medium:'#e2bd63',High:'#e0894d','Very high':'#ff6a5a',Extreme:'#ff3b6b'}[r.danger];const c1=mk('span','Danger: '+r.danger,'chip');c1.style.borderColor=dc;const c2=mk('span','Not on any Imperial chart','chip');c2.style.borderColor=KC;ch.append(c1,c2);cbody.append(ch,mk('p',r.d));cbody.append(mk('h3','Cargo'),mk('p',r.cargo));cbody.append(mk('h3','Stops'));cbody.append(linkList(r.stops.map(id=>[byId[id].n,id])));cbody.append(mk('h3','Dead drop'));cbody.append(linkList([[r.mark[0],'drop'+r.idx]]));card.hidden=false;ring.setAttribute('visibility','hidden');if(e){const p=toSvg(e.clientX,e.clientY);selLane={px:(p.x-tx)/k,py:(p.y-ty)/k}}else selLane={px:r.mx,py:r.my};placeCard()}
+function openRoute(r){const b=r.glow.getBBox();k=Math.min(7,Math.max(.8,Math.min(6400/(b.width+900),4200/(b.height+900))));tx=3200-(b.x+b.width/2)*k;ty=2100-(b.y+b.height/2)*k;apply();showRoute(r)}
+
+// ---------- pan & zoom ----------
+let k=1,tx=0,ty=0,S=1,sel=null,selLane=null;const stage=document.getElementById('stage');
+const scaleFor=k=>3.2*Math.pow(k,-.62);
+function apply(){
+ world.setAttribute('transform',`translate(${tx} ${ty}) scale(${k})`);S=scaleFor(k);
+ nodeEls.forEach(n=>n.g_el.setAttribute('transform',`translate(${n.X} ${n.Y}) scale(${S})`));
+ strokeEls.forEach(p=>{p.setAttribute('stroke-width',p.dataset.w*S);if(p.dataset.dash)p.setAttribute('stroke-dasharray',p.dataset.dash.split(' ').map(v=>v*S).join(' '))});
+ lanes.forEach(l=>{if(l.txt)l.txt.setAttribute('font-size',9*S)});
+ if(ptx)ptx.setAttribute('font-size',13*S);whaleGlyphs.forEach(w=>w.el.setAttribute('transform',`translate(${w.X} ${w.Y}) rotate(${w.a}) scale(${S})`));scaled.forEach(m=>m.el.setAttribute('transform',`translate(${m.X} ${m.Y}) scale(${S})`));journeyEls.forEach(p=>p.setAttribute('stroke-width',p.dataset.w*S));
+ ring.setAttribute('r',30*S);ring.setAttribute('stroke-width',2*S);
+ svg.classList.toggle('z1',k>=1.5);svg.classList.toggle('z2',k>=2.4);svg.classList.toggle('z3',k>=4);svg.classList.toggle('z4',k>=5);
+ placeCard();
+}
+const toSvg=(cx,cy)=>{const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(svg.getScreenCTM().inverse())};
+const zoomAt=(f,px,py)=>{const nk=Math.min(14,Math.max(.8,k*f));const r=nk/k;tx=px-(px-tx)*r;ty=py-(py-ty)*r;k=nk;apply()};
+svg.addEventListener('wheel',e=>{e.preventDefault();const p=toSvg(e.clientX,e.clientY);zoomAt(Math.exp(-e.deltaY*.0015),p.x,p.y)},{passive:false});
+const ptrs=new Map();let last=null,pinch=null,moved=0;
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,input,.card')||(window.UH3&&UH3.on))return;stage.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,e);if(ptrs.size===1){moved=0;last=toSvg(e.clientX,e.clientY);stage.classList.add('drag')}if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}});
+stage.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,e);if(ptrs.size===2&&pinch){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);const m=toSvg((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);zoomAt(d/pinch,m.x,m.y);pinch=d;moved=99;return}if(last){const p=toSvg(e.clientX,e.clientY);tx+=p.x-last.x;ty+=p.y-last.y;moved+=Math.abs(e.movementX||0)+Math.abs(e.movementY||0);last=toSvg(e.clientX,e.clientY);apply()}});
+const end=e=>{const tap=e.type==='pointerup'&&ptrs.size===1&&ptrs.has(e.pointerId)&&moved<8;ptrs.delete(e.pointerId);if(tap)onTap(e);if(ptrs.size<2)pinch=null;if(ptrs.size===0){last=null;stage.classList.remove('drag')}};
+stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
+function onTap(e){const t=document.elementFromPoint(e.clientX,e.clientY);if(!t||t.closest('.card,button,input,aside'))return;const ov=t.closest('.ovhit');if(ov&&ovInfo.has(ov)){showInfo(ovInfo.get(ov),e);return}const nd=t.closest('.node');if(nd){select(nd.dataset.id);return}const wh=t.closest('.whit');if(wh){showWhale(WHALES[+wh.dataset.whale],e);return}const kh=t.closest('.khit');if(kh){showRoute(ROUTES[+kh.dataset.route],e);return}const lh=t.closest('.lanehit');if(lh){showLane(lanes[+lh.dataset.lane],e);return}closeCard()}
+const focusOn=(n,z)=>{if(window.UH3&&UH3.on){UH3.fly(n);return}k=Math.max(k,z||3);tx=3200-n.X*k;ty=2100-n.Y*k;apply()};
+document.getElementById('zin').onclick=()=>{if(window.UH3&&UH3.on)return UH3.zoom(.7);zoomAt(1.4,3200,2100)};
+document.getElementById('zout').onclick=()=>{if(window.UH3&&UH3.on)return UH3.zoom(1.4);zoomAt(1/1.4,3200,2100)};
+document.getElementById('zreset').onclick=()=>{if(window.UH3&&UH3.on)return UH3.reset();k=1;tx=0;ty=0;apply()};
+
+// ---------- info card ----------
+const card=document.getElementById('card'),cbody=document.getElementById('cardbody');
+const regionName=r=>(R[r]||R.interval).n;
+const gateText=n=>({gate:GN[n.id]?`Bellgate: ${GN[n.id]}`:'Bellgate',shoal:'Shoal (reached by a spur)',none:'No Bellgate',drifted:`${GN[n.id]||'Gate'} (drifted, dead)`,dissonant:`${GN[n.id]||'Gate'} (flickering)`,hidden:'Secret chord only',hedge:'Illegal hedge gate'})[n.g];
+const mk=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+const linkList=(items)=>{const ul=mk('ul',null,'links');items.forEach(([label,id])=>{const li=mk('li');const b=mk('button',label);b.type='button';b.onclick=()=>{select(id);focusOn(byId[id])};li.append(b);ul.append(li)});return ul};
+function fillPlace(n){cbody.replaceChildren();
+ cbody.append(mk('h2',n.n),mk('div',n.t,'kind'));
+ const ch=mk('div',null,'chips');const add=(t,c)=>{const s=mk('span',t,'chip');if(c)s.style.borderColor=c;ch.append(s)};add(regionName(n.r),C(n));if(n.g&&gateText(n))add(gateText(n),n.g==='gate'?'#e2bd63':null);if(n.k==='minor')add('Minor world');cbody.append(ch);
+ cbody.append(mk('p',n.d));
+ if(VNOTE[curView]&&VNOTE[curView][n.id]){const b=mk('p',VNOTE[curView][n.id]);b.style.cssText='border-left:3px solid '+(VIEWS[curView].c||'#e2bd63')+';padding-left:10px;font-style:italic';cbody.append(mk('h3','On '+VIEWS[curView].chart),b)}
+ if(CONTROL[n.id]){const [cat,txt]=CONTROL[n.id];cbody.append(mk('h3','Who controls it'));const p=mk('p');const dot=mk('span');dot.style.cssText=`display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:${CAT[cat].c}`;p.append(dot,document.createTextNode(CAT[cat].n+'. '+txt));cbody.append(p)}
+ if(n.p&&n.p.length){cbody.append(mk('h3','Who lives here'));const ul=mk('ul');n.p.forEach(x=>ul.append(mk('li',x)));cbody.append(ul)}
+ if(n.moons&&n.moons.length){cbody.append(mk('h3',n.id==='hearth'?'Worlds':'Moons'));const ul=mk('ul');n.moons.forEach(x=>ul.append(mk('li',x)));cbody.append(ul)}
+ if(n.route!=null){cbody.append(mk('h3','On the Kestrel route'));const b=mk('button',ROUTES[n.route].n);b.type='button';b.onclick=()=>{openRoute(ROUTES[n.route])};const ul=mk('ul',null,'links');const li=mk('li');li.append(b);ul.append(li);cbody.append(ul)}
+ const kr=(typeof ROUTES!=='undefined')?ROUTES.filter(r=>r.stops.includes(n.id)):[];if(kr.length&&n.route==null){cbody.append(mk('h3','Kestrel routes'));const ul=mk('ul',null,'links');kr.forEach(r=>{const li=mk('li');const b=mk('button',r.n);b.type='button';b.onclick=()=>openRoute(r);li.append(b);ul.append(li)});cbody.append(ul)}
+ const wr=WHALES.filter(w=>w.stops.includes(n.id));if(wr.length){cbody.append(mk('h3','Songwhale migrations'));const ul=mk('ul',null,'links');wr.forEach(w=>{const li=mk('li');const b=mk('button',w.n);b.type='button';b.onclick=()=>openWhale(w);li.append(b);ul.append(li)});cbody.append(ul)}
+ const links=lanes.filter(l=>l.a===n.id||l.b===n.id);if(links.length){cbody.append(mk('h3','Connections'));cbody.append(linkList(links.map(l=>{const o=byId[l.a===n.id?l.b:l.a];return[`${l.named?l.name+' ('+LTXT[l.t]+')':LTXT[l.t]} to ${o.n}`,o.id]})))}
+}
+function select(id){const n=byId[id];if(window.UH3)UH3.selected=n;sel=n;selLane=null;highlightRoute(n.route!=null?ROUTES[n.route]:null);fillPlace(n);card.hidden=false;ring.setAttribute('cx',n.X);ring.setAttribute('cy',n.Y);ring.setAttribute('visibility','visible');placeCard()}
+function showLane(l,e){sel=null;selLane=l;const A=byId[l.a],B=byId[l.b];cbody.replaceChildren(mk('h2',l.name),mk('div',LTXT[l.t],'kind'),mk('p',LDESC[l.t]));cbody.append(mk('h3','Ends'));cbody.append(linkList([[A.n,A.id],[B.n,B.id]]));card.hidden=false;ring.setAttribute('visibility','hidden');const p=toSvg(e.clientX,e.clientY);l.px=(p.x-tx)/k;l.py=(p.y-ty)/k;placeCard()}
+function closeCard(){card.hidden=true;sel=null;selLane=null;ring.setAttribute('visibility','hidden');highlightRoute(null)}
+document.getElementById('cardx').onclick=closeCard;
+function placeCard(){if(card.hidden)return;if(window.UH3&&UH3.on){UH3.place();return}let X,Y;if(sel){X=sel.X;Y=sel.Y}else if(selLane){X=selLane.px;Y=selLane.py}else return;
+ const m=svg.getScreenCTM();const sr=stage.getBoundingClientRect();const sx=m.a*(tx+X*k)+m.e-sr.left,sy=m.d*(ty+Y*k)+m.f-sr.top;
+ if(sr.width<=600)return;const w=card.offsetWidth,h=card.offsetHeight;let left=sx+28,top=sy-40;if(left+w>sr.width-60)left=sx-w-28;if(left<8)left=8;top=Math.max(64,Math.min(top,sr.height-h-(tlBox.classList.contains('min')?70:190)));card.style.left=left+'px';card.style.top=top+'px'}
+window.addEventListener('resize',placeCard);
+
+// ---------- sidebar ----------
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['places','gates','kestrel','whales','key'].forEach(t=>document.getElementById('p-'+t).hidden=t!==b.dataset.tab)});
+const plist=document.getElementById('plist'),search=document.getElementById('search'),count=document.getElementById('count');
+const itemBtn=(n,extra)=>{const b=mk('button',null,'item');b.type='button';const dot=mk('span',null,'dot');dot.style.background=n.k==='phen'?'transparent':C(n);if(n.k==='phen')dot.style.border='1.5px solid '+C(n);if(n.k==='port'){dot.style.borderRadius='2px';dot.style.transform='rotate(45deg) scale(.85)'}b.append(dot,mk('span',n.n),mk('small',extra||n.t));b.onclick=()=>{select(n.id);focusOn(n)};return b};
+const moonEntries=[];N.forEach(n=>(n.moons||[]).forEach(m=>moonEntries.push({m,n})));
+function renderList(){const q=search.value.trim().toLowerCase();plist.replaceChildren();let total=0;
+ ['choir','midsong','reaches','verge','quiet','shunyata','interval'].forEach(r=>{const items=ALL.filter(n=>n.r===r&&(!q||n.n.toLowerCase().includes(q)||(n.t||'').toLowerCase().includes(q))).sort((a,b)=>(a.k==='minor')-(b.k==='minor')||a.n.localeCompare(b.n));const ms=q?moonEntries.filter(e=>e.n.r===r&&e.m.toLowerCase().includes(q)):[];if(!items.length&&!ms.length)return;const h=mk('div',`${R[r].n} · ${items.length}`,'grp');h.style.color=R[r].c;plist.append(h);items.forEach(n=>plist.append(itemBtn(n)));ms.forEach(e=>plist.append(itemBtn({...e.n,n:e.m},'Moon of '+e.n.n)));total+=items.length+ms.length});
+ count.textContent=q?`${total} matches`:`${ALL.length} places · ${moonEntries.length} named moons · ${lanes.filter(l=>l.t==='main').length} Chordways`}
+search.addEventListener('input',renderList);renderList();
+// Bellgates tab
+{const gl=document.getElementById('glist');gl.append(mk('p','Every Bellgate was sung into being by the Old Song\u2019s worldsinger choirs, sized to its world\u2019s note. None can be built today. Click one to find it.','note'));
+ const status={gate:'Working',drifted:'Drifted, dead',dissonant:'Flickering',hidden:'Secret chord',hedge:'Illegal hedge gate'};
+ const groups=[['Working Bellgates',ALL.filter(n=>n.g==='gate')],['Broken and strange gates',ALL.filter(n=>['drifted','dissonant'].includes(n.g))],['Unfinished gates (Old Song)',N.filter(n=>n.s==='unfinished')],['Illegal hedge gates',N.filter(n=>n.s==='hedge'||n.g==='hedge')],['Secret chords',N.filter(n=>n.g==='hidden')]];
+ groups.forEach(([title,arr])=>{gl.append(mk('div',`${title} · ${arr.length}`,'grp'));arr.slice().sort((a,b)=>(GN[a.id]||a.n).localeCompare(GN[b.id]||b.n)).forEach(n=>{const b=itemBtn({...n,n:GN[n.id]||n.n},n.s?regionName(n.r):`${n.n} · ${regionName(n.r)}`);b.onclick=()=>{select(n.id);focusOn(n)};gl.append(b)})});
+ gl.append(mk('div','The great Chordways','grp'));const seen=new Set();lanes.filter(l=>l.named&&l.t==='main').forEach(l=>{if(seen.has(l.name))return;seen.add(l.name);const segs=lanes.filter(x=>x.name===l.name);const stops=[];segs.forEach(s=>{[s.a,s.b].forEach(id=>{if(!stops.includes(id))stops.push(id)})});const b=mk('button',null,'item');b.type='button';const dot=mk('span',null,'dot');dot.style.background='#e2bd63';dot.style.borderRadius='2px';dot.style.height='4px';b.append(dot,mk('span',l.name),mk('small',stops.map(id=>byId[id].n).join(' \u2013 ')));b.onclick=()=>{const A=byId[l.a];focusOn(A,2.4);const r=l.el.getBoundingClientRect();showLane(l,{clientX:r.left+r.width/2,clientY:r.top+r.height/2})};gl.append(b)})}
+// Kestrel tab
+{const kp=document.getElementById('p-kestrel');kp.append(mk('p','Copied from a Kestrel pilot\u2019s chart. Over generations the Kestrels worked out a whole network of routes through raw Interval that no Imperial chart shows. They keep off the Chordways where patrols fly, steer around worlds, debris, Mutes and Crescendos, hide inside nebulae, and navigate by Beacons and Crier passes instead of hiring Tidereaders.','note'));
+ const lab=mk('label',null,'kv');const cb=document.createElement('input');cb.type='checkbox';cb.onchange=()=>svg.classList.toggle('kview',cb.checked);lab.append(cb,document.createTextNode('Smuggler\u2019s view: fade the Imperial lanes'));kp.append(lab);
+ kp.append(mk('div',`Routes · ${ROUTES.length}`,'grp'));
+ ROUTES.forEach(r=>{const b=mk('button',null,'item');b.type='button';const dot=mk('span',null,'dot');dot.style.background=KC;dot.style.borderRadius='2px';dot.style.height='4px';b.append(dot,mk('span',r.n),mk('small',r.danger));b.onclick=()=>openRoute(r);kp.append(b);const c=mk('div',r.cargo);c.style.cssText='color:var(--dim);font-size:12.5px;margin:-2px 0 6px 24px';kp.append(c)});
+ kp.append(mk('div','Dead drops','grp'));ROUTES.forEach((r,i)=>{const m=byId['drop'+i];kp.append(itemBtn(m,r.n))})}
+// Whales tab
+{const wp=document.getElementById('p-whales');wp.append(mk('p','Songwhales are born in Orra’s storms, gather at the Chorus, feed on the Drift where it breaks into real space, and swim to the Whalefall to die. The Procession follows the Great Circle. Click a migration to see it.','note'));
+ wp.append(mk('div',`Migrations · ${WHALES.length}`,'grp'));WHALES.forEach(w=>{const b=mk('button',null,'item');b.type='button';const dot=mk('span',null,'dot');dot.style.background=WC;b.append(dot,mk('span',w.n),mk('small',w.season));b.onclick=()=>openWhale(w);wp.append(b);const c=mk('div',w.stops.map(id=>byId[id].n).join(' → '));c.style.cssText='color:var(--dim);font-size:12.5px;margin:-2px 0 8px 24px';wp.append(c)});
+ wp.append(mk('div','Songwhale places','grp'));['orra','chorus','hymncloud','spill','spring','weep','hollowchoir','glasswater','whalefall'].forEach(id=>wp.append(itemBtn(byId[id])))}
+// Key tab
+{const rows=[
+['<circle cx="14" cy="10" r="6" fill="#5fd3b3"/><circle cx="14" cy="10" r="9.5" fill="none" stroke="#e2bd63" stroke-width="1.8"/>','World with a Bellgate'],
+['<circle cx="14" cy="10" r="6" fill="#e0894d"/><circle cx="14" cy="10" r="9.5" fill="none" stroke="#e2bd63" stroke-width="1.3" stroke-dasharray="2.5 3"/>','World reached at a shoal'],
+['<circle cx="14" cy="10" r="4" fill="#e0894d" fill-opacity=".7"/>','Minor world (visible when zoomed in)'],
+['<circle cx="14" cy="10" r="7" fill="none" stroke="#cfd3e6" stroke-opacity=".4"/><circle cx="20" cy="6" r="2.4" fill="#d7dbee"/><circle cx="14" cy="10" r="4" fill="#5fd3b3"/>','Moons'],
+['<rect x="9" y="5" width="10" height="10" rx="2" fill="#0b0e1c" stroke="#e2bd63" stroke-width="2" transform="rotate(45 14 10)"/>','Port or haven'],
+['<path d="M2 14 Q14 2 26 10" fill="none" stroke="#e2bd63" stroke-width="3"/>','Chordway (gate to gate)'],
+['<path d="M2 14 C10 2 18 18 26 6" fill="none" stroke="#e2bd63" stroke-width="1.6" stroke-dasharray="5 4"/>','Spur to a shoal'],
+['<path d="M2 14 C10 2 18 18 26 6" fill="none" stroke="#9aa3c4" stroke-width="1.6" stroke-dasharray="2 4"/>','Ghost lane (dying)'],
+['<path d="M2 16 Q14 -4 26 14" fill="none" stroke="#a98bff" stroke-width="1.6" stroke-dasharray="6 5"/>','Raw Interval route (Tidereaders)'],
+['<path d="M2 14 Q14 4 26 10" fill="none" stroke="#ff5a5a" stroke-width="1.8" stroke-dasharray="6 3 1 3"/>','Hedge gate route (illegal)'],
+['<path d="M2 14 Q14 4 26 10" fill="none" stroke="#c8b6ff" stroke-width="1.6" stroke-dasharray="1 4"/>','Secret chord'],
+['<path d="M2 14 C10 2 18 18 26 6" fill="none" stroke="#9ff0e0" stroke-width="2" stroke-dasharray="1 4"/><path d="M8 10 q3 -3 8 -2 q2 1 3 2 q-1 1 -3 2 q-5 1 -8 -2z" fill="#dff8f3"/>','Songwhale migration (the Procession follows the Great Circle)'],
+['<path d="M2 8 q6 -6 12 0 t12 0" fill="none" stroke="#7dffc4" stroke-width="2"/><path d="M2 13 q6 -6 12 0 t12 0" fill="none" stroke="#c79bff" stroke-width="2"/>','Resonance aurora'],
+['<circle cx="14" cy="10" r="7" fill="#000" stroke="#fff"/>','Mute (black hole)'],
+['<g stroke="#ffb347" stroke-width="2"><line x1="14" y1="1" x2="14" y2="19"/><line x1="5" y1="10" x2="23" y2="10"/><line x1="8" y1="4" x2="20" y2="16"/><line x1="20" y1="4" x2="8" y2="16"/></g>','Crescendo field'],
+['<circle cx="14" cy="10" r="4" fill="#9ff6ff"/><circle cx="14" cy="10" r="8.5" fill="none" stroke="#9ff6ff" stroke-opacity=".6"/>','Beacon (pulsar)'],
+['<path d="M14 10 m-2 0 a2 2 0 1 1 4 0 a5 5 0 1 1 -10 0 a8 8 0 1 1 16 0" fill="none" stroke="#b08cff" stroke-width="2"/>','Drift breach'],
+['<ellipse cx="14" cy="10" rx="12" ry="7" fill="#9b7bff" fill-opacity=".45"/>','Echo nebula'],
+['<g fill="#d6c4a0"><circle cx="6" cy="12" r="2"/><circle cx="12" cy="8" r="2.5"/><circle cx="19" cy="11" r="2"/><circle cx="24" cy="7" r="1.6"/></g>','Asteroid belt or debris'],
+['<path d="M4 10 L28 2 L26 8 Z" fill="#ffd0a0" fill-opacity=".6"/><circle cx="5" cy="10" r="3.5" fill="#fff3d8"/>','Crier (screaming comet)'],
+['<path d="M6 16 L6 9 A9 9 0 0 1 17 2" fill="none" stroke="#e2bd63" stroke-width="3"/>','Unfinished gate'],
+['<path d="M2 14 C9 2 18 18 26 6" fill="none" stroke="#ff7a45" stroke-width="2" stroke-dasharray="7 4 2 4"/>','Kestrel smuggling route'],
+['<circle cx="14" cy="10" r="8" fill="#1a0d08" stroke="#ff8a50" stroke-dasharray="3 2"/><path d="M10 6 L18 14 M18 6 L10 14" stroke="#ff8a50" stroke-width="2"/>','Kestrel dead drop']];
+ const kp=document.getElementById('p-key');kp.insertAdjacentHTML('beforeend','<p class="note">Lanes curve because they follow the world\u2019s note, not straight lines. Zoom in to see minor worlds, moon names and Chordway names.</p>'+rows.map(([s,t])=>`<div class="row"><svg width="28" height="20" viewBox="0 0 28 20" aria-hidden="true">${s}</svg><span>${t}</span></div>`).join(''))}
+
+// ---------- layer toggles ----------
+const LAY=[['regions','Regions'],['main','Chordways'],['spur','Spurs'],['ghost','Ghost lanes'],['interval','Interval routes'],['secret','Secret and hedge'],['chime','Chime links'],['kestrel','Kestrel routes'],['whales','Songwhales'],['paths','Orbits and routes'],['phen','Phenomena'],['minor','Minor worlds'],['labels','Labels']];
+const lay=document.getElementById('layers');document.getElementById('laybtn').onclick=e=>{const o=lay.classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o)};
+LAY.forEach(([key,name])=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.setAttribute('aria-pressed','true');b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);if(key==='labels'){svg.classList.toggle('nolabels',!on);return}world.querySelectorAll(`[data-layer="${key}"]`).forEach(g=>g.style.display=on?'':'none')};lay.append(b)});
+
+// =====================================================================
+// TIMELINE, MAP VIEWS, POWER AND TRADE
+// =====================================================================
+const scaled=[],journeyEls=[],ovInfo=new Map();
+const P=p=>typeof p==='string'?[byId[p].X,byId[p].Y]:T(p[0],p[1]);
+const curve=(A,B,bend)=>{const dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy)||1;const cx=(A[0]+B[0])/2-dy/len*len*bend,cy=(A[1]+B[1])/2+dx/len*len*bend;return`M${A[0]} ${A[1]} Q${cx} ${cy} ${B[0]} ${B[1]}`};
+const ovRoot=el('g',{});world.insertBefore(ovRoot,nodesG);
+const ovG=k=>el('g',{'data-ov':k},ovRoot);
+const mark=(X,Y,parent,draw,label,info,lblColor)=>{const g=el('g',{class:info?'ovhit':''},parent);el('circle',{r:16,fill:'transparent'},g);draw(g);if(label){const t=el('text',{y:26,'text-anchor':'middle','font-size':9.5,fill:lblColor||'#e9ebf7','font-family':'Inter,sans-serif','font-weight':600,class:'lbl','paint-order':'stroke',stroke:'#03040a','stroke-width':3},g);t.textContent=label}scaled.push({el:g,X,Y});if(info)ovInfo.set(g,info);return g};
+const scaledPath=(d,parent,attrs,w,dash,info)=>{const p=el('path',{d,fill:'none','stroke-linecap':'round',...attrs},parent);p.dataset.w=w;if(dash)p.dataset.dash=dash;strokeEls.push(p);if(info){const h=el('path',{d,fill:'none',stroke:'transparent',class:'ovhit'},parent);h.dataset.w=14;strokeEls.push(h);ovInfo.set(h,info)}return p};
+function showInfo(info,e){sel=null;highlightRoute(null);cbody.replaceChildren(mk('h2',info.title),mk('div',info.kind,'kind'));if(info.chips){const ch=mk('div',null,'chips');info.chips.forEach(([t,c])=>{const s=mk('span',t,'chip');if(c)s.style.borderColor=c;ch.append(s)});cbody.append(ch)}(info.paras||[]).forEach(t=>cbody.append(mk('p',t)));if(info.links&&info.links.length){cbody.append(mk('h3',info.linksTitle||'Places'));cbody.append(linkList(info.links.map(id=>[byId[id].n,id])))}card.hidden=false;ring.setAttribute('visibility','hidden');if(e){const p=toSvg(e.clientX,e.clientY);selLane={px:(p.x-tx)/k,py:(p.y-ty)/k}}else selLane={px:info.X||2450,py:info.Y||2100};placeCard()}
+
+// ---------- who controls what ----------
+const CAT={crown:{n:'The Imperium',c:'#e2bd63'},faith:{n:'The Choir faith',c:'#fff1b8'},houses:{n:'The Houses',c:'#c76bff'},independent:{n:'Independent',c:'#5fd3b3'},neutral:{n:'Neutral',c:'#9ff6ff'},lawless:{n:'Lawless',c:'#ff6a5a'},none:{n:'No one',c:'#6b7090'},contested:{n:'Contested',c:'#ff9a3c'}};
+const CONTROL={carillon:['crown','The Precentor\u2019s seat. House Cantor sits closest to the throne.'],tollhaven:['crown','Every toll in the universe is counted here.'],aurel:['houses','The great Houses, under Imperial charter.'],vigil:['crown','The Tollguard orders, sworn to the Imperium.'],cathedra:['faith','The Choir faith, which crowns the Precentor.'],tessary:['houses','House Morrow, deep in debt.'],chimes:['none','Too small and strange for anyone to rule.'],narrows:['contested','The Imperium holds it today. It has changed hands in every war.'],ashkaal:['contested','Imperial mining Houses hold the plains and moons; the Listener clans hold the deep desert. The Kestrels run Low Brass\u2019s streets.'],ostmere:['independent','The Ostmere Republic. It answers to no one and lends to everyone.'],hearth:['crown','An Imperial protectorate.'],calder:['independent','The Calder clans.'],gant:['lawless','The Gantry scavenger clan.'],corvel:['houses','Shipwrights\u2019 guilds under Imperial contract.'],kettle:['lawless','No one in particular.'],tamsin:['crown','An Imperial protectorate.'],pellam:['crown','Imperial charter (the Assayers\u2019 College).'],brightwater:['independent','The Havenmasters\u2019 council.'],hollowroot:['independent','The Rooted, under an old treaty with the Imperium.'],mirelow:['independent','The river tribes.'],crossnote:['crown','Imperial lane wardens.'],larkspur:['crown','Wardens of the Quiet border.'],morrowmere:['houses','The sea-houses, led by House Vey.'],ondra:['independent','Ondran villages.'],hesper:['independent','The caravan clans.'],solace:['houses','The Solace nobility. Frosthelm has no say.'],ebb:['independent','No one in particular.'],orra:['independent','The skyfolk of Halcyon.'],kessa:['independent','Each island rules itself.'],westhaven:['crown','An Imperial haven.'],southhaven:['crown','An Imperial haven.'],saltmarket:['lawless','Smugglers, and the Kestrels.'],cantorsreach:['lawless','No one.'],cinder:['lawless','Exiles.'],galdius:['houses','The snapglass companies.'],thistle:['independent','Homesteaders.'],varrow:['independent','The rider clans.'],rook:['independent','The mercenary companies.'],vorantheim:['independent','Its own kingdoms.'],harrow:['houses','Mining companies under Imperial license.'],skelling:['neutral','The Keepers of the Skelling Light.'],fathom:['neutral','The Tidereaders\u2019 guild. No faction fights here.'],morvane:['none','No one can hold it.'],tarrows:['lawless','Salvagers.'],brine:['lawless','Smugglers.'],gloam:['independent','The Gloamfolk.'],kharst:['crown','An Imperial penal world.'],wrenhold:['lawless','The Discordants.'],lastlight:['lawless','No one.'],mourn:['none','No one.'],lull:['crown','Imperial, though the Imperium is quietly pulling out.'],dusk:['none','Abandoned by the Imperium.'],fallow:['none','Abandoned.'],murmur:['independent','Holdouts.'],vesper:['crown','Interdicted by the Imperium. No one goes in.'],stacks:['neutral','The Quiet Order.'],wardens:['crown','An Imperial garrison.'],wakened:['contested','The Imperium claims it; every House wants it.'],highmoor:['contested','The Claims Bench rules, and the Houses fight over everything it rules on.'],brightfell:['contested','Three Houses, at war.'],coldharbor:['independent','The outfitters\u2019 guild.'],ebon:['houses','Glass companies.'],glasswater:['none','No one.'],varnsfolly:['lawless','Squatters and Kestrels.']};
+Object.entries(CONTROL).forEach(([id,[cat]])=>{const n=byId[id];if(!n||!n.inner)return;const r=n.big?24:18;const c=el('circle',{r,fill:CAT[cat].c,'fill-opacity':.18,stroke:CAT[cat].c,'stroke-width':2.5,class:'pw'});if(cat==='contested'){c.setAttribute('stroke-dasharray','5 3');const c2=el('circle',{r:r+5,fill:'none',stroke:'#ff5a5a','stroke-width':1.5,'stroke-dasharray':'2 4',class:'pw'});n.inner.insertBefore(c2,n.inner.firstChild)}n.inner.insertBefore(c,n.inner.firstChild)});
+
+// ---------- Imperial patrols and Census sweeps ----------
+const PATROLS=[['The Crown Watch',[[870,880],[1130,840],[1210,1100],[1060,1250],[870,1180],[810,1000]],'Tollguard cutters circle the Choir day and night.'],['The Narrows Picket',[[690,930],[805,915],[835,1045],[715,1065]],'A standing guard on the chokepoint.'],['The Mercy Patrol',[[930,1250],[1010,1310],[935,1440],[845,1385]],'Escorts on the road to the Twins.'],['The Eastern Picket',[[1225,995],[1335,975],[1565,1035],[1545,1135],[1295,1115]],'Guards the Fourfold Gate and the Quiet border.'],['The Frontier Sweep',[[1430,410],[1600,370],[1850,410],[1860,475],[1600,465],[1445,475]],'Patrols the Rush Road and the Verge claims.'],['The Kharst Cordon',[[425,1465],[535,1465],[545,1575],[435,1585]],'Nobody leaves Kharst.'],['The North Water Patrol',[[1235,690],[1300,550],[1365,555],[1300,715]],'Watches the frontier road.']];
+const patG=ovG('patrols'),hotG=ovG('hot');
+PATROLS.forEach(([name,pts,d])=>{const path=smoothClosed(pts.map(p=>T(...p)));scaledPath(path,patG,{stroke:'#ffe08a','stroke-opacity':.85},2,'10 6',{title:name,kind:'Tollguard patrol circuit',paras:[d,'Kestrel pilots call the patrolled space around these circuits \u201chot\u201d and stay out of it.']});
+ scaledPath(path,hotG,{stroke:'#ff3b3b','stroke-opacity':.22},22,null,{title:'Hot: '+name,kind:'Imperial patrol zone (Kestrel chart)',paras:['Tollguard cutters fly this circuit. Cross it fast or not at all.']});scaledPath(path,hotG,{stroke:'#ff5a5a','stroke-opacity':.8},1.5,'3 4')});
+const censusG=ovG('census');
+const CENSUS=[['hollowroot','A Census sweep is under way: the Rooted are suspected of hiding unregistered Chordwalkers among the trees.'],['gloam','Census agents are watching Gloam. They suspect a Quiet Order house there.'],['mirelow','Sweeps of the river towns. The tribes are not cooperating.'],['cathedra','The Census of Notes is kept here. Every child in the Choir is listened to before the age of ten.'],['tamsin','An orchard family was Erased last year for hiding a singer.']];
+CENSUS.forEach(([id,d])=>{const n=byId[id];mark(n.X+60,n.Y-55,censusG,g=>{el('circle',{r:9,fill:'#2a0d0d',stroke:'#ff6a5a','stroke-width':2},g);el('path',{d:'M-4 -2 a4 4 0 0 1 8 0 M0 -2 v6',stroke:'#ff6a5a','stroke-width':1.8,fill:'none'},g)},'Census',{title:'Census sweep: '+n.n,kind:'The Census of Notes hunts worldsingers (Chordwalkers)',chips:[['Danger','#ff6a5a']],paras:[d],links:[id]},'#ff9a8a')});
+
+// ---------- the Quiet Order's Silent Road ----------
+const netG=ovG('network');
+const SAFE={tamsin:'An orchard family hides singers in the cider cellars.',hollowroot:'The Rooted hide singers among the trees, where the Census cannot hear them over the trees\u2019 own memory.',gloam:'A hidden Order house. Sound is so slow on Gloam that a singer\u2019s note arrives long after they have gone.',mirelow:'River tribes move singers by boat through the swamps.',solace:'The hospice orders register singers as dying patients and smuggle them out in funeral barges.',hesper:'Caravan clans carry singers across the canyons, hidden among the trade goods.',fathom:'The Tidereaders take a few into the deep Interval, where no Census can follow. They never come back, but they are safe.',ondra:'Fishing villages pass singers island to island.',stacks:'The end of the road. The Order teaches them to hold their tone in silence.'};
+const ROADS=[['The Orchard Road',['cathedra','tamsin','hollowroot','stacks'],'From the Choir, where most singers are found, north through the orchards to Hollowroot and the secret chord.'],['The Hospice Road',['solace','gloam'],'Hidden in funeral barges from Solace to the slow world.'],['The Sand Road',['ashkaal','hesper','gloam'],'Listeners pass young singers to the caravans.'],['The Tide Road',['morrowmere','ondra','hesper'],'Island to island, then across the canyons.'],['The Quiet Road',['gloam','brine',[1640,1250],'lull','mirelow','stacks'],'The long way north through the dark, used when the Census closes the other roads.'],['The Deepwater Way',['brightwater','fathom'],'For singers who must disappear completely.']];
+ROADS.forEach(([name,ids,d])=>{const pts=ids.map(P);const path=smoothOpen(pts);scaledPath(path,netG,{stroke:'#c8b6ff','stroke-opacity':.9},2.2,'1 5',{title:name,kind:'The Silent Road (Quiet Order safe-house network)',paras:[d],links:ids.filter(x=>typeof x==='string')})});
+Object.entries(SAFE).forEach(([id,d])=>{const n=byId[id];mark(n.X-55,n.Y-50,netG,g=>{el('circle',{r:9,fill:'#140f24',stroke:'#c8b6ff','stroke-width':2},g);el('path',{d:'M-4 3 V-1 L0 -5 L4 -1 V3 Z',fill:'#c8b6ff'},g)},'Safe house',{title:'Safe house: '+n.n,kind:'The Silent Road',chips:[['Quiet Order','#c8b6ff']],paras:[d],links:[id]},'#d9ccff')});
+[['crossnote','Taken at the Fourfold Gate. Two singers and their guide were caught by lane wardens checking tuning keys.'],['narrows','Taken at the Knot. The guide was Silenced; the singers were never seen again.'],['tamsin','A safe house burned. The family that kept it was Erased from the Record.']].forEach(([id,d])=>{const n=byId[id];mark(n.X+55,n.Y+45,netG,g=>{el('path',{d:'M-6 -6 L6 6 M6 -6 L-6 6',stroke:'#ff6a5a','stroke-width':2.6},g)},'Taken',{title:'Taken: '+n.n,kind:'A loss on the Silent Road',paras:[d],links:[id]},'#ff9a8a')});
+// fading measurements and Abouron search
+const fadeG=ovG('fading');
+[['lull','The note here has dropped by a third in ten years.'],['dusk','The gate failed nineteen years ago. Measured fading began two years before.'],['larkspur','The lane east is narrowing every year.'],['carillon','Where the burning happens. The Order\u2019s scholars trace the fading back here.']].forEach(([id,d])=>{const n=byId[id];mark(n.X-60,n.Y+50,fadeG,g=>{el('path',{d:'M-8 -5 H8 M-8 0 H4 M-8 5 H0',stroke:'#e9d8a6','stroke-width':2},g)},'Fading',{title:'Fading measured: '+n.n,kind:'Quiet Order record of the Toll fading',paras:[d],links:[id]},'#e9d8a6')});
+const abG=ovG('abouron');{const sh=byId.shunyata;[[-120,-500,'Searched'],[90,180,'Searched'],[-40,650,'?']].forEach(([dx,dy,t],i)=>{const X=sh.X+dx,Y=sh.Y+dy;scaledPath(`M${X-150} ${Y} a150 150 0 1 0 300 0 a150 150 0 1 0 -300 0`,abG,{stroke:'#c8b6ff','stroke-opacity':.6},1.5,'4 6');mark(X,Y,abG,g=>{el('text',{y:4,'text-anchor':'middle','font-size':12,fill:'#c8b6ff','font-family':'Cinzel,serif','font-weight':800},g).textContent=i===2?'?':'\u2715'},t,{title:i===2?'Not yet searched':'Searched by the Order',kind:'The search for Abouron',paras:['The Quiet Order believes Abouron, the worldsinger the Imperium imprisoned, is still alive somewhere in the Shunyata. Every expedition in has come back with nothing, or not at all.']},'#d9ccff')})}
+
+// ---------- Tidereader currents and hazards ----------
+const curG=ovG('currents'),hazG=ovG('hazards');
+const CURRENTS=[['The Long Ebb',[[330,60],[80,450],[10,950],[110,1480],[420,1960]],'The great current down the western dark. Ride it south and you save weeks.'],['The Northern Swell',[[600,-20],[1000,40],[1450,20],[1900,110],[2150,300]],'Runs along the top of the known universe, toward the Whalefall.'],['The Southern Set',[[450,2020],[900,2070],[1350,2050],[1750,1900],[1990,1650]],'Carries ships east along the southern edge, toward the Quiet.'],['The Slack',[[1990,620],[2030,900],[2020,1200],[1990,1500]],'Dead water at the edge of the Shunyata. Nothing moves here. Ships drift for months.'],['The Ashkaal Rip',[[300,780],[430,700],[600,600],[760,470]],'A narrow, fast current between the Gilded Ruin and Galdius.'],['The Kessa Eddy',[[1080,1530],[1250,1580],[1420,1680],[1560,1820]],'Swirls south past Morvane. Tidereaders use it to reach the Long Wail.'],['The Hollow Drift',[[1460,980],[1560,900],[1680,760],[1760,560]],'A slow northward drift past the Stacks. The Order\u2019s pilots use it.']];
+CURRENTS.forEach(([name,pts,d],i)=>{const path=smoothOpen(pts.map(p=>T(...p)));const id='cur'+i;const p=scaledPath(path,curG,{stroke:name==='The Slack'?'#8d97b8':'#6fd8ff','stroke-opacity':.75,id},2.2,'14 8 2 8',{title:name,kind:'Interval current (Tidereader chart)',paras:[d]});p.classList.add('flow');const t=el('text',{'font-family':'Inter,sans-serif','font-style':'italic',fill:'#9fe6ff','font-size':40,class:'lbl'},curG);const tp=el('textPath',{href:'#'+id,startOffset:'40%'},t);tp.textContent=name+' \u2192'});
+N.filter(n=>['mute','breach','crescendo'].includes(n.s)).forEach(n=>{const r=n.s==='mute'?420:n.s==='crescendo'?360:260;el('circle',{cx:n.X,cy:n.Y,r,fill:'#ff3b6b','fill-opacity':.05,stroke:'#ff6a8a','stroke-opacity':.6,'stroke-width':4,'stroke-dasharray':'18 14'},hazG);mark(n.X,n.Y-r-30,hazG,g=>{el('path',{d:'M0 -8 L8 6 H-8 Z',fill:'none',stroke:'#ff8aa0','stroke-width':2},g)},n.s==='mute'?'Lose years here':n.s==='breach'?'Drift surf':'Glass storms',{title:'Hazard: '+n.n,kind:'Tidereader warning',paras:[n.s==='mute'?'Time runs slow near a Mute. A Tidereader gives it a wide berth; a fool loses years in an afternoon.':n.s==='breach'?'The Drift breaks into real space here. The surf can tear a ship\u2019s note apart.':'Nova glass fragments cut hulls like knives.'],links:[n.id]},'#ffb0c0')});
+{const f=byId.fathom,s0=byId.strike;scaledPath(`M${f.X} ${f.Y} L${s0.X} ${s0.Y}`,curG,{stroke:'#ffffff','stroke-opacity':.5},1.2,'2 8',{title:'The true bearing',kind:'Tidereader chart',paras:['Every Tidereader is taught one bearing before any other: the line from Fathom toward the Strike Point, where the Toll still rings loudest. Lost in the Interval, you turn until you hear it.'],links:['fathom','strike']})}
+
+// ---------- Discordant targets ----------
+const disG=ovG('discord');
+[['carillon','Target: the Founding Echo','The lie at the center of the Imperium. Burn it and the Record cracks.'],['cathedra','Target: the Census of Notes','Every child the Census has listened to is written down here.'],['tollhaven','Target: the counting houses','Where the Imperium turns history into money.'],['pellam','Target: the Assayers\u2019 College','Assayers decide which glass is true. The Discordants want them unable to.']].forEach(([id,t,d])=>{const n=byId[id];mark(n.X+50,n.Y-50,disG,g=>{el('circle',{r:10,fill:'none',stroke:'#ff4d6d','stroke-width':2},g);el('path',{d:'M-14 0 H-5 M5 0 H14 M0 -14 V-5 M0 5 V14',stroke:'#ff4d6d','stroke-width':2},g)},'Target',{title:t,kind:'Discordant chart',chips:[['Target','#ff4d6d']],paras:[d],links:[id]},'#ff8a9e')});
+[['morvane','Proof: Morvane','To the Discordants, Morvane proves history can be changed and refuse to settle.'],['overlap','Proof: the Glimmering','Piled-up Discords. They call it a garden.']].forEach(([id,t,d])=>{const n=byId[id];mark(n.X-55,n.Y-45,disG,g=>{el('circle',{r:9,fill:'#2a0d1a',stroke:'#ff9de2','stroke-width':2},g);el('text',{y:4,'text-anchor':'middle','font-size':11,fill:'#ff9de2','font-weight':800},g).textContent='!'},'Proof',{title:t,kind:'Discordant chart',paras:[d],links:[id]},'#ffb8e8')});
+{const c=byId.cantorsreach;el('circle',{cx:c.X,cy:c.Y,r:900,fill:'#ff4d6d','fill-opacity':.025,stroke:'#ff4d6d','stroke-opacity':.5,'stroke-width':4,'stroke-dasharray':'4 22'},disG);mark(c.X,c.Y-930,disG,g=>{el('path',{d:'M-8 4 a10 10 0 0 1 16 0 M-4 4 a5 5 0 0 1 8 0',stroke:'#ff8a9e','stroke-width':2,fill:'none'},g)},'Static\u2019s signal',{title:'Static\u2019s signal',kind:'Pirate broadcast range',paras:['How far Static\u2019s pirate broadcasts reach from Cantor\u2019s Reach before the Imperium\u2019s jammers drown them. The Discordants recruit wherever it can be heard.'],links:['cantorsreach']},'#ff8a9e')}
+
+// ---------- trade flows ----------
+const tradeG=ovG('trade');
+const RES=[
+{n:'Echoglass',c:'#7fe1ff',d:'Mined from Ashkaal\u2019s glassed plains and the Verge, refined on Low Brass, and sold to the Houses, who burn it to replay and sell history.',f:[['ashkaal','carillon',3],['ashkaal','tollhaven',2],['tollhaven','aurel',2],['brightfell','tollhaven',1],['ebon','tollhaven',1]]},
+{n:'Nova glass',c:'#ffd27a',d:'Harvested from Crescendo fields. Rare, valuable and dangerous to gather.',f:[['gilded','ostmere',2],['sable','brightwater',1]]},
+{n:'Snapglass',c:'#fff7a0',d:'Grown by lightning on Galdius and in the Thunderhead. Surgeons use it to rewind seconds; the black market uses it for cons and fights.',f:[['galdius','solace',2],['galdius','carillon',1],['galdius','kettle',1],['thunderhead','harrow',1]]},
+{n:'Bells and bell bronze',c:'#e0894d',d:'Every great bell is cast on Ashkaal\u2019s foundry moons and shipped to the shipyards.',f:[['ashkaal','carillon',2],['ashkaal','corvel',2],['ashkaal','vigil',1]]},
+{n:'Ships',c:'#c0c8e0',d:'Built at Corvel and the Still Harbor and sold across the Midsong.',f:[['corvel','gant',1],['corvel','narrows',1],['corvel','ostmere',1]]},
+{n:'Chime-seeds',c:'#ffd6f0',d:'Gathered on the Chimes and sold by tuners at Crossnote and Tollhaven. Every ship that wants to leave a lane needs them.',f:[['chimes','crossnote',2],['chimes','tollhaven',1]]},
+{n:'Hushstone',c:'#9aa3c4',d:'Found only on Vesper. The Imperium sends interdiction convoys for it under Tollguard escort, for its villas and its prisons. Everything else is smuggled.',f:[['vesper','kharst',1],['vesper','aurel',1]]},
+{n:'Sea goods',c:'#5fb8d3',d:'Tidewater, brine-dream and storm-pearls from Morrowmere\u2019s sea-houses.',f:[['morrowmere','carillon',2],['morrowmere','ostmere',1]]},
+{n:'Food',c:'#9fd38a',d:'Grain, cider and humfruit from the farming worlds feed the Choir. Lull\u2019s harvests get smaller every year.',f:[['hearth','carillon',2],['tamsin','tollhaven',1],['lull','larkspur',1],['mirelow','hollowroot',1]]},
+{n:'Metal and ice',c:'#b9bed6',d:'Ore from Calder and ice and ore from Harrow, for shipyards and the frontier.',f:[['calder','corvel',2],['harrow','brightwater',2],['calder','rook',1]]},
+{n:'Mercy glass',c:'#ffb3c7',d:'Made on Solace from glass mined on Frosthelm. Lets the dying relive their happiest moments. Frosthelm freezes so Solace can sell it.',f:[['solace','carillon',1],['solace','tollhaven',1]]},
+{n:'Beasts and alchemy',c:'#a6e36b',d:'Beast parts and alchemical goods from Vorantheim, carried out through raw Interval.',f:[['vorantheim','cantorsreach',1],['cantorsreach','ashkaal',1]]},
+{n:'Cantus (illegal)',c:'#9ff0e0',d:'Taken from songwhales by poachers. Banned everywhere, bought anyway.',f:[['hymncloud','saltmarket',1],['saltmarket','aurel',1]]},
+{n:'Salvage',c:'#b89a78',d:'Stripped ships and parts from Gant\u2019s junkyards.',f:[['gant','narrows',1],['gant','westhaven',1]]}];
+RES.forEach((r,ri)=>{const m=el('marker',{id:'ar'+ri,viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:4,markerHeight:4,orient:'auto-start-reverse'},defs);el('path',{d:'M0 0 L10 5 L0 10 z',fill:r.c},m);r.els=[];
+ r.f.forEach(([a,b,w],j)=>{const A=P(a),B=P(b);const d=curve(A,B,(j%2?-.12:.12));const p=scaledPath(d,tradeG,{stroke:r.c,'stroke-opacity':.85,'marker-end':`url(#ar${ri})`},1+w*.9,'12 8',{title:r.n,kind:'Trade flow',chips:[[byId[a].n+' \u2192 '+byId[b].n,r.c]],paras:[r.d],links:[a,b]});p.classList.add('flow');r.els.push(p)})});
+function highlightRes(r){RES.forEach(x=>x.els.forEach(p=>p.setAttribute('stroke-opacity',!r||x===r?.85:.08)))}
+
+// ---------- map views ----------
+const VIEWS={
+atlas:{n:'Atlas',chart:'the Atlas',d:'Everything, as the author sees it.'},
+power:{n:'Power: who controls what',chart:'the Power map',c:'#e2bd63',d:'Who holds each world. The Imperium holds the Choir and the gates around it, the Houses hold the money, and the Narrows, Ashkaal and the whole Verge are contested.'},
+trade:{n:'Trade flows',chart:'the Trade map',c:'#7fe1ff',d:'Where every resource comes from and where it goes. Click a resource to follow it.'},
+imperial:{n:'The Imperial Chart',chart:'the Imperial Chart',c:'#e2bd63',stamp:'By order of the Precentor, this chart is the Record.',tint:'#e2bd63',d:'The official chart. Gates, Chordways, havens, Tollguard patrol circuits and Census sweeps. No smuggling routes, no raw Interval, no Stacks, no Saltmarket. Some places are renamed, and some things are not explained.'},
+quiet:{n:'The Quiet Order\u2019s Record',chart:'the Quiet Order\u2019s Record',c:'#c8b6ff',stamp:'Written by hand, in the silent script.',tint:'#c9a86a',d:'The Silent Road: safe houses and routes that smuggle worldsingers away from the Census. Places where the Order has measured the Toll fading, and its search for Abouron in the Shunyata.'},
+tide:{n:'The Tidereaders\u2019 Chart',chart:'the Tidereaders\u2019 Chart',c:'#6fd8ff',stamp:'Water first. Worlds are only where the water stops.',tint:'#3aa0ff',d:'Raw Interval as only the Tidereaders see it: currents, dead water, hazards, the songwhale migrations and the true bearing to the Strike Point. The Chordways hardly matter.'},
+kestrel:{n:'The Kestrel Chart',chart:'the Kestrel Chart',c:'#ff7a45',stamp:'If you can read this, you owe us.',tint:'#ff7a45',d:'Smuggling routes, dead drops and the patrol zones to avoid, in Kestrel slang. Imperial lanes are faded, because a Kestrel only crosses them.'},
+discord:{n:'The Discordant Chart',chart:'the Discordant Chart',c:'#ff4d6d',stamp:'History is a choice. Ours.',tint:'#ff2d55',d:'Targets for attacks on history, the places that prove history can be changed, Wrenhold, and how far Static\u2019s broadcasts carry.'}};
+const LBL={imperial:{morvane:'Morvane (quarantined)',vesper:'Vesper (interdicted)',shunyata:'Interdicted space',wardens:'Observation Post Nine',cantorsreach:'Cantor\u2019s Reach (lawless)',chimes:'The Chimes (uncharted)'},quiet:{stacks:'The Stacks',shunyata:'The Shunyata (Abouron)',carillon:'Carillon, where the burning is'},tide:{fathom:'Fathom (home water)',chorus:'The Chorus (holy)',strike:'The Strike Point (true bearing)'},kestrel:{carillon:'The Bellhouse',tollhaven:'The Counting House',kharst:'The Pit',vigil:'The Kennel',morvane:'The Coin Toss',saltmarket:'Home (wherever it is)',gant:'The Scrapyard',cathedra:'Choir Hill',ashkaal:'Ashkaal (Low Brass is home)',kestrelgate:'Our gate'},discord:{wrenhold:'Wrenhold (home)',carillon:'Carillon (the lie)',morvane:'Morvane (proof)'}};
+const HIDE={imperial:['stacks','wrenhold','kestrelgate','saltmarket'],quiet:[],tide:[],kestrel:[],discord:[],power:[],trade:[],atlas:[]};
+const VNOTE={imperial:{wardens:'Purpose: classified by order of the Precentor.',vesper:'Interdicted. Hushstone convoys only, under Tollguard escort.',hollowroot:'Census sweep under way. Suspected harboring of unregistered Chordwalkers.',morvane:'Quarantined. Approach forbidden.',chimes:'Not worth charting.',cantorsreach:'No Imperial presence. Pirate broadcasts originate here.'},quiet:{stacks:'Home. Its position is never written down, even here.',carillon:'Every shard burned here drains the Toll. Our scholars have proved it; two of them have since vanished.',vesper:'The Old Song is still in there. We have heard it.',shunyata:'Abouron is alive. We are still looking.'},tide:{fathom:'Where every Tidereader is made, and where we all come home.',chorus:'Holy water. No ship hunts here.',morvane:'Even we stay out of the flicker.'},kestrel:{carillon:'Best customers in the universe. Never land there yourself.',tollhaven:'Back docks open after third bell. Ask for the night clerk.',kharst:'Where crews end up. Don\u2019t.',saltmarket:'Wherever it is this month.'},discord:{carillon:'The Founding Echo is the lie the Imperium stands on.',morvane:'Proof that history can be refused.',cantorsreach:'Static\u2019s towers. Our voice.'}};
+let curView='atlas';
+const viewSel=document.getElementById('view'),lens=document.getElementById('lens'),tint=document.getElementById('tint');
+Object.entries(VIEWS).forEach(([k2,v])=>{const o=document.createElement('option');o.value=k2;o.textContent=v.n;viewSel.append(o)});
+function setView(v){curView=v;svg.dataset.view=v;const V=VIEWS[v];tint.style.background=V.tint||'transparent';tint.style.opacity=V.tint?.22:0;
+ nodeEls.forEach(n=>{if(n.lbl)n.lbl.textContent=(LBL[v]&&LBL[v][n.id])||n.n;n.g_el.classList.toggle('vh',HIDE[v].includes(n.id))});
+ svg.classList.toggle('kview',v==='kestrel');highlightRes(null);renderLens();if(sel)fillPlace(sel)}
+function renderLens(){const V=VIEWS[curView];lens.replaceChildren();if(curView==='atlas')return;const mn=mk('button','Hide','lmin');mn.type='button';mn.onclick=()=>{viewSel.value='atlas';setView('atlas')};lens.append(mn,mk('h4',V.n));if(V.stamp)lens.append(mk('div','\u201c'+V.stamp+'\u201d','stamp'));lens.append(mk('p',V.d));
+ const lg=(c,t,dash)=>{const r=mk('div',null,'lg');const sw=mk('span',null,'sw');sw.style.background=dash?`repeating-linear-gradient(90deg,${c} 0 5px,transparent 5px 9px)`:c;sw.style.height=dash?'3px':'10px';r.append(sw,mk('span',t));lens.append(r)};
+ if(curView==='power'){Object.entries(CAT).forEach(([k2,c])=>{const cnt=Object.values(CONTROL).filter(x=>x[0]===k2).length;lg(c.c,`${c.n} · ${cnt}`)})}
+ if(curView==='trade'){lens.append(mk('p','Click a resource:'));RES.forEach(r=>{const b=mk('button',r.n,'chipb');b.type='button';b.style.borderLeft='4px solid '+r.c;b.setAttribute('aria-pressed','false');b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';lens.querySelectorAll('.chipb').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',on);highlightRes(on?r:null);if(on)showInfo({title:r.n,kind:'Resource',paras:[r.d],links:[...new Set(r.f.flatMap(x=>[x[0],x[1]]))],linksTitle:'Where it moves'})};lens.append(b)})}
+ if(curView==='imperial'){lg('#ffe08a','Tollguard patrol circuit',1);lg('#ff6a5a','Census sweep')}
+ if(curView==='quiet'){lg('#c8b6ff','The Silent Road (safe-house routes)',1);lg('#c8b6ff','Safe house');lg('#ff6a5a','Taken, or Census sweep');lg('#e9d8a6','Fading measured')}
+ if(curView==='tide'){lg('#6fd8ff','Interval current',1);lg('#8d97b8','Dead water',1);lg('#ff6a8a','Hazard ring',1);lg('#9ff0e0','Songwhale migration',1)}
+ if(curView==='kestrel'){lg('#ff7a45','Kestrel route',1);lg('#ff3b3b','Hot: Imperial patrol zone')}
+ if(curView==='discord'){lg('#ff4d6d','Target');lg('#ff9de2','Proof');lg('#ff4d6d','Static\u2019s signal',1)}}
+viewSel.onchange=()=>setView(viewSel.value);
+
+// ---------- timeline ----------
+const STOPS=[
+{s:'Old Song',era:'Era 0',n:'The Old Song',when:'Before the Hour',pub:'The first universe, known only from ruins: the Old Song. Its worldsinger choirs sang the Bellgates into being, and the Mute King ruled Vesper. Then it fell silent.',ev:[['vesper','The Mute King seals his people inside silence to hide them from the end of the world.'],['mason','The choirs\u2019 last gates are left unfinished when the Hush comes.'],['hollowmouth','The Old Song\u2019s great bells, still ringing.']]},
+{s:'The Hour',era:'The gap',n:'The Unwritten Hour',when:'The Hour',pub:'No record of the Hour survives. The Choir teaches it was a divine pause before the world\u2019s great song. The Quiet Order suspects it was a wound.',sec:'The Old Song has reached its Hush. One survivor, a small being from the singing planetoids, burns every shard of echoglass left in existence and strikes the void a second time. The first universe is erased from memory. The new one begins mid-sentence.',ev:[['strike','The second Toll is struck here.',1],['chimes','The last fragments of the Old Song, and the only things that still remember it.',1]]},
+{s:'Overture',era:'Era I',n:'The Overture',when:'The first age',pub:'The world begins mid-sentence, already full of people, ruins and histories nobody can explain. The Old Song\u2019s gates survived the Hour, and the Chordways ring between them.',ev:[['carillon','A city grows around the gate that will become the Crown Gate.'],['hollowroot','The Rooted begin speaking their memories into the trees.'],['chimes','Pip wanders the Chimes, the only one who remembers.',1]]},
+{s:'Cantor Wars',era:'Era II',n:'The Cantor Wars',when:'The first time war',pub:'The Houses fight the first war over history itself. Ashkaal\u2019s plains are glassed over. Odo Cantor wins, the battle that crowns him leaves the Founding Echo at Carillon, and the Choir Imperium is founded.',ev:[['ashkaal','Whole plains glassed over in the battles.'],['boneyard','The fleets of the Cantor Wars die here.'],['carillon','The Founding Echo forms. Odo Cantor founds the Imperium.'],['carillon','The founding crime: Cantor erases an entire people from history, a nation of worldsingers.',1],['shunyata','Abouron, a survivor of the erased nation, is imprisoned in the Shunyata.',1]]},
+{s:'Age of Houses',era:'Era III',n:'The Age of Houses',when:'The Imperium at its height',pub:'The Houses own history. Each holds a Resonance, an owned moment it burns, replays and sells. Tollhaven is built, the Tollguard swears its oath, and the Census of Notes begins listening to every child.',ev:[['tollhaven','Tollhaven is built. Every toll is counted here.'],['morrowmere','House Vey takes its drowned-bell sigil.'],['tessary','House Morrow at its height.'],['cathedra','The Census of Notes begins.'],['morvane','A Discord catches Morvane. It has flickered ever since.'],['stacks','The Quiet Order goes into hiding.']]},
+{s:'The Verge opens',era:'Era IV',n:'The Wakened Gate',when:'Forty years before Book One',pub:'A lost Old Song gate drifts back into tune and rings true. The Verge opens, and the land rush begins.',ev:[['wakened','The Wakened Gate rings true.'],['brightfell','Three Houses file claims in the same hour.'],['highmoor','Highmoor goes up in a single season.']]},
+{s:'Book One',era:'Era IV',n:'The Diminuendo',when:'Book One: the present',pub:'The Toll is fading, faster every year. Industrial burning is speeding up the Hush, and the scientists who can prove it are disappearing. Dusk\u2019s gate has died and Lull\u2019s lane is narrowing.',ev:[['stacks','Ione hears something humming inside the silence. Then the Stacks are attacked.'],['cantorsreach','Static goes on air: \u201cThey\u2019re burning history.\u201d'],['ashkaal','On Low Brass, a refinery worker maps the stolen-shard routes. The Kestrels\u2019 story begins.'],['tessary','House Morrow is running out of history to sell.']]},
+{s:'Book Two',era:'Era IV',n:'The Interval',when:'Book Two',pub:'Ione\u2019s company crosses between worlds off the Chordways, through raw Interval, while the Imperium hunts the Quiet Order.',ev:[['hollowroot','Elder Wythe sends a young Rooted to travel with Ione.'],['ashkaal','Cass Kestrel steals a shard from the Unwritten Hour.']],j:{ione:.35}},
+{s:'The Burning',era:'Era IV',n:'The Burning',when:'Book Three',pub:'The Founding Echo is burned. Everyone remembers the event, but what it showed fades like a dream. The black market crashes overnight, and Static\u2019s broadcast is cut off mid-sentence.',ev:[['carillon','The Founding Echo is burned.'],['stacks','Ione hears it happen through the secret chord.'],['ashkaal','The night the market died. The Kestrels go to war.'],['cantorsreach','Broadcast 117 is cut off mid-sentence.']],h:.15,j:{ione:.42}},
+{s:'Waking Silence',era:'Era IV',n:'The Waking Silence',when:'Book Four',pub:'Vesper starts humming. Ione takes up the Clapper, the instrument that struck the Toll, and everyone wants it. On Carillon, Seren Morrow chooses the universe over her House.',ev:[['vesper','Vesper starts humming.'],['carillon','Seren Morrow chooses the universe over her House.'],['crossnote','Ione takes up the Clapper.'],['chimes','Pip\u2019s secret is found.',1]],h:.3,j:{ione:.68}},
+{s:'The Hush',era:'Era V',n:'The Hush',when:'Book Five',pub:'The song is ending. Lanes fade, the Quiet spreads, and the Houses make their last stand. Cass carries the impossible shard to Vesper, and Ione carries the Clapper to the one place it can be unmade.',ev:[['vesper','The Mute King\u2019s people begin to stir.'],['carillon','The Houses\u2019 last stand.'],['cantorsreach','The Last Broadcast: Static hands the mantle to a new voice.']],h:.6,j:{ione:1,cass:1}},
+{s:'After',era:'Era V',n:'After',when:'The end of Saga One',pub:'The world survives. The lanes ring again, quieter than before.',sec:'The world survives, and Ione is the one thing in it no one can remember, except in the written record. Stories, written and sung without resonance, carried the universe across the silence.',ev:[['stacks','The Quiet Order\u2019s record: the only place Ione is still remembered.',1]],h:.08,j:{ione:1},faint:1}];
+const NOW=6;
+const OLDSET=new Set(['vesper','chimes','hollowmouth','unfin1','unfin2','mason','strike','oldwar']),HOURSET=new Set(['chimes','strike']);
+const BORN={tollhaven:4,wardens:3,stacks:4,crossnote:4,westhaven:4,southhaven:4,kettle:4,lastlight:4,saltmarket:4,tarrows:4,boneyard:3,sable:6,kestrelgate:6,wrenhold:6,wakened:5,highmoor:5,coldharbor:5,varnsfolly:5,brightfell:5,ebon:5,glasswater:5};
+const bornOf=n=>BORN[n.id]??(n.id.startsWith('drop')?6:2);
+// time-only overlays
+const tG=el('g',{});world.insertBefore(tG,ovRoot);
+const hushRect=el('rect',{x:-2000,y:-2000,width:10000,height:9000,fill:'#000',opacity:0,'pointer-events':'none'});world.insertBefore(hushRect,nodesG);
+const quietGrow=el('ellipse',{cx:T(1760,1050)[0],cy:T(1760,1050)[1],rx:10,ry:10,fill:'#9aa3c4','fill-opacity':.14,'pointer-events':'none'},tG);
+const oldGates=el('g',{},tG);N.filter(n=>n.g==='gate'||n.g==='drifted'||n.id==='wakened').forEach(n=>{mark(n.X,n.Y,oldGates,g=>{el('circle',{r:15,fill:'none',stroke:'#e2bd63','stroke-width':2.2},g);el('circle',{r:22,fill:'none',stroke:'#e2bd63','stroke-opacity':.35,'stroke-dasharray':'2 4'},g)},null,null)});
+const C0=byId.carillon,founding=el('g',{},tG);el('circle',{cx:C0.X,cy:C0.Y,r:230,fill:'url(#gCres)'},founding);
+const ash=el('g',{},tG);el('circle',{cx:C0.X,cy:C0.Y,r:200,fill:'url(#gRed)'},ash);for(let i=0;i<40;i++){const a=rand()*6.28,r=40+rand()*170;el('circle',{cx:C0.X+Math.cos(a)*r,cy:C0.Y+Math.sin(a)*r,r:2+rand()*4,fill:'#ff8a5a','fill-opacity':.3+rand()*.5},ash)}
+const V0=byId.vesper,vesperOld=el('circle',{cx:V0.X,cy:V0.Y,r:200,fill:'url(#gCres)'},tG);
+const vesperHum=el('g',{},tG);[120,200,280].forEach((r,i)=>{const c=el('circle',{cx:V0.X,cy:V0.Y,r,fill:'none',stroke:'#9ff0e0','stroke-width':5,'stroke-opacity':.5-i*.12},vesperHum)});
+const strikeFlash=el('g',{},tG);{const s0=byId.strike;[80,180,320,500].forEach((r,i)=>el('circle',{cx:s0.X,cy:s0.Y,r,fill:'none',stroke:'#fff','stroke-opacity':.6-i*.12,'stroke-width':4},strikeFlash))}
+// journeys
+const JOUR={ione:{n:'Ione\u2019s road',c:'#ffffff',pts:['stacks','hollowroot',[1150,520],[760,760],'ashkaal',[760,1180],'kessa','crossnote','larkspur','lull',[1770,1110],'vesper'],d:'The approximate road of Ione and her company: from the Stacks and Hollowroot, off the Chordways through raw Interval, gathering a Listener and a Kestrel smuggler on Ashkaal, then east through the Midsong and the fading Quiet to Vesper. Adjust it as the books take shape.'},
+ cass:{n:'Cass\u2019s run',c:'#ff9a5a',pts:['ashkaal',[700,1310],[1000,1620],'brine',[1650,1600],'murmur','vesper'],d:'Cass Kestrel carries the impossible shard from Low Brass to Vesper by Kestrel dark routes (Undertone, final season).'}};
+const jG=el('g',{},tG);
+Object.entries(JOUR).forEach(([k2,J])=>{const d=smoothOpen(J.pts.map(P));const glow=el('path',{d,fill:'none',stroke:J.c,'stroke-opacity':.15,'stroke-linecap':'round',pathLength:100},jG);glow.dataset.w=10;const p=el('path',{d,id:'jr'+k2,fill:'none',stroke:J.c,'stroke-opacity':.9,'stroke-linecap':'round',pathLength:100},jG);p.dataset.w=2.6;journeyEls.push(glow,p);const hit=el('path',{d,fill:'none',stroke:'transparent',class:'ovhit'},jG);hit.dataset.w=16;strokeEls.push(hit);ovInfo.set(hit,{title:J.n,kind:'Saga One journey',paras:[J.d],links:J.pts.filter(x=>typeof x==='string')});const t=el('text',{'font-family':'Cinzel,serif','font-weight':700,fill:J.c,'font-size':44,class:'lbl'},jG);const tp=el('textPath',{href:'#jr'+k2,startOffset:'3%'},t);tp.textContent=J.n;J.els=[glow,p,hit,t]});
+// event markers
+const evG=el('g',{});world.insertBefore(evG,ring);
+const spoil=document.getElementById('spoil'),tlr=document.getElementById('tlr'),tlcap=document.getElementById('tlcap'),tlBox=document.getElementById('tl');
+let stop=NOW;
+function setStop(i){stop=i;const S0=STOPS[i];const show=spoil.checked;
+ const vis=n=>i===0?OLDSET.has(n.id):i===1?HOURSET.has(n.id):i>=bornOf(n);
+ nodeEls.forEach(n=>{const v=vis(n);n.g_el.classList.toggle('th',!v);if(n.area)n.area.classList.toggle('th',!v)});
+ lanes.forEach(l=>{const v=vis(byId[l.a])&&vis(byId[l.b])&&!(l.t==='hedge'&&i<6);[l.glow,l.el,l.hit,l.txt].forEach(e=>e&&e.classList.toggle('th',!v));if(l.t==='ghost')l.el.setAttribute('stroke',i<6&&i>=2?'#e2bd63':LS.ghost.c)});
+ const lay=k2=>world.querySelectorAll(`[data-layer="${k2}"]`);
+ lay('kestrel').forEach(g=>g.classList.toggle('th',i<6));lay('whales').forEach(g=>g.classList.toggle('th',i<2));lay('regions').forEach(g=>g.classList.toggle('th',i<2));lay('paths').forEach(g=>g.classList.toggle('th',i<4));
+ [...areaG.children].forEach(c=>{if(c.tagName!=='g')c.classList.toggle('th',i<2)});regG.querySelectorAll('[data-region=verge]').forEach(e=>e.classList.toggle('th',i<5));
+ ovRoot.classList.toggle('th',i!==NOW&&i<6);
+ oldGates.classList.toggle('th',i!==0);founding.classList.toggle('th',!(i>=3&&i<=7));ash.classList.toggle('th',i<8);vesperOld.classList.toggle('th',i!==0);vesperHum.classList.toggle('th',i<9);strikeFlash.classList.toggle('th',!(i===1&&show));
+ const h=S0.h||0;hushRect.setAttribute('opacity',i===1?.6:h*.5);quietGrow.setAttribute('rx',i>=6?500+2200*h:10);quietGrow.setAttribute('ry',i>=6?700+1600*h:10);quietGrow.classList.toggle('th',i<6||!h);
+ ['main','spur','chime','ghost'].forEach(k2=>lay(k2).forEach(g=>g.setAttribute('opacity',1-h*.75)));
+ Object.entries(JOUR).forEach(([k2,J])=>{const f=(S0.j||{})[k2];J.els.forEach(e=>e.classList.toggle('th',!f));if(f){J.els[0].setAttribute('stroke-dasharray',`${f*100} 100`);J.els[1].setAttribute('stroke-dasharray',`${f*100} 100`);J.els[1].setAttribute('stroke-opacity',S0.faint?.35:.9);J.els[3].classList.toggle('th',!f||(k2==='ione'&&S0.faint&&!show))}});
+ if(S0.faint&&!show)JOUR.ione.els.forEach(e=>e.classList.add('th'));
+ evG.replaceChildren();scaled.splice(0,scaled.length,...scaled.filter(m=>m.el.isConnected));
+ const evs=S0.ev.filter(e=>show||!e[2]);
+ evs.forEach(([id,txt],j)=>{const n=byId[id];const off=evs.slice(0,j).filter(e=>e[0]===id).length;const X=n.X+off*70,Y=n.Y-70-off*40;const g=mark(X,Y,evG,g=>{g.classList.add('evt');el('circle',{r:11,fill:'none',stroke:'#fff3c4','stroke-width':2.5,class:'pulse'},g);el('circle',{r:6,fill:'#fff3c4'},g)},null,{title:S0.n,kind:`${S0.era} · ${S0.when}`,paras:[txt],links:[id]});});
+ // caption
+ tlcap.replaceChildren();const head=mk('div');head.append(mk('span',S0.era,'era'),mk('b',S0.n),mk('span',S0.when,'when'));tlcap.append(head,mk('p',show&&S0.sec?S0.sec:S0.pub));
+ const ev=mk('div',null,'evs');evs.forEach(([id,txt])=>{const b=mk('button','\u25CF '+byId[id].n);b.type='button';b.title=txt;b.onclick=()=>{focusOn(byId[id],2.4);showInfo({title:S0.n,kind:`${S0.era} · ${S0.when}`,paras:[txt],links:[id]})};ev.append(b)});tlcap.append(ev);
+ document.querySelectorAll('#ticks button').forEach((b,j)=>b.setAttribute('aria-current',j===i));tlr.value=i;
+ if(sel&&sel.g_el.classList.contains('th'))closeCard();apply()}
+const ticks=document.getElementById('ticks');STOPS.forEach((S0,i)=>{const b=mk('button',S0.s);b.type='button';b.onclick=()=>setStop(i);ticks.append(b)});
+tlr.oninput=()=>setStop(+tlr.value);spoil.onchange=()=>setStop(stop);
+document.getElementById('tlmin').onclick=e=>{const m=tlBox.classList.toggle('min');e.currentTarget.textContent=m?'Show':'Hide';placeCard()};
+// put the Hide button where it stays visible when minimized
+{const b=document.getElementById('tlmin');const wrap=mk('div');wrap.style.cssText='position:absolute;right:10px;top:-34px';wrap.append(b);tlBox.append(wrap)}
+setView('atlas');setStop(NOW);
+window.UH={N,ALL,byId,lanes,ROUTES,WHALES,R,LS,BELTS,T,select,closeCard,card,stage,world,svg,mk};
+
+}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const U=window.UH;
+const btn=document.getElementById('btn3d'),v3=document.getElementById('v3'),canvas=document.getElementById('c3'),labelsEl=document.getElementById('l3');
+let ready=false,renderer,scene,camera,controls,clock;
+const fixedLabels=[],nodes3=[],lanes3=[],routes3=[],whales3=[],labels=[],moving=[],pulsing=[],picks=[];
+let clouds,shunyataObj,kestrelGroup,whaleGroup,beltGroup,margin,staff;
+
+// ---------- depth: a thick, warped disc ----------
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const rnd01=(id,k=0)=>((hash(id+':'+k)%10000)/10000);
+const BIAS={choir:[0,.18],midsong:[0,.55],reaches:[0,.95],quiet:[-.45,.35],verge:[.72,.22],shunyata:[-.4,.1],interval:[-.7,.2]};
+const CX=2900,CY=2050,RXY=3350,HMAX=2300;
+const base=(x,y)=>.35*(380*Math.sin(x/1150+.6)+260*Math.cos(y/820-.4)+170*Math.sin((x+y)/640));
+// half-thickness of the universe at this spot: a sphere, fuller on the Strike side (top of the chart), thinner on the far side
+const half=(x,y)=>{const r=Math.hypot(x-CX,(y-CY)*1.1)/RXY;const lop=1+.25*Math.max(-1,Math.min(1,(CY-y)/2000));return HMAX*lop*Math.sqrt(Math.max(.04,1-r*r))};
+const swell=(x,y)=>(Math.sin(x/700+1.3)*Math.cos(y/900-.7)+.6*Math.sin((x+y)/1100+2.1)+.45*Math.cos((x-1.7*y)/800+.4))/1.6;
+const nodeOff=n=>{const [m,s]=BIAS[n.r]||[0,.6];let u=m+s*swell(n.X,n.Y)+(rnd01(n.id)-.5)*.18;if(n.k==='minor')u+=(rnd01(n.id,9)-.5)*.4;u=Math.max(-1,Math.min(1,u));if(n.id==='strike')u=.35;return u*half(n.X,n.Y)};
+let anchorPts=[];
+const offField=(x,y)=>{let sw=0,so=0;for(const a of anchorPts){const d2=(a.X-x)**2+(a.Y-y)**2;const w=1/(d2+160000);sw+=w;so+=w*a.o}return so/sw};
+const depth=(x,y)=>base(x,y)+offField(x,y);
+const V=(x,y,z)=>new THREE.Vector3(x-2900,z,y-2050);
+const posOf=n=>V(n.X,n.Y,n.Z);
+
+// ---------- textures ----------
+const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+const ringTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const r=g.createRadialGradient(64,64,30,64,64,64);r.addColorStop(0,'rgba(255,255,255,0)');r.addColorStop(.5,'rgba(255,220,160,.8)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+const whaleTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.fillStyle='#dff8f3';g.beginPath();g.moveTo(10,32);g.quadraticCurveTo(40,8,96,18);g.quadraticCurveTo(122,26,124,32);g.quadraticCurveTo(122,38,96,46);g.quadraticCurveTo(40,56,10,32);g.fill();g.beginPath();g.moveTo(14,32);g.lineTo(0,20);g.lineTo(6,32);g.lineTo(0,44);g.fill();return new THREE.CanvasTexture(c)})();
+const col=c=>new THREE.Color(c);
+const sprite=(color,size,op=1,tex=glowTex)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:col(color),transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}));s.scale.set(size,size,1);return s};
+const points=(arr,colors,size,op,tex=glowTex)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));if(colors)g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));return new THREE.Points(g,new THREE.PointsMaterial({size,map:tex,vertexColors:!!colors,color:colors?0xffffff:0xffffff,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:true}))};
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const regionColor=n=>(U.R[n.r]||U.R.interval).c;
+
+function sampleSvgPath(el,count){const L=el.getTotalLength();const out=[];for(let i=0;i<count;i++){const p=el.getPointAtLength(L*i/(count-1));out.push(V(p.x,p.y,depth(p.x,p.y)))}return out}
+
+function build(){
+ renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+ scene=new THREE.Scene();scene.background=col('#03040a');scene.fog=new THREE.FogExp2(0x03040a,0.000045);
+ camera=new THREE.PerspectiveCamera(50,1,10,40000);camera.position.set(-2600,2300,7600);
+ controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.08;controls.maxDistance=16000;controls.minDistance=80;controls.target.set(0,0,0);
+ scene.add(new THREE.AmbientLight(0x8890b0,1.1));const sun=new THREE.DirectionalLight(0xfff2d8,1.6);sun.position.set(1,1.2,.6);scene.add(sun);
+ clock=new THREE.Clock();
+ // depths
+ U.ALL.forEach(n=>{n.o3=nodeOff(n)});
+ anchorPts=U.ALL.filter(n=>n.k==='world'||n.k==='port').map(n=>({X:n.X,Y:n.Y,o:n.o3}));
+ U.ALL.forEach(n=>{n.Z=base(n.X,n.Y)+n.o3});
+ // stars: distant shell and a few inside the volume
+ {const a=[],c=[];for(let i=0;i<5000;i++){const t=Math.random()*Math.PI*2,u=Math.random()*2-1,r=14000+Math.random()*6000,s=Math.sqrt(1-u*u);a.push(Math.cos(t)*s*r,u*r,Math.sin(t)*s*r);const w=.5+Math.random()*.5,tint=Math.random();c.push(w,w*(tint>.9?.85:1),w*(tint>.8&&tint<.9?.8:1)*(tint>.95?1.2:1))}scene.add(points(a,c,90,.9,glowTex))}
+ {const a=[];for(let i=0;i<4000;i++){const x=CX+(Math.random()-.5)*2*RXY,y=CY+(Math.random()-.5)*2*RXY;const h=half(x,y);if(Math.hypot(x-CX,(y-CY)*1.1)>RXY){i--;continue}const v=V(x,y,(Math.random()*2-1)*h);a.push(v.x,v.y,v.z)}scene.add(points(a,null,14,.6))}
+ // the Margin: a thin shell where the note gives out
+ {const a=[];for(let i=0;i<5000;i++){const t=Math.random()*Math.PI*2,u=Math.random()*2-1,s=Math.sqrt(1-u*u);const lop=1+.25*Math.max(-1,Math.min(1,-Math.sin(t)*s*1.2));const r=1.12+Math.random()*.05;a.push(Math.cos(t)*s*RXY*1.05*r,u*HMAX*lop*r,Math.sin(t)*s*RXY*.95*r)}const shell=points(a,null,30,.35);shell.material.color=col('#6f78c8');scene.add(shell);margin=shell}
+ // the Staff: the band where most worlds and lanes lie
+ {const g=new THREE.Group();for(let i=0;i<5;i++){const ring=new THREE.Mesh(new THREE.RingGeometry(RXY*(.3+i*.17)-3,RXY*(.3+i*.17)+3,128),new THREE.MeshBasicMaterial({color:'#e2bd63',transparent:true,opacity:.07,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=Math.PI/2;g.add(ring)}scene.add(g);staff=g}
+ // region clouds
+ {const a=[],c=[];U.ALL.forEach(n=>{if(['strike','shunyata','mourn'].includes(n.id)||n.r==='interval'||n.r==='shunyata')return;const cc=col(regionColor(n));const k=n.k==='minor'?5:12;for(let i=0;i<k;i++){const x=n.X+gauss()*230,y=n.Y+gauss()*230;const p=V(x,y,depth(x,y)+gauss()*260);a.push(p.x,p.y,p.z);c.push(cc.r*.3,cc.g*.3,cc.b*.3)}});clouds=points(a,c,420,.22);scene.add(clouds)}
+ // the Shunyata: a dark void with a violet rim
+ {const sh=U.byId.shunyata;sh.Z=-.4*half(sh.X,sh.Y);const g=new THREE.Group();const m=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.9}));m.scale.set(560,1300,1250);g.add(m);const a=[];for(let i=0;i<1800;i++){const t=Math.random()*Math.PI*2,u=Math.random()*2-1,s=Math.sqrt(1-u*u),r=1.03+Math.random()*.12;a.push(Math.cos(t)*s*560*r,u*1300*r,Math.sin(t)*s*1250*r)}const rim=points(a,null,60,.35);rim.material.color=col('#8a76b8');g.add(rim);g.position.copy(posOf(sh));scene.add(g);shunyataObj=g}
+ // belts
+ beltGroup=new THREE.Group();U.BELTS.forEach(P=>{const a=[];for(let i=0;i<500;i++){const t=Math.random()*(P.length-1),j=Math.floor(t),f=t-j;const p=P[j],q=P[j+1];const x=p[0]+(q[0]-p[0])*f+gauss()*45,y=p[1]+(q[1]-p[1])*f+gauss()*45;const v=V(x,y,depth(x,y)+gauss()*40);a.push(v.x,v.y,v.z)}const pt=points(a,null,10,.9);pt.material.blending=THREE.NormalBlending;pt.material.color=col('#c9b79a');beltGroup.add(pt)});scene.add(beltGroup);
+ // lanes
+ const DASH={spur:[40,28],ghost:[14,40],interval:[70,50],hedge:[40,18],secret:[10,30],chime:[8,34]};
+ U.lanes.forEach(l=>{const A=U.byId[l.a],B=U.byId[l.b];const pts=sampleSvgPath(l.el,l.t==='main'?40:30);const pa=posOf(A),pb=posOf(B);if(pts[0].distanceTo(pa)>pts[0].distanceTo(pb)){pts[0].copy(pb);pts[pts.length-1].copy(pa)}else{pts[0].copy(pa);pts[pts.length-1].copy(pb)}
+  // each lane arcs smoothly from one world's height to the other's
+  {const n=pts.length,z0=pts[0].y,z1=pts[n-1].y,len=pts[0].distanceTo(pts[n-1]),bow=(rnd01(l.a+l.b)-.5)*.18*len;for(let i=1;i<n-1;i++){const t=i/(n-1),s=t;pts[i].y=z0+(z1-z0)*s+Math.sin(Math.PI*t)*bow}}
+  const curve=new THREE.CatmullRomCurve3(pts);const st=U.LS[l.t];let obj;
+  if(l.t==='main'){obj=new THREE.Group();obj.add(new THREE.Mesh(new THREE.TubeGeometry(curve,60,4,6,false),new THREE.MeshBasicMaterial({color:col(st.c),transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false})));obj.add(new THREE.Mesh(new THREE.TubeGeometry(curve,60,14,6,false),new THREE.MeshBasicMaterial({color:col(st.c),transparent:true,opacity:.045,blending:THREE.AdditiveBlending,depthWrite:false})))}
+  else{const g=new THREE.BufferGeometry().setFromPoints(curve.getPoints(80));const d=DASH[l.t]||[20,20];obj=new THREE.Line(g,new THREE.LineDashedMaterial({color:col(st.c),dashSize:d[0],gapSize:d[1],transparent:true,opacity:Math.min(1,st.o+.2)}));obj.computeLineDistances()}
+  scene.add(obj);lanes3.push({l,obj})});
+ // Kestrel routes and songwhale migrations
+ kestrelGroup=new THREE.Group();U.ROUTES.forEach(r=>{if(!r.el)return;const pts=sampleSvgPath(r.el,90);const curve=new THREE.CatmullRomCurve3(pts);const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(200)),new THREE.LineDashedMaterial({color:0xff7a45,dashSize:36,gapSize:20}));ln.computeLineDistances();kestrelGroup.add(ln);kestrelGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve,120,6,5,false),new THREE.MeshBasicMaterial({color:0xff7a45,transparent:true,opacity:.12,blending:THREE.AdditiveBlending,depthWrite:false})))});scene.add(kestrelGroup);
+ whaleGroup=new THREE.Group();U.WHALES.forEach((w,wi)=>{const pts=sampleSvgPath(w.el,90).map(p=>{p.y+=160;return p});const curve=new THREE.CatmullRomCurve3(pts);whaleGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve,160,22,6,false),new THREE.MeshBasicMaterial({color:0x9ff0e0,transparent:true,opacity:.06,blending:THREE.AdditiveBlending,depthWrite:false})));const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(240)),new THREE.LineDashedMaterial({color:0x9ff0e0,dashSize:6,gapSize:30,transparent:true,opacity:.8}));ln.computeLineDistances();whaleGroup.add(ln);
+  for(let k=0;k<4;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:whaleTex,color:0xdff8f3,transparent:true,opacity:.9,depthWrite:false}));s.scale.set(60,30,1);whaleGroup.add(s);moving.push({obj:s,curve,t:k/4+wi*.07,speed:.006+wi*.001})}});scene.add(whaleGroup);
+ // places
+ U.ALL.forEach(n=>{if(n.id==='shunyata')return;const g=new THREE.Group();g.position.copy(posOf(n));const c=regionColor(n);let r=10;
+  if(n.k==='world'||n.k==='minor'){
+   r=n.k==='minor'?6+(n.size||3)*1.4:(n.big?30:18);
+   if(n.chimes){for(let i=0;i<10;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(4,12,8),new THREE.MeshStandardMaterial({color:['#ffd6f0','#e2bd63','#9ff6ff'][i%3],emissive:['#ffd6f0','#e2bd63','#9ff6ff'][i%3],emissiveIntensity:.6}));m.position.set(gauss()*16,gauss()*10,gauss()*16);g.add(m)}}
+   else if(n.shatter){for(let i=0;i<8;i++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(4+Math.random()*6,0),new THREE.MeshStandardMaterial({color:c,flatShading:true}));m.position.set(gauss()*16,gauss()*8,gauss()*16);m.rotation.set(Math.random()*3,Math.random()*3,0);g.add(m)}}
+   else if(n.duet){g.add(sprite('#ffe7a8',90,.9));const s2=sprite('#ffd0f0',60,.9);g.add(s2);moving.push({obj:s2,orbit:{r:22,speed:.8,ph:0,tilt:.3}})}
+   else{const dark=n.id==='vesper'||n.id==='mourn';const m=new THREE.Mesh(new THREE.SphereGeometry(r,32,20),new THREE.MeshStandardMaterial({color:dark?'#0b0b14':c,emissive:dark?'#000':c,emissiveIntensity:n.k==='minor'?.15:.28,roughness:.85}));g.add(m);
+    if(dark){const rim=new THREE.Mesh(new THREE.TorusGeometry(r+3,1.2,8,48),new THREE.MeshBasicMaterial({color:n.id==='vesper'?'#cfd6f0':'#a98bff'}));rim.rotation.x=Math.PI/2;g.add(rim)}
+    if(n.id==='orra'){const ring=new THREE.Mesh(new THREE.RingGeometry(r*1.4,r*2.1,64),new THREE.MeshBasicMaterial({color:'#d9f5ff',side:THREE.DoubleSide,transparent:true,opacity:.35}));ring.rotation.x=Math.PI/2.4;g.add(ring)}
+    if(n.storm){const s=sprite('#fff7a0',r*3,.5);g.add(s);pulsing.push({obj:s,base:r*3,amp:.4,speed:7})}}
+   if(n.k!=='minor')g.add(sprite(c,r*5,.25));else g.add(sprite(c,r*4,.18));
+   // moons
+   (n.moons||[]).forEach((mn,i)=>{const mo=new THREE.Mesh(new THREE.SphereGeometry(n.twin&&i===0?7:3.5,16,12),new THREE.MeshStandardMaterial({color:n.twin?'#cfe8ff':'#cfd3e6',emissive:'#556',emissiveIntensity:.3}));g.add(mo);const orr=r+24+i*13;moving.push({obj:mo,orbit:{r:orr,speed:.25+.12*((i*7)%3),ph:i*1.7,tilt:.25+.15*i}});const ring=new THREE.Mesh(new THREE.RingGeometry(orr-.4,orr+.4,72),new THREE.MeshBasicMaterial({color:'#cfd3e6',transparent:true,opacity:.12,side:THREE.DoubleSide}));ring.rotation.x=Math.PI/2-(.25+.15*i);g.add(ring)});
+  } else if(n.k==='port'){const m=new THREE.Mesh(new THREE.OctahedronGeometry(11),new THREE.MeshStandardMaterial({color:'#1a1f36',emissive:c,emissiveIntensity:.5,metalness:.6,roughness:.4}));g.add(m);g.add(sprite(c,55,.35));moving.push({obj:m,spin:.6});if(n.comet){const tail=sprite('#bfe6ff',140,.25);tail.position.set(60,10,20);tail.scale.set(160,40,1);g.add(tail)}}
+  else phen3(n,g);
+  // gates
+  const gate=(color,arc=Math.PI*2,rad=r+16,tube=1.8)=>{const t=new THREE.Mesh(new THREE.TorusGeometry(rad,tube,8,64,arc),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.7,metalness:.8,roughness:.3}));t.rotation.y=rnd01(n.id,3)*Math.PI;t.rotation.x=(rnd01(n.id,4)-.5)*.5;g.add(t);return t};
+  if(n.g==='gate')gate('#e2bd63');
+  if(n.g==='drifted')gate('#9aa3c4',Math.PI*1.1);
+  if(n.g==='dissonant'){gate('#ff9de2');const t2=gate('#9de8ff');t2.position.x=4;pulsing.push({obj:t2,flick:1})}
+  if(n.g==='hedge')gate('#ff5a5a',Math.PI*1.2,r+12,1.4);
+  if(n.g==='shoal'&&n.k!=='minor'||n.g==='hidden'){const a=[];const rad=r+14;for(let i=0;i<28;i++){const t=i/28*Math.PI*2;a.push(Math.cos(t)*rad,0,Math.sin(t)*rad)}const p=points(a,null,5,.9);p.material.color=col(n.g==='hidden'?'#c8b6ff':'#e2bd63');p.material.blending=THREE.NormalBlending;g.add(p)}
+  // pick target
+  const hit=new THREE.Mesh(new THREE.SphereGeometry(Math.max(r+14,26),8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.userData.id=n.id;g.add(hit);picks.push(hit);
+  scene.add(g);nodes3.push({n,g});
+  const lab=document.createElement('div');lab.className='l3'+(n.k==='minor'?' minor':n.k==='phen'?' phen':'')+(n.big?' big':'');labelsEl.append(lab);labels.push({n,el:lab,lift:r+6})});
+ [['Strikeward \u2191',V(CX,CY-RXY*1.25,0),'#ffffff'],['Hushward',V(CX,CY+RXY*1.25,0),'#9aa3c4'],['The Staff',V(CX-RXY*.85,CY,0),'#e2bd63'],['Above the Staff',V(CX,CY,HMAX*1.1),'#8cc8ff'],['Below the Staff',V(CX,CY,-HMAX*1.1),'#8a76b8'],['The Margin',V(CX+RXY*1.2,CY,HMAX*.6),'#6f78c8'],['The Unrung',V(CX+RXY*1.75,CY-RXY*.4,HMAX*.9),'#5a5f80']].forEach(([t,p,c])=>{const el=document.createElement('div');el.className='l3 phen';el.style.cssText='font:italic 600 13px Cinzel,serif;letter-spacing:.12em;color:'+c;el.textContent=t;labelsEl.append(el);fixedLabels.push({el,p})});
+ window.addEventListener('resize',resize);resize();
+ // picking
+ const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let down=null;
+ canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+ canvas.addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(moved>6)return;const rc=canvas.getBoundingClientRect();mouse.set((e.clientX-rc.left)/rc.width*2-1,-(e.clientY-rc.top)/rc.height*2+1);ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(picks.filter(p=>p.parent.visible),false);if(hits.length){U.select(hits[0].object.userData.id)}else U.closeCard()});
+ canvas.addEventListener('pointermove',e=>{if(e.buttons)return;const rc=canvas.getBoundingClientRect();mouse.set((e.clientX-rc.left)/rc.width*2-1,-(e.clientY-rc.top)/rc.height*2+1);ray.setFromCamera(mouse,camera);canvas.style.cursor=ray.intersectObjects(picks.filter(p=>p.parent.visible),false).length?'pointer':'grab'});
+ ready=true;
+}
+function phen3(n,g){const X=n.X,Y=n.Y;
+ switch(n.s){
+  case 'nebula':{const c=n.grey?'#aab3cc':n.id==='hymncloud'?'#6fb8ff':n.id==='thunderhead'?'#8fb0ff':'#9b7bff';for(let i=0;i<16;i++){const s=sprite(c,260+Math.random()*420,.13);s.position.set(gauss()*170,gauss()*90,gauss()*130);g.add(s)}g.add(sprite('#e9e0ff',40,.9));if(n.storm)pulsing.push({obj:g.children[0],base:500,amp:.2,speed:9});break}
+  case 'crescendo':{g.add(sprite(n.old?'#ff6a5a':'#ffb347',260,.7));g.add(sprite('#fff1c0',60,1));const a=[];for(let i=0;i<260;i++){const v=new THREE.Vector3(gauss(),gauss()*.6,gauss()).multiplyScalar(110);a.push(v.x,v.y,v.z)}const p=points(a,null,9,.85);p.material.color=col(n.old?'#ff8f80':'#ffd890');g.add(p);moving.push({obj:p,spin:.05});break}
+  case 'mute':{g.add(new THREE.Mesh(new THREE.SphereGeometry(24,32,20),new THREE.MeshBasicMaterial({color:0})));for(let i=0;i<3;i++){const d=new THREE.Mesh(new THREE.RingGeometry(34+i*26,56+i*30,96),new THREE.MeshBasicMaterial({map:ringTex,color:['#ffd9a0','#ff9a5a','#ff6a3a'][i],transparent:true,opacity:.55-i*.12,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));d.rotation.x=Math.PI/2-.35;g.add(d);moving.push({obj:d,spinZ:.3-i*.08})}g.add(sprite('#ffd9a0',140,.25));break}
+  case 'beacon':{const s=sprite('#9ff6ff',70,1);g.add(s);pulsing.push({obj:s,base:70,amp:.6,speed:6});const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,900,6),new THREE.MeshBasicMaterial({color:'#9ff6ff',transparent:true,opacity:.25,blending:THREE.AdditiveBlending,depthWrite:false}));beam.rotation.z=.4;g.add(beam);moving.push({obj:beam,spin:1.2});break}
+  case 'reverb':{for(let i=0;i<4;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(14+i*12,.8,6,64),new THREE.MeshBasicMaterial({color:'#ffe7a8',transparent:true,opacity:.8-i*.18}));t.rotation.x=Math.PI/2;g.add(t);pulsing.push({obj:t,base:1,amp:.15,speed:2+i,scaleOnly:1})}break}
+  case 'breach':case 'whalefall':{const c=n.s==='breach'?'#b08cff':'#9ff0e0';g.add(sprite(c,160,.5));const a=[];for(let i=0;i<220;i++){const t=i*.25,r=6+i*.6;a.push(Math.cos(t)*r,(Math.random()-.5)*20-(n.s==='whalefall'?i*.3:0),Math.sin(t)*r)}const p=points(a,null,8,.9);p.material.color=col(c);g.add(p);moving.push({obj:p,spin:.4});break}
+  case 'reef':case 'glassreef':{const a=[],cs=[];const pal=n.s==='reef'?['#ff9de2','#9de8ff','#fff1a8']:['#9fe9ff'];for(let i=0;i<200;i++){a.push(gauss()*90,gauss()*40,gauss()*70);const c=col(pal[i%pal.length]);cs.push(c.r,c.g,c.b)}g.add(points(a,cs,12,.9));break}
+  case 'crier':{g.add(sprite('#fff3d8',40,1));const a=[];for(let i=0;i<120;i++){const t=i/120;a.push(t*260+gauss()*6*t*3,gauss()*5*t*3,-t*90+gauss()*6*t*3)}const p=points(a,null,14,.7);p.material.color=col('#ffd0a0');g.add(p);break}
+  case 'unfinished':case 'hedge':{const t=new THREE.Mesh(new THREE.TorusGeometry(n.s==='hedge'?16:26,2.2,8,48,Math.PI*1.15),new THREE.MeshStandardMaterial({color:n.s==='hedge'?'#ff5a5a':'#e2bd63',emissive:n.s==='hedge'?'#ff5a5a':'#e2bd63',emissiveIntensity:.5}));t.rotation.y=rnd01(n.id)*3;g.add(t);break}
+  case 'graveyard':{for(let i=0;i<5;i++){const b=new THREE.Mesh(new THREE.ConeGeometry(8+i*3,16+i*4,16,1,true),new THREE.MeshStandardMaterial({color:'#9aa3c4',side:THREE.DoubleSide,metalness:.7,roughness:.5}));b.position.set(gauss()*30,gauss()*14,gauss()*30);b.rotation.set(Math.random()*3,Math.random()*3,0);g.add(b);moving.push({obj:b,spin:.05+i*.02})}break}
+  case 'chorus':{g.add(sprite('#7fe7d3',200,.25));for(let i=0;i<9;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:whaleTex,color:0xbff3ea,transparent:true,depthWrite:false}));s.scale.set(44,22,1);g.add(s);moving.push({obj:s,orbit:{r:50+i*9,speed:.15+i*.02,ph:i,tilt:.2*i}})}break}
+  case 'strike':{const s=sprite('#ffffff',160,1);g.add(s);pulsing.push({obj:s,base:160,amp:.25,speed:1.5});for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(60+i*50,.8,6,96),new THREE.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.35-i*.08}));t.rotation.x=Math.PI/2;g.add(t)}break}
+  case 'debris':{const a=[];for(let i=0;i<220;i++)a.push(gauss()*120,gauss()*40,gauss()*80);const p=points(a,null,7,.9);p.material.color=col('#9aa0b8');p.material.blending=THREE.NormalBlending;g.add(p);break}
+  case 'duet':{g.add(sprite('#ffe7a8',80,.9));const s2=sprite('#ffd0f0',60,.9);g.add(s2);moving.push({obj:s2,orbit:{r:22,speed:.8,ph:0,tilt:.3}});break}
+  case 'aurora':{['#7dffc4','#8cc8ff','#c79bff'].forEach((c,i)=>{const a=[];for(let k=0;k<300;k++){const t=k/300;a.push(-300+t*600,Math.random()*160-40+i*30,Math.sin(t*12+i)*40+i*25)}const p=points(a,null,26,.4);p.material.color=col(c);g.add(p)});break}
+  case 'drop':{const s=sprite('#ff8a50',34,.9);g.add(s);break}
+  case 'belt':{g.add(sprite('#d6c4a0',30,.6));break}
+  default:g.add(sprite('#e9e0ff',40,.8));
+ }
+}
+function resize(){if(!renderer)return;const w=v3.clientWidth,h=v3.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+// ---------- keep in step with the flat map (timeline, views, layers) ----------
+const layerOn=k=>{const g=U.world.querySelector(`[data-layer="${k}"]`);if(!g)return true;return g.style.display!=='none'&&!g.classList.contains('th')&&getComputedStyle(g).display!=='none'};
+let syncTick=0;
+function sync(){
+ const L={minor:layerOn('minor'),phen:layerOn('phen'),kestrel:layerOn('kestrel'),whales:layerOn('whales'),regions:layerOn('regions')};
+ const lay={main:layerOn('main'),spur:layerOn('spur'),ghost:layerOn('ghost'),interval:layerOn('interval'),secret:layerOn('secret'),chime:layerOn('chime')};
+ lay.way=lay.interval;lay.hedge=lay.secret;
+ nodes3.forEach(({n,g})=>{const el=n.g_el;let v=!(el.classList.contains('th')||el.classList.contains('vh'));if(n.k==='minor'&&!L.minor)v=false;if(n.k==='phen'&&!L.phen&&n.s!=='drop')v=false;if(n.id.startsWith('drop')&&!L.kestrel)v=false;g.visible=v});
+ lanes3.forEach(({l,obj})=>{obj.visible=!l.el.classList.contains('th')&&lay[l.t]!==false});
+ kestrelGroup.visible=L.kestrel;whaleGroup.visible=L.whales;clouds.visible=L.regions;
+ const hush=+U.world.querySelector('rect[opacity]')?.getAttribute('opacity')||0;scene.fog.density=0.000045+hush*0.00025;
+}
+const tmp=new THREE.Vector3();
+function updateLabels(){const w=v3.clientWidth,h=v3.clientHeight;const camPos=camera.position;
+ fixedLabels.forEach(({el,p})=>{tmp.copy(p).project(camera);if(tmp.z>1){el.style.display='none';return}el.style.display='';el.style.left=(tmp.x*.5+.5)*w+'px';el.style.top=(-tmp.y*.5+.5)*h+'px'});
+ labels.forEach(({n,el,lift})=>{const g=nodes3.find(x=>x.n===n);const vis=g&&g.g.visible;if(!vis){el.style.display='none';return}
+  tmp.copy(g.g.position);const dist=tmp.distanceTo(camPos);const limit=n.k==='minor'?1400:n.k==='phen'?3200:n.big?12000:6500;if(dist>limit){el.style.display='none';return}
+  tmp.y-=lift;tmp.project(camera);if(tmp.z>1||tmp.z<-1){el.style.display='none';return}
+  const x=(tmp.x*.5+.5)*w,y=(-tmp.y*.5+.5)*h;el.style.display='';el.style.left=x+'px';el.style.top=y+'px';el.textContent=n.lbl?n.lbl.textContent:n.n;el.style.opacity=Math.max(.35,Math.min(1,1.6-dist/limit))});}
+function loop(){if(!UH3.on){return}requestAnimationFrame(loop);const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
+ moving.forEach(m=>{if(m.orbit){const o=m.orbit;const a=t*o.speed+o.ph;m.obj.position.set(Math.cos(a)*o.r,Math.sin(a)*o.r*Math.sin(o.tilt),Math.sin(a)*o.r*Math.cos(o.tilt))}else if(m.spin)m.obj.rotation.y+=m.spin*dt;else if(m.spinZ)m.obj.rotation.z+=m.spinZ*dt;else if(m.curve){m.t=(m.t+m.speed*dt)%1;const p=m.curve.getPointAt(m.t);m.obj.position.copy(p)}});
+ pulsing.forEach(p=>{if(p.flick){p.obj.visible=Math.sin(t*3)>0;return}const s=1+Math.sin(t*p.speed)*p.amp;if(p.scaleOnly)p.obj.scale.setScalar(s);else p.obj.scale.set(p.base*s,p.base*s,1)});
+ if(fly){const k=Math.min(1,(performance.now()-fly.t0)/900),e=k<.5?2*k*k:1-(-2*k+2)**2/2;controls.target.lerpVectors(fly.ta,fly.tb,e);camera.position.lerpVectors(fly.ca,fly.cb,e);if(k>=1)fly=null}
+ controls.update();if(++syncTick%15===1)sync();updateLabels();if(!U.card.hidden)place();renderer.render(scene,camera)}
+let fly=null;
+function flyTo(pos,dist){const dir=camera.position.clone().sub(controls.target).normalize();fly={t0:performance.now(),ta:controls.target.clone(),tb:pos.clone(),ca:camera.position.clone(),cb:pos.clone().add(dir.multiplyScalar(dist))}}
+function place(){const st=U.stage.getBoundingClientRect();const cw=U.card.offsetWidth,ch=U.card.offsetHeight;let x=st.width-cw-70,y=70;const n=UH3.selected;if(n){const g=nodes3.find(q=>q.n===n);if(g){tmp.copy(g.g.position).project(camera);if(tmp.z<1){x=(tmp.x*.5+.5)*st.width+30;y=(-tmp.y*.5+.5)*st.height-40;if(x+cw>st.width-60)x=x-cw-60}}}
+ if(st.width<=600)return;U.card.style.left=Math.max(8,x)+'px';U.card.style.top=Math.max(64,Math.min(y,st.height-ch-(document.getElementById('tl').classList.contains('min')?70:190)))+'px'}
+window.UH3={on:false,selected:null,place,
+ fly:n=>{if(!ready)return;const g=nodes3.find(q=>q.n===n);if(g)flyTo(g.g.position,n.k==='minor'?260:520)},
+ zoom:f=>{if(!ready)return;const d=camera.position.clone().sub(controls.target).multiplyScalar(f);fly={t0:performance.now(),ta:controls.target.clone(),tb:controls.target.clone(),ca:camera.position.clone(),cb:controls.target.clone().add(d)}},
+ reset:()=>{if(!ready)return;fly={t0:performance.now(),ta:controls.target.clone(),tb:new THREE.Vector3(0,0,0),ca:camera.position.clone(),cb:new THREE.Vector3(-2600,2300,7600)}}};
+// remember which place the card shows
+const setMode=on=>{UH3.on=on;btn.setAttribute('aria-pressed',on);btn.textContent=on?'2D':'3D';v3.hidden=!on;U.svg.style.visibility=on?'hidden':'';document.body.classList.toggle('is3d',on);if(on){if(!ready)build();resize();sync();clock.getDelta();loop()}U.closeCard()};
+btn.onclick=()=>setMode(!UH3.on);
+if(location.hash==='#3d')setMode(true);
+
+</script>
+</body>
+</html>
