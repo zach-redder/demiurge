@@ -116,7 +116,7 @@ export default function DesignPage() {
             <div className="mt-8 flex flex-wrap items-center gap-4">
               {(["Brainstorm", "Draft", "Canon", "Retired"] as const).map((s) => <CanonBadge key={s} status={s} />)}
               <Tag>glassmaking</Tag><Tag>cold</Tag>
-              <Avatar name="Ilse Varnholt" /><Avatar name="Orrin Pell" accent="ember" />
+              <Avatar name="Ilse Varnholt" /><Avatar name="Orrin Tallow" accent="ember" />
             </div>
             <div className="mt-8">
               <Table label="Sample entries" head={["Title", "Type", "Status"]} rows={sampleEntries.slice(0, 4).map((e) => [e.title, sampleTypes[e.type].name, <CanonBadge key={e.id} status={e.canon} />])} />

@@ -40,8 +40,11 @@ export const plainPath: PathLook = { color: "pale", width: 0.12, dash: 0, gap: 0
 
 /** Which ships are out: all, none, or those with one role, one owner, or picked by hand. */
 export type ShipFilter = { show: "all" | "none" } | { show: "role"; role: string } | { show: "owner"; id: string } | { show: "some"; ids: string[] };
+export const canonFilters = { current: "All but retired", canon: "Only canon", all: "Everything" } as const;
+export type CanonFilter = keyof typeof canonFilters;
+export const canonShown = (canon: string, f: CanonFilter = "current") => f === "all" || (f === "canon" ? canon === "Canon" : canon !== "Retired");
 export type Camera = { from: Vec; to: Vec };
-export type ViewData = { hiddenLayers: string[]; hidden: string[]; labels: Record<string, string>; tint: string | null; ships: ShipFilter; camera?: Camera | null };
+export type ViewData = { hiddenLayers: string[]; hidden: string[]; labels: Record<string, string>; tint: string | null; ships: ShipFilter; /** Which pages count. Retired ones stay out unless asked for */ canon?: CanonFilter; camera?: Camera | null };
 export const openView: ViewData = { hiddenLayers: [], hidden: [], labels: {}, tint: null, ships: { show: "all" } };
 
 export type Guide = { id: string; name: string; kind: "band" | "direction" | "shell"; /** Height of a band, reach of a direction or radius of a shell */ size: number; at: Vec; toward: Vec; color: string };
@@ -66,6 +69,12 @@ export function nowOf(c: Counting, times: Times, states: Record<string, StateLoo
   if (!covers(rangeOf(c, times), at)) return { ...always, there: false };
   const past = (times.states ?? []).flatMap((s) => { const when = startOf(c, s.at), look = states[s.id]; return look && when !== null && when <= at ? [{ when, look }] : []; }).sort((a, b) => a.when - b.when);
   return past.reduce<Now>((n, { look: s }) => ({ there: s.hidden === undefined ? n.there : !s.hidden, label: s.label ?? n.label, look: { ...n.look, ...s.look }, at: s.at ?? n.at }), always);
+}
+
+/** The state change that decides where an object sits by now, if one does. Moving the object then means moving it from that change on. */
+export function movedBy(c: Counting, times: Times, states: Record<string, StateLook>, at: number | null): string | null {
+  if (at === null) return null;
+  return (times.states ?? []).flatMap((s) => { const when = startOf(c, s.at); return states[s.id]?.at && when !== null && when <= at ? [{ id: s.id, when }] : []; }).sort((a, b) => a.when - b.when).at(-1)?.id ?? null;
 }
 
 /** Whether the chosen view and layers show an object. Time is a separate question. */

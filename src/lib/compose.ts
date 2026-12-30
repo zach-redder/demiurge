@@ -1,11 +1,11 @@
 import { covers, rangeOf, startOf, type FullCalendar } from "./calendar";
-import { importanceOf, inView, JOURNEYS, LINES, GUIDES, EVENTS, lookOf, nowOf, plainPath, shipShown, typeLayer, type Guide, type Look, type MapObject, type PathLook, type Vec, type ViewData } from "./map";
+import { canonShown, importanceOf, inView, JOURNEYS, LINES, GUIDES, EVENTS, lookOf, nowOf, plainPath, shipShown, typeLayer, type Guide, type Look, type MapObject, type PathLook, type Vec, type ViewData } from "./map";
 import { along, curve, distance, measure, memberBlobs, placer, roads, routeBetween, type Measured } from "./space";
 import { daysInYear, onLine, timetable, whereabouts, type Leg } from "./travel";
 import type { MapData } from "@/server/world/map";
 
 export type BodyItem = { id: string; entryId: string; label: string; look: Look; importance: number; flagged: boolean };
-export type PathItem = { id: string; entryId: string; label: string; look: PathLook; /** Which buffer it is drawn in */ group: string; line: Vec[]; /** How much of it is drawn, 0 to 1 */ shown: number; tone: number; /** Set when an end moves, to work the curve out again */ again?: () => Vec[]; drawn: boolean };
+export type PathItem = { id: string; entryId: string; label: string; look: PathLook; /** Which buffer it is drawn in */ group: string; line: Vec[]; /** How much of it is drawn, 0 to 1 */ shown: number; tone: number; /** Works the curve out again from where its ends are now */ again?: () => Vec[]; /** Its ends move by themselves */ moving?: boolean; drawn: boolean };
 export type RegionItem = { id: string; entryId: string; label: string; look: Look; draw: "cloud" | "hull"; blobs: { at: Vec; r: number }[]; center: Vec; reach: number };
 export type Mover = { id: string; entryId: string; label: string; look: Look; importance: number; where: (seconds: number) => { at: Vec; facing: Vec } | null };
 export type Pulse = { id: string; label: string; on: string };
@@ -21,7 +21,7 @@ export const allOfTime = null;
 /** Turns pages, placement, the chosen view and a moment in time into what there is to draw. */
 export function compose(data: MapData, kinds: Kinds, calendar: FullCalendar, view: ViewData, viewId: string | null, at: number | null): Model {
   const entries = new Map(data.entries.map((e) => [e.id, e])), kindOf = (entryId: string) => kinds.get(entries.get(entryId)?.typeId ?? ""), off = (layer: string) => view.hiddenLayers.includes(layer);
-  const now = new Map(data.objects.map((o) => [o.id, nowOf(calendar, entries.get(o.entryId)?.times ?? {}, o.states, at)])), there = (o: MapObject) => entries.has(o.entryId) && now.get(o.id)!.there;
+  const now = new Map(data.objects.map((o) => [o.id, nowOf(calendar, entries.get(o.entryId)?.times ?? {}, o.states, at)])), known = (id: string) => { const e = entries.get(id); return Boolean(e && canonShown(e.canon, view.canon)); }, there = (o: MapObject) => known(o.entryId) && now.get(o.id)!.there;
   const place = placer([...data.objects.map((o) => ({ ...o, at: now.get(o.id)!.at ?? o.at })), ...data.ghosts]), spots = new Map(place.place(0));
   const shown = (o: MapObject) => there(o) && inView(o, entries.get(o.entryId)!.typeId, view, viewId), nameOf = (o: MapObject) => view.labels[o.id] ?? now.get(o.id)!.label ?? entries.get(o.entryId)!.title;
   const look = (o: MapObject): Look => { const e = entries.get(o.entryId)!, k = kindOf(o.entryId), base = lookOf(k?.mapLook ?? (k ? { color: k.accent } : null), o.look, now.get(o.id)!.look); return e.accent && !o.look.color && !now.get(o.id)!.look.color ? { ...base, color: e.accent } : base; };
@@ -41,7 +41,7 @@ export function compose(data: MapData, kinds: Kinds, calendar: FullCalendar, vie
     paths.push({
       id: o.id, entryId: o.entryId, label: nameOf(o), look: color ? { ...base, color } : base, group: `${o.styleId ?? "plain"}${color ?? base.color}`, line, tone: 1, drawn: true,
       shown: at !== null && range && Number.isFinite(range[0]) && Number.isFinite(range[1]) ? Math.min(1, Math.max(0, (at - range[0]) / (range[1] - range[0] || 1))) : 1,
-      again: moving ? () => curve(pointsOf(o, (id) => place.at.get(id))).line : undefined,
+      again: o.points.some((p) => p.on) ? () => curve(pointsOf(o, (id) => place.at.get(id))).line : undefined, moving,
     });
   }
   const net = roads(drawnPaths);
@@ -74,7 +74,7 @@ export function compose(data: MapData, kinds: Kinds, calendar: FullCalendar, vie
   const people = new Map([...data.people.map((p) => [p.id, p] as const)]), ships = new Map(data.ships.map((s) => [s.id, s])), movers: Mover[] = [], begun = new Map<string, { since: number; where: Mover["where"] }>();
   for (const j of data.journeys) {
     const e = entries.get(j.id);
-    if (!e) continue;
+    if (!e || !known(j.id)) continue;
     const calls = j.calls.filter((c) => bodyOf.has(c.placeId)), legs: Leg[] = timetable(calendar, calls), own = drawnPaths.find((d) => d.o.entryId === j.id), range = rangeOf(calendar, e.times);
     let where: Mover["where"] | null = null, since = -Infinity, until = Infinity;
     if (calls.length > 1) {
@@ -95,7 +95,7 @@ export function compose(data: MapData, kinds: Kinds, calendar: FullCalendar, vie
   }
   for (const l of data.lines) {
     const e = entries.get(l.id), stops = l.stops.flatMap((s) => bodyOf.get(s) ?? []);
-    if (!e || stops.length < 2 || (at !== null && !covers(rangeOf(calendar, e.times), at))) continue;
+    if (!e || !known(l.id) || stops.length < 2 || (at !== null && !covers(rangeOf(calendar, e.times), at))) continue;
     const way = wayThrough(l.loop ? [...stops, stops[0]] : stops), crew = l.ships.filter((s) => at === null || covers(rangeOf(calendar, { from: s.starts ?? undefined, to: s.ends ?? undefined }), at)), days = at === null ? 0 : at * daysInYear(calendar);
     if (!off(LINES) && !off(typeLayer(e.typeId)) && !drawnPaths.some((d) => d.o.entryId === l.id)) paths.push({ id: `line:${l.id}`, entryId: l.id, label: e.title, look: { ...lineLook, color: e.accent ?? lineLook.color }, group: `lines${e.accent ?? ""}`, line: way.line.line, shown: 1, tone: 1, drawn: false });
     crew.forEach((s, i) => {
@@ -109,7 +109,7 @@ export function compose(data: MapData, kinds: Kinds, calendar: FullCalendar, vie
   const shipsOff = new Set<string>();
   data.ships.forEach((s, i) => {
     const e = entries.get(s.id);
-    if (!e) return;
+    if (!e || !known(s.id)) return;
     const own = bodyOf.get(s.id), object = own ? data.objects.find((o) => o.id === own) : undefined, trip = begun.get(s.id), home = s.homeId ? bodyOf.get(s.homeId) : undefined;
     const alive = at === null || covers(rangeOf(calendar, e.times), at), wanted = alive && shipShown(s, view.ships) && !off(typeLayer(e.typeId)) && (!object || shown(object));
     if (!wanted || trip) shipsOff.add(own ?? "");
@@ -123,7 +123,7 @@ export function compose(data: MapData, kinds: Kinds, calendar: FullCalendar, vie
   const visible = new Set(bodies.map((b) => b.id));
   const pulses = at === null || off(EVENTS) ? [] : data.events.flatMap((ev) => {
     const e = entries.get(ev.id), range = e && rangeOf(calendar, e.times, true);
-    return e && range && startOf(calendar, e.times.from) !== null && covers([range[0], Math.max(range[1], range[0] + 1)], at) ? ev.places.flatMap((p) => { const id = bodyOf.get(p); return id && visible.has(id) ? [{ id: ev.id, label: e.title, on: id }] : []; }) : [];
+    return e && known(ev.id) && range && startOf(calendar, e.times.from) !== null && covers([range[0], Math.max(range[1], range[0] + 1)], at) ? ev.places.flatMap((p) => { const id = bodyOf.get(p); return id && visible.has(id) ? [{ id: ev.id, label: e.title, on: id }] : []; }) : [];
   });
   return { bodies, paths, regions, movers, pulses, guides: off(GUIDES) ? [] : data.settings.guides, place, tint: view.tint, entryOf: new Map(data.objects.map((o) => [o.id, o.entryId])) };
 }

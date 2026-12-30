@@ -85,6 +85,9 @@
   --spacing-menu: 224px;
   --spacing-list: 320px;
   --spacing-graph: 78dvh;
+  /* All of the window below the top bar */
+  --spacing-map: calc(100dvh - 48px);
+  --spacing-map-panel: 62dvh;
   /* The release slate: title cards standing along a line */
   --spacing-titlecard: 208px;
   --spacing-headliner: 288px;

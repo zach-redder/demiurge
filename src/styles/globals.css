@@ -95,3 +95,7 @@
     color: var(--color-muted);
   }
 }
+
+/* Narrow number boxes need their whole width for the number. Arrow keys still step it. */
+.no-spin { appearance: textfield; }
+.no-spin::-webkit-inner-spin-button, .no-spin::-webkit-outer-spin-button { appearance: none; margin: 0; }

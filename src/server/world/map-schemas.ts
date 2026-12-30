@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { colorPattern, hulls, lookKinds, markers, type Hull, type LookKind, type Marker } from "@/lib/map";
+import { canonFilters, colorPattern, hulls, lookKinds, markers, type CanonFilter, type Hull, type LookKind, type Marker } from "@/lib/map";
 import { id, worldDate } from "./schemas";
 
 const keysOf = <K extends string>(o: Record<K, unknown>) => z.enum(Object.keys(o) as [K, ...K[]]);
@@ -15,7 +15,7 @@ const objectParts = {
 };
 const ships = z.discriminatedUnion("show", [z.strictObject({ show: z.enum(["all", "none"]) }), z.strictObject({ show: z.literal("role"), role: z.string().max(200) }), z.strictObject({ show: z.literal("owner"), id }), z.strictObject({ show: z.literal("some"), ids: z.array(id).max(2000) })]);
 const layer = z.string().max(80);
-export const viewData = z.strictObject({ hiddenLayers: z.array(layer).max(2000), hidden: z.array(id).max(10_000), labels: z.record(id, z.string().max(200)), tint: color.nullable(), ships, camera: z.strictObject({ from: vec, to: vec }).nullable().optional() });
+export const viewData = z.strictObject({ hiddenLayers: z.array(layer).max(2000), hidden: z.array(id).max(10_000), labels: z.record(id, z.string().max(200)), tint: color.nullable(), ships, canon: keysOf<CanonFilter>(canonFilters).optional(), camera: z.strictObject({ from: vec, to: vec }).nullable().optional() });
 export const pathLook = z.strictObject({ color, width: n(0.01, 5), dash: n(0, 50), gap: n(0, 50), glow: n(0, 3), flow: n(-5, 5), marker: keysOf<Marker>(markers) });
 const guide = z.strictObject({ id, name, kind: z.enum(["band", "direction", "shell"]), size: n(0, FAR), at: vec, toward: vec, color });
 const stop = z.strictObject({ id, at: z.number().finite(), name, caption: z.string().max(1000) });

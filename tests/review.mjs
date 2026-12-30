@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "@playwright/test";
+import { graphics } from "./graphics.mjs";
 
 //   node tests/review.mjs e:Harrowmere           (a sample page, by its name)
 const args = process.argv.slice(2), paths = [], site = "http://localhost:4402", out = ".screens";
@@ -17,7 +18,7 @@ const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "star
     OWNER_EMAIL: "owner@example.com", BETTER_AUTH_SECRET: "only-for-browser-tests-on-this-computer", FILES_DIR: ".local/e2e-files",
   },
 });
-const browser = await chromium.launch();
+const browser = await chromium.launch(graphics);
 try {
   for (let i = 0; i < 60 && !(await fetch(`${site}/sign-in`).then((r) => r.ok, () => false)); i++) await new Promise((r) => setTimeout(r, 250));
   const { cookies } = JSON.parse(readFileSync(".local/e2e-state.json", "utf8")), cookie = cookies.map((c) => `${c.name}=${c.value}`).join("; ");

@@ -11,6 +11,9 @@ import { docOf, type Doc } from "@/lib/doc";
 import { sampleById } from "@/lib/sample-world";
 import type { Canon } from "@/lib/world";
 import { addLink, createEntry, saveEntry, setLinkField, setTags } from "@/server/world/entries";
+import type { Vec } from "@/lib/map";
+import { changeMap, loadMap } from "@/server/world/map";
+import type { Change } from "@/server/world/map-schemas";
 import { addFlag } from "@/server/world/flags";
 import { getCalendar, getRelations, getTypes, getUniverse, saveCalendar } from "@/server/world/universe";
 
@@ -22,8 +25,8 @@ const known = (id: string) => { const { title, summary, canon, tags } = sampleBy
 /** An invented world. None of it comes from the owner's. */
 const pages: Page[] = [
   { type: "region", title: "The Cinder Reach", summary: "A thin arm of old stars where most of the light comes from things people made.", canon: "Canon" },
-  { type: "system", title: "Pell", summary: "One tired star and the nine bodies that still bother to circle it.", canon: "Canon", facts: { Star: "Orange dwarf" }, to: { Region: ["The Cinder Reach"] } },
-  { type: "world", title: "Ostrava Deep", summary: "An ocean with a planet somewhere at the bottom of it.", canon: "Canon", tags: ["ocean"], facts: { Climate: "Storm belts, warm at the equator", "Day length": "31 hours", Population: "4 million, all afloat" }, to: { "Star system": ["Pell"] },
+  { type: "system", title: "Tallow", summary: "One tired star and the nine bodies that still bother to circle it.", canon: "Canon", facts: { Star: "Orange dwarf" }, to: { Region: ["The Cinder Reach"] } },
+  { type: "world", title: "Ostrava Deep", summary: "An ocean with a planet somewhere at the bottom of it.", canon: "Canon", tags: ["ocean"], facts: { Climate: "Storm belts, warm at the equator", "Day length": "31 hours", Population: "4 million, all afloat" }, to: { "Star system": ["Tallow"] },
     text: ["# Overview", "Nobody has seen the floor. The raft cities drift above it and trade in what the nets bring up. [[Harrowmere]] rises over the eastern storms every nine days, and the crews set their watches by it.", "# Economy", "Brine, wire and rumor. [[The Glaziers]] buy the first two."] },
   { type: "moon", ...known("harrowmere"), aliases: ["The Kiln Moon"], facts: { Climate: "Frozen marsh", "Day length": "9 days", Population: "210,000", Resources: "Peat, sand, glass" }, to: { Orbits: ["Ostrava Deep"], Rulers: ["The Glaziers"] },
     text: ["# Overview", "The ice on Harrowmere is never quiet. Peat burns under it all year, so the marsh creaks, settles and lets out steam where nobody expects it. Towns are built around a kiln because a kiln is the one fire you can see coming.", "The oldest of them is [[Cinderwick]], where [[Ilse Varnholt]] keeps the great kiln lit.", "# Places of note", "- [[Cinderwick]], the oldest kiln town", "- [[The Causeway]], open eleven weeks a year", "# Birds", "[[Ash Heron|The herons]] arrive with the first smoke.", "> A cold chimney is a grave with a door.", "# History", "It was settled for the sand. Everything else about the place was an accident, as told in [[The Winter the Kilns Went Out]]."] },
@@ -41,6 +44,12 @@ const pages: Page[] = [
   { type: "ability", title: "Ice-listening", summary: "Hearing where the ice will open before it does.", canon: "Draft", facts: {}, text: ["Common among [[Marshfolk]]. [[Tamsin Orrel]] says it is only patience."] },
   { type: "item", title: "Longlight Lamp", summary: "A glass lamp that holds one evening for about a year.", canon: "Draft", tags: ["glassmaking"], to: { "Made by": ["The Glaziers"] } },
   { type: "ship", title: "The Patient Margin", summary: "A sand hauler that has been late for forty years.", canon: "Draft", to: { "Home port": ["Cinderwick"], Owner: ["The Glaziers"] } },
+  { type: "world", title: "Low Tannet", summary: "Farms under glass, and more sky than anyone asked for.", canon: "Canon", to: { "Star system": ["Tallow"] } },
+  { type: "system", title: "Odd Lantern", summary: "Two stars that never quite agree on noon.", canon: "Canon", to: { Region: ["The Cinder Reach"] } },
+  { type: "system", title: "Quill", summary: "A white star with nothing around it but a customs office.", canon: "Draft", to: { Region: ["The Cinder Reach"] } },
+  { type: "path", title: "The Grit Road", summary: "The slow, safe way from Tallow to Quill.", canon: "Canon", to: { Joins: ["Tallow", "Odd Lantern", "Quill"] } },
+  { type: "region", title: "The Woolgather", summary: "Nothing sent in there comes back as sound.", canon: "Draft" },
+  { type: "journey", title: "The Margin runs late", summary: "One load of sand, eleven years overdue.", canon: "Draft", to: { "Who travels": ["The Patient Margin"] } },
   { type: "event", from: ["The Kiln Years", 160, 3], title: "The Eleven Cold Days", summary: "The great kiln goes out and nobody says why.", canon: "Canon", to: { Where: ["Cinderwick"] } },
   { type: "rule", title: "Fire remembers", summary: "A fire relit from its own ashes is the same fire.", canon: "Canon", facts: { Subject: "Kilns", Consequences: "Wardens keep ash in their coats." } },
   { type: "piece", ...known("winter"), from: ["The Kiln Years", 160, 3], facts: { Medium: "Short story", Stage: "Revising", "Release date": "2031-S4", Pitch: "Told by the town, one house at a time.", Logline: "A warden lets her town’s only fire go out, and has eleven days to explain." }, to: { Phase: ["First Sparks"], Settings: ["Harrowmere"], Cast: ["Ilse Varnholt", "Tamsin Orrel"] }, text: ["On the first day nobody noticed, because nobody looks at a thing that has always been there."] },
@@ -126,6 +135,20 @@ export async function insertSampleWorld(db: Database) {
     await addCommission(tx, universeId, idOf("What the Heron Saw"), { ask: "Three trial pages", creatorId: painter, amount: 45000, currency: "USD", status: "Paid", dueOn: null, note: "" });
     await addLink(tx, { universeId, sourceId: idOf("Tamsin Orrel"), targetId: idOf("Ilse Varnholt"), relationTypeId: relations.find((r) => r.key === "ally_of")!.id, note: "Taught her the work" });
     await addFlag(tx, { entryId: idOf("The Causeway"), kind: "question", note: "Who pays for the peat?", place: "entry" });
+
+    const map = (c: Change) => changeMap(tx, universeId, c), put = async (title: string, o: Partial<Extract<Change, { op: "object.add" }>> = {}) => { const id = randomUUID(); await map({ op: "object.add", id, entryId: idOf(title), shape: "body", ...o }); return id; };
+    const orbit = (radius: number, phase: number, speed: number, tilt = 8) => ({ at: [0, 0, 0] as Vec, orbit: { radius, tilt, speed, phase } });
+    const tallow = await put("Tallow", { at: [0, 0, 0], look: { color: "ember", size: 2.4 } }), lantern = await put("Odd Lantern", { at: [16, 5, -9], look: { color: "brass" } }), quill = await put("Quill", { at: [30, -3, 6], look: { color: "pale", size: 1.4 } });
+    const deep = await put("Ostrava Deep", { parentId: tallow, look: { color: "teal", rings: true }, ...orbit(6, 0.1, 0.6) }); await put("Low Tannet", { parentId: tallow, look: { color: "violet" }, ...orbit(9, 0.55, 0.35, -5) });
+    const harrow = await put("Harrowmere", { parentId: deep, ...orbit(1.8, 0.3, 2, 20) }); await put("Cinderwick", { parentId: harrow, ...orbit(0.7, 0, 4) });
+    await put("The Cinder Reach", { shape: "region", look: { color: "ember" }, region: { draw: "cloud", from: "members", reach: 8, blobs: [] } });
+    await put("The Woolgather", { shape: "region", look: { color: "violet" }, region: { draw: "hull", from: "shape", reach: 5, blobs: [{ id: randomUUID(), at: [8, -10, 22], r: 6 }, { id: randomUUID(), at: [14, -8, 26], r: 5 }] } });
+    const { styles } = await loadMap(tx, universeId), point = (on: string) => ({ id: randomUUID(), at: [0, 0, 0] as Vec, on });
+    await put("The Grit Road", { shape: "path", styleId: styles[0]?.id ?? null, points: [point(tallow), point(lantern), point(quill)] });
+    const stops: [string, number, number, string][] = [["Tallow", 150, 151, "Loads the sand."], ["Odd Lantern", 154, 156, "Waits for a part."], ["Quill", 161, 161, "Nobody is there to sign."]];
+    for (const [position, [place, a, b, note]] of stops.entries()) await map({ op: "call.put", id: randomUUID(), journeyId: idOf("The Margin runs late"), placeId: idOf(place), arrives: date(["The Kiln Years", a]), leaves: date(["The Kiln Years", b]), note, position });
+    await map({ op: "settings", guides: [{ id: randomUUID(), name: "Kilnward", kind: "direction", size: 30, at: [0, 0, 0], toward: [0, 1, 0], color: "pale" }, { id: randomUUID(), name: "The Level", kind: "band", size: 4, at: [14, 0, 4], toward: [50, 0, 0], color: "brass" }],
+      stops: [{ id: randomUUID(), at: 60, name: "The first kiln", caption: "One fire on one moon, and everyone could see it." }, { id: randomUUID(), at: 177, name: "The Sand Quarrel", caption: "Nobody would call it a war." }, { id: randomUUID(), at: 220, name: "The Eleven Cold Days", caption: "The Causeway towns go dark together." }] });
     return made.size;
   });
 }

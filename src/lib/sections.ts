@@ -3,7 +3,7 @@ export type Section = { slug: string; label: string; icon: string; about: string
 /** The places in the sidebar. These are parts of the tool, not of any world. */
 export const sections: Section[] = [
   { slug: "universe", label: "Universe", icon: "star", about: "How your cosmos works: its cosmology, physics, systems and laws.", lists: true },
-  { slug: "map", label: "Map", icon: "map", about: "Every star, world and route, placed in space you can fly through.", lists: false, next: "The 3D map arrives after the timelines." },
+  { slug: "map", label: "Map", icon: "map", about: "Every star, world and route, placed in space you can fly through.", lists: false },
   { slug: "worlds", label: "Worlds", icon: "planet", about: "Star systems, planets, moons and the places on them.", lists: true },
   { slug: "characters", label: "Characters", icon: "user", about: "Everyone who matters, and what they are to each other.", lists: true },
   { slug: "peoples", label: "Peoples and cultures", icon: "users", about: "Species, cultures, factions, faiths and languages.", lists: true },

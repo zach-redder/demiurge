@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { graphics } from "./tests/graphics.mjs";
 
 const port = 4401, site = `http://localhost:${port}`;
 export const STATE = ".local/e2e-state.json", LINK = ".local/e2e-link.txt", OWNER = "owner@example.com";
@@ -7,7 +8,7 @@ export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
   workers: 4,
-  use: { baseURL: site, trace: "retain-on-failure" },
+  use: { baseURL: site, trace: "retain-on-failure", channel: graphics.channel, launchOptions: { args: graphics.args } },
   projects: [
     { name: "setup", testMatch: "sign-in.setup.ts" },
     { name: "site", dependencies: ["setup"], use: { storageState: STATE } },

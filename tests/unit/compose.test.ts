@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FullCalendar, Times } from "@/lib/calendar";
 import { compose, type Kinds } from "@/lib/compose";
-import { openView, plainPath, type MapObject, type Vec } from "@/lib/map";
+import { movedBy, openView, plainPath, type MapObject, type Vec } from "@/lib/map";
 import { distance } from "@/lib/space";
 import type { MapData } from "@/server/world/map";
 
@@ -55,4 +55,14 @@ it("shapes a region from its members, and pulses events where they happen", () =
 it("works a path out again when one of its ends is moving", () => {
   const d: MapData = { ...base, styles: [{ id: "s", name: "S", ...plainPath }], objects: [...base.objects, object("om", "b", [0, 0, 0], { parentId: "oa", orbit: { radius: 5, tilt: 0, speed: 1, phase: 0 } }), object("op", "c", [0, 0, 0], { shape: "path", styleId: "s", points: [{ id: "1", at: [0, 0, 0], on: "om" }, { id: "2", at: [0, 0, 20] }] })] };
   const m = at(d, null); near(m.paths[0].line[0], [5, 0, 0], 0.01); m.place.place(30, m.place.moves); near(m.paths[0].again!()[0], [-5, 0, 0], 0.01);
+});
+
+it("leaves retired pages out until asked, and can show only canon", () => {
+  const d: MapData = { ...base, entries: base.entries.map((e) => ({ ...e, canon: e.id === "a" ? "Canon" : e.id === "b" ? "Retired" : "Draft" })) }, shown = (canon?: "current" | "canon" | "all") => at(d, null, { ...openView, canon }).bodies.map((b) => b.entryId);
+  expect(shown()).toEqual(["a", "c"]); expect(shown("canon")).toEqual(["a"]); expect(shown("all")).toEqual(["a", "b", "c"]);
+});
+
+it("knows which change moved something, so that moving it again changes that", () => {
+  const times: Times = { states: [{ id: "s1", at: y(10), label: "Towed" }, { id: "s2", at: y(20), label: "Renamed" }, { id: "s3", at: y(30), label: "Towed again" }] }, states = { s1: { at: [1, 0, 0] as Vec }, s2: { label: "New" }, s3: { at: [2, 0, 0] as Vec } };
+  expect([null, 5, 15, 25, 40].map((when) => movedBy(c, times, states, when))).toEqual([null, null, "s1", "s1", "s3"]);
 });
