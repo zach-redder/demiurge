@@ -46,3 +46,10 @@ Record every significant decision: date, decision, why. Newest first.
 | 2026-12-30 | Slate titles use treatments built from the existing fonts and accents | The look of a poster without new fonts or uploaded logos |
 | 2026-12-30 | The crossing between phases when presenting takes 1200 ms, outside the 150 to 250 ms rule | It is a show, not a control. It never blocks a key press and is off with reduced motion |
 | 2026-12-30 | Printing swaps the color tokens for dark ink on white | Briefs get printed; a dark page wastes ink and reads badly |
+| 2026-12-30 | The map uses three.js and camera-controls directly, not react-three-fiber and drei | Thousands of objects are drawn in a few batches from one plain scene; a React component per object would add work to every frame |
+| 2026-12-30 | Changes on the map have undo and soft delete, but no revisions | Placement is not writing. Undo covers the session, and removed objects can be put back |
+| 2026-12-30 | A journey is a page, and its stops are links to places with dates | Backlinks show who called where, and the map and the page edit the same stops |
+| 2026-12-30 | What an object moves with is stored with its place, and the matching fact is linked on the page. Taking the object off leaves the page alone | The map should fill in facts, never erase them |
+| 2026-12-30 | Trashing a page takes it off the map or hands its place to another page; merging hands the place over unless the target has one | A place on the map should not vanish without a word |
+| 2026-12-30 | Retired pages are hidden on the map until asked for | The map shows the world as it stands |
+| 2026-12-30 | The names of the starting path styles come from the spec | They are the owner's own list there; they are data and can be renamed or removed |

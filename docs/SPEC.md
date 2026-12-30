@@ -64,7 +64,7 @@ The site is a Next.js app on Vercel, backed by Postgres from the Vercel Marketpl
 | Rich text | Tiptap (ProseMirror) with custom nodes for mentions, embeds and screenplay formatting | Handles `[[` links, embeds and long documents |
 | Styling | Tailwind CSS plus a small set of design tokens | Consistent dark theme |
 | Interface parts | Radix primitives (or shadcn/ui), Framer Motion for animation | Accessible, smooth, customizable |
-| 3D map | three.js through react-three-fiber and drei | The standard for 3D on the web |
+| 3D map | three.js with camera-controls | The standard for 3D on the web; used directly, so thousands of objects draw in a few calls |
 | 2D maps | Konva (react-konva) or a similar canvas library | Layers, shapes, images, pins |
 | Search | Postgres full-text search plus trigram matching | Fast enough for one person’s world; no extra service |
 | Graph view | A force-directed graph (react-force-graph or similar) | Obsidian-style link graph |
@@ -526,11 +526,11 @@ The shared shell for every piece, series and phases, the custom calendar, and bo
 
 The viewer and editor for the universe in three dimensions.
 
-- [ ] 3D viewer with orbit, fly-to, labels by distance, cards, flat chart toggle
-- [ ] Placing and moving objects; moons with orbits; attachments; regions; phenomena
-- [ ] Path drawing with owner-defined path styles
-- [ ] Layers, saved views with overlays and label overrides
-- [ ] Timeline scrubber driven by existence ranges and state changes; journeys
+- [x] 3D viewer with orbit, fly-to, labels by distance, cards, flat chart toggle
+- [x] Placing and moving objects; moons with orbits; attachments; regions; phenomena
+- [x] Path drawing with owner-defined path styles
+- [x] Layers, saved views with overlays and label overrides
+- [x] Timeline scrubber driven by existence ranges and state changes; journeys
 
 ### Milestone 4: Medium workspaces
 
