@@ -4,9 +4,11 @@ import type { Canon } from "@/lib/world";
 import type { AssetDetails } from "@/server/world/assets";
 import type { EntryLink } from "@/server/world/entries";
 import type { Flag } from "@/server/world/flags";
+import type { MiniMap } from "@/server/world/map";
 import type { StoryView } from "@/server/world/story-view";
 
 export type EntryData = {
   entry: { id: string; typeId: string; title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, unknown>; authorNotes: string; times: Times; canon: Canon; accent: string | null; icon: string | null; imageId: string | null; version: number; pinned: boolean; createdAt: Date; updatedAt: Date };
   links: EntryLink[]; tags: string[]; flags: Flag[]; asset: AssetDetails | null; story: StoryView | null;
+  /** Its surroundings on the map, and the objects there that stand for it */ map: MiniMap | null; places: string[];
 };

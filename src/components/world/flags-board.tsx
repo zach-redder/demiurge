@@ -28,9 +28,9 @@ export function FlagsBoard({ flags, kind, section }: { flags: Awaited<ReturnType
       <ul className="grid gap-3">
         {flags.map(({ flag, entry, type, field }) => (
           <li key={flag.id} className="flex items-start gap-4 rounded-card border bg-panel p-4 shadow-lit">
-            <Link href={`/e/${entry.id}#flag-${flag.id}`} className="group min-w-0 grow rounded-control">
+            <Link href={flag.place === "map" ? `/map?e=${entry.id}` : `/e/${entry.id}#flag-${flag.id}`} className="group min-w-0 grow rounded-control">
               <FlagKindLabel kind={flag.kind} />
-              <span className="mt-1 block font-reading text-ui transition-colors group-hover:text-brass">{flag.place === "text" ? `“${flag.quote}”` : flag.place === "field" ? field ?? "A removed field" : "The whole page"}</span>
+              <span className="mt-1 block font-reading text-ui transition-colors group-hover:text-brass">{flag.place === "text" ? `“${flag.quote}”` : flag.place === "field" ? field ?? "A removed field" : flag.place === "map" ? "On the map" : "The whole page"}</span>
               {flag.note && <span className="mt-1 block text-ui-sm text-muted">{flag.note}</span>}
               <span className="mt-2 block text-ui-xs text-faint">{type}: {entry.title || "Untitled"}</span>
             </Link>

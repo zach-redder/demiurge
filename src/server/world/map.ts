@@ -194,6 +194,8 @@ export async function purgeFromMap(tx: Tx, entryIds: string[]) {
 }
 
 /** A small flat chart around one page, for its own page. Null when it isn't on the map. */
+/** The objects that stand for a page. */
+export const placesOf = async (db: Tx, entryId: string) => (await db.select({ id: mapObjects.id }).from(mapObjects).where(and(eq(mapObjects.entryId, entryId), isNull(mapObjects.deletedAt)))).map((o) => o.id);
 export async function miniMap(db: Tx, universeId: string, entryId: string) {
   const rows = await db.select({ object: mapObjects, title: entries.title, accent: entries.accent, typeAccent: entryTypes.accent, gone: entries.deletedAt, typeLook: entryTypes.mapLook }).from(mapObjects)
     .innerJoin(entries, eq(entries.id, mapObjects.entryId)).innerJoin(entryTypes, eq(entryTypes.id, entries.typeId)).where(and(eq(mapObjects.universeId, universeId), isNull(mapObjects.viewId)));

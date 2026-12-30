@@ -38,6 +38,7 @@ import { AssetPanel } from "./asset-panel";
 import { Fields, type Linked } from "./fields";
 import { FlagDialog, FlagList } from "./flags";
 import { AddLink, LinkGroups } from "./links";
+import { JourneyStops, MiniMap, TrashQuestion } from "./on-map";
 import { LocalGraph } from "./local-graph";
 import { Outline, scrollTo, WordCount } from "./outline";
 import { EntryTimeline } from "./entry-timeline";
@@ -105,7 +106,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
   const type = typeOf(data.entry.typeId), story = data.story, stage = type?.fields.find((f) => f.key === "status"), releaseId = type?.fields.find((f) => f.key === "release")?.id;
   const [form, setForm] = useState({ title: entry.title, summary: entry.summary, aliases: entry.aliases, canon: entry.canon, accent: entry.accent, icon: entry.icon, imageId: entry.imageId, authorNotes: entry.authorNotes, times: entry.times, fields: entry.fields });
   const [linked, setLinked] = useState(linkedAtStart), [tags, setTags] = useState(base.tags), [editor, setEditor] = useState<Editor | null>(null);
-  const [open, setOpen] = useState<"look" | "image" | "merge" | "type" | null>(null), [flagging, setFlagging] = useState<{ about: string; save: (kind: FlagKind, note: string) => Promise<void> } | null>(null);
+  const [open, setOpen] = useState<"look" | "image" | "merge" | "type" | "trash" | null>(null), [flagging, setFlagging] = useState<{ about: string; save: (kind: FlagKind, note: string) => Promise<void> } | null>(null);
 
   const [saver] = useState(() => {
     let named = [...mentionsIn(entry.body).keys()].sort().join();
@@ -148,9 +149,9 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
     apply(flagId, kind);
     try { await flagSpot({ id: flagId, entryId: id, kind, note, place: "text", quote: quote.slice(0, 2000) }); } catch (e) { unmark(flagId); throw e; }
   } }), [id, unmark]);
-  const go = useCallback((f: Flag) => scrollTo(f.place === "text" ? document.querySelector(`mark[data-flag="${CSS.escape(f.id)}"]`) : f.place === "field" ? document.getElementById(`field-${f.fieldId}`) : document.getElementById("main")), []);
+  const go = useCallback((f: Flag) => (f.place === "map" ? router.push(`/map?e=${id}`) : scrollTo(f.place === "text" ? document.querySelector(`mark[data-flag="${CSS.escape(f.id)}"]`) : f.place === "field" ? document.getElementById(`field-${f.fieldId}`) : document.getElementById("main"))), [router, id]);
   const resolve = (f: Flag) => void act(async () => { await clearFlag(f.id); if (f.place === "text") unmark(f.id); }, "That flag wasn’t resolved");
-  const labelOf = (f: Flag) => (f.place === "text" ? `“${f.quote}”` : f.place === "field" ? type?.fields.find((x) => x.id === f.fieldId)?.label ?? "A removed field" : "The whole page");
+  const labelOf = (f: Flag) => (f.place === "text" ? `“${f.quote}”` : f.place === "field" ? type?.fields.find((x) => x.id === f.fieldId)?.label ?? "A removed field" : f.place === "map" ? "On the map" : "The whole page");
   // Links from the Flags page name the flag in the address.
   const arrive = useEffectEvent(() => { const f = data.flags.find((x) => `#flag-${x.id}` === window.location.hash); if (f) requestAnimationFrame(() => go(f)); });
   useEffect(() => { if (editor) arrive(); }, [editor]);
@@ -165,7 +166,8 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
     ];
   }, [incoming, outgoing, editor, form.times, data.links, type?.key]));
 
-  const trash = () => void act(async () => {
+  const trash = (before?: () => Promise<unknown>) => void act(async () => {
+    await before?.();
     router.push(type?.section ? `/${type.section}` : "/");
     await trashPages([id]);
     toast({ title: `${form.title || "The page"} is in the trash`, action: { label: "Undo", onClick: () => void restorePages([id]).then(() => router.push(`/e/${id}`), () => toast({ title: "It wasn’t restored", description: "You can restore it from the trash.", error: true })) } });
@@ -212,7 +214,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
               { label: "Export as Markdown", icon: <DownloadSimpleIcon />, onSelect: () => void act(async () => { const a = document.createElement("a"); a.href = `/api/export/${id}`; a.download = ""; a.click(); }, "The export didn’t start") },
               { label: "Merge into another page", icon: <ArrowsMergeIcon />, disabled: Boolean(data.asset), onSelect: () => setOpen("merge") },
               "divider",
-              { label: "Move to trash", icon: <TrashIcon />, danger: true, onSelect: trash },
+              { label: "Move to trash", icon: <TrashIcon />, danger: true, onSelect: () => { if (data.places.length) setOpen("trash"); else trash(); } },
             ]} />}
           </div>
         </header>
@@ -235,6 +237,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
                 onLinks={(f, v) => { setLinked((x) => ({ ...x, [f]: v })); saver.change({}, { [f]: v.map((l) => l.id) }); }}
                 onFlag={(f) => setFlagging({ about: f.label, save: async (kind, note) => { await flagSpot({ entryId: id, kind, note, place: "field", fieldId: f.id }); } })} />}
               {!["inbox", "asset", "creator"].includes(type?.key ?? "") && <TimesCard value={form.times} typeKey={type?.key} onChange={(times) => set({ times })} />}
+              {data.map && <MiniMap data={data.map} id={id} title={form.title} />}
               <FlagList flags={data.flags} labelOf={labelOf} onGo={go} onResolve={resolve} />
               <div className="rounded-card border bg-panel px-4 py-3 text-ui-sm shadow-lit"><p className="mb-1 text-muted">Other names</p><TokenInput label="Other names" placeholder="Add a name" comma={false} values={form.aliases} onChange={(v) => set({ aliases: v })} /></div>
               <details className="rounded-card border bg-panel px-4 py-3 text-ui-sm shadow-lit" open={Boolean(entry.authorNotes)}>
@@ -246,6 +249,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
           )}
           <div className={cx("min-w-0", !focus && "@split:col-span-2")}>
             {data.asset && !focus && <div className="mb-8"><AssetPanel asset={data.asset} title={form.title} /></div>}
+            {!focus && type?.key === "journey" && <JourneyStops id={id} links={data.links} />}
             {!focus && story?.kind === "beats" && <Beats id={id} view={story} />}
             {!focus && story?.kind === "pieces" && <PieceList view={story} />}
             <PieceTabs on={!focus && story?.kind === "piece"} production={story?.kind === "piece" && <ProductionBoard data={story.production} entryId={id} />} place={story?.kind === "piece" && <PiecePlace view={story} release={releaseId ? (form.fields[releaseId] as string | undefined) ?? null : null} />}>
@@ -272,6 +276,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
       <Dialog open={open === "type"} onOpenChange={(o) => setOpen(o ? "type" : null)} title="Change the type" description="The text, links and history stay. Facts the new type doesn’t have are hidden, not lost.">
         <Combobox label="Type" placeholder="Choose a type" empty="No type has that name." value={data.entry.typeId} options={types.filter((t) => t.key !== "asset").map((t) => ({ value: t.id, label: t.name }))} onChange={(t) => { setOpen(null); void act(() => changeType(id, t), "The type wasn’t changed"); }} />
       </Dialog>
+      {open === "trash" && <TrashQuestion title={form.title} places={data.places} id={id} onClose={() => setOpen(null)} onTrash={trash} />}
       {flagging && <FlagDialog about={flagging.about} onClose={() => setFlagging(null)} onSave={flagging.save} />}
     </main>
   );

@@ -5,7 +5,7 @@ import type { Times, WorldDate } from "@/lib/calendar";
 import { assetsIn, docOf, flagsIn, mentionsIn, plainText, type Doc } from "@/lib/doc";
 import { isLinkKind, type Canon, type Snapshot } from "@/lib/world";
 import type { Accent } from "@/components/ui/cx";
-import { purgeFromMap } from "./map";
+import { changeMap, placesOf, purgeFromMap } from "./map";
 import { NotFound, relationByKey, type Tx } from "./universe";
 
 export const TRASH_DAYS = 30;
@@ -258,6 +258,8 @@ export async function mergeInto(db: Database | Tx, sourceId: string, targetId: s
     await saveEntry(tx, targetId, target.version, { body: docOf(...(target.body?.content ?? []), ...added) }, "merge");
     const names = async (id: string) => (await tagsOf(tx, [id])).map((t) => t.name);
     await setTags(tx, target.universeId, targetId, [...(await names(targetId)), ...(await names(sourceId))]);
+    // Its place on the map goes along, unless the target already has one.
+    if (!(await placesOf(tx, targetId)).length) for (const id of await placesOf(tx, sourceId)) await changeMap(tx, target.universeId, { op: "object.save", id, patch: { entryId: targetId } });
     await trashEntries(tx, [sourceId]);
     return target.id;
   });

@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openView } from "@/lib/map";
 import { entryTypes, links, mapObjects, mapStyles, relationTypes, typeFields, universes } from "@/server/db/schema";
-import { createEntry, getEntry, linksOf, purge, restoreFromTrash, saveEntry, setLinkField, trashEntries } from "@/server/world/entries";
+import { createEntry, getEntry, linksOf, mergeInto, purge, restoreFromTrash, saveEntry, setLinkField, trashEntries } from "@/server/world/entries";
 import { exportFiles } from "@/server/world/export";
 import { changeMap, loadMap, miniMap } from "@/server/world/map";
 import { change, type Change } from "@/server/world/map-schemas";
@@ -124,6 +124,13 @@ describe("when pages go", () => {
     expect(of(og)).toMatchObject({ parentId: null, at: [11, 1, 0] });
     expect(of(op).points[0]).toEqual({ id: expect.any(String), at: [10, 0, 0] });
     expect(await t.db.select().from(mapObjects).where(eq(mapObjects.id, ow))).toHaveLength(0);
+  });
+  it("hands a merged page's place to the page it went into, unless that one has its own", async () => {
+    const [old, into, other] = [await page("world", "Twice Named"), await page("world", "Once Named"), await page("world", "Placed Already")], spot = await put(old, { at: [3, 4, 5] }), own = await put(other);
+    await mergeInto(t.db, old, into);
+    expect((await load()).objects.find((o) => o.id === spot)).toMatchObject({ entryId: into, at: [3, 4, 5] });
+    await mergeInto(t.db, into, other);
+    expect((await load()).objects.filter((o) => o.entryId === other).map((o) => o.id)).toEqual([own]);
   });
   it("can give a place to another page", async () => {
     const [a, b] = [await page("world", "Old name"), await page("world", "New name")], o = await put(a, { at: [7, 7, 7] });
