@@ -12,6 +12,12 @@ export const starterWorkspaces: Record<string, Workspace> = {
   Comic: "comic", Manga: "comic", "Card game": "cards", "Board game": "board", "Video game": "game", Song: "song", Score: "song", Poem: "poem", ARG: "puzzle", Puzzle: "puzzle", Map: "map", "Art print": "art", Artbook: "art", Sketchbook: "art", Handbook: "handbook", Guidebook: "handbook", Website: "site",
 };
 
+/** Which workspace a piece opens: its own choice, or its medium’s. */
+export function workspaceOf(type: { fields: { id: string; key: string | null; options: { workspaces?: Record<string, string> } }[] } | undefined, piece: { fields: Record<string, unknown>; work?: Work }): Workspace {
+  const own = piece.work?.workspace, medium = type?.fields.find((f) => f.key === "medium"), theirs = medium?.options.workspaces?.[String(piece.fields[medium.id] ?? "")];
+  return isWorkspace(own) ? own : isWorkspace(theirs) ? theirs : "page";
+}
+
 /** The kinds of line a script is made of, and what the keys do between them. */
 export type LineKind = "heading" | "action" | "character" | "parenthetical" | "dialogue" | "transition" | "page" | "panel" | "caption" | "sound" | "section" | "lyric" | "text";
 export type ScriptMode = "screenplay" | "comic" | "lyrics" | "columns" | "verse" | "prose";

@@ -8,6 +8,8 @@ import type { ComponentType } from "react";
 import StarterKit from "@tiptap/starter-kit";
 import type { FlagKind } from "@/lib/world";
 import { flagAccent } from "./flag-look";
+import { scriptNodes } from "./script";
+import { lineKinds, type LineKind, type ScriptMode } from "@/lib/work";
 import { AudioView, CardView, GalleryView, ImageView, VideoView } from "./views";
 
 const attr = (name: string, fallback: unknown = null) => ({
@@ -52,12 +54,12 @@ const block = (name: string, attrs: Record<string, unknown>, view: ComponentType
 });
 
 /** Everything a page's text can hold. Saved text is checked against this list, so removing one would drop content. */
-export const extensions = (placeholder = ""): Extensions => [
-  StarterKit.configure({ heading: { levels: [2, 3, 4] }, underline: false, link: { openOnClick: false, defaultProtocol: "https", HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" } }, dropcursor: { class: "drop-line", color: false, width: 2 } }),
+export const extensions = (placeholder = "", mode?: ScriptMode): Extensions => [
+  StarterKit.configure({ heading: { levels: [2, 3, 4] }, underline: false, link: { openOnClick: false, defaultProtocol: "https", HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" } }, trailingNode: { notAfter: ["paragraph", "line", "cue"] }, dropcursor: { class: "drop-line", color: false, width: 2 } }),
   TaskList, TaskItem.configure({ nested: true }), TableKit.configure({ table: { resizable: false } }),
   Details.configure({ persist: true }), DetailsSummary, DetailsContent,
-  Placeholder.configure({ placeholder: ({ node }) => (node.type.name === "detailsSummary" ? "Name this toggle" : placeholder), includeChildren: true }),
-  Mention, Flag, Callout,
+  Placeholder.configure({ placeholder: ({ node, editor }) => (node.type.name === "detailsSummary" ? "Name this toggle" : node.type.name === "seen" ? "What’s on screen" : node.type.name === "heard" ? "What’s heard" : node.type.name === "line" ? (mode && lineKinds[mode]?.[node.attrs.kind as LineKind]?.hint) || (mode === "verse" && editor.isEmpty ? placeholder : "") : placeholder), includeChildren: true }),
+  Mention, Flag, Callout, ...scriptNodes,
   block("image", { assetId: null, caption: "" }, ImageView), block("gallery", { assetIds: [] }, GalleryView), block("audio", { assetId: null, caption: "" }, AudioView),
   block("video", { assetId: null, url: "", caption: "" }, VideoView), block("entryCard", { id: null }, CardView),
 ];

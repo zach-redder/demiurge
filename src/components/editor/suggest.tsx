@@ -133,8 +133,9 @@ function popup<I, S>(Component: ComponentType<SuggestionProps<I, S> & { ref: Ref
   };
 }
 
-export const Suggestions = Extension.create({
+export const Suggestions = Extension.create<{ /** Whether "/" offers blocks */ blocks: boolean }>({
   name: "suggestions",
+  addOptions: () => ({ blocks: true }),
   addProseMirrorPlugins() {
     const { editor } = this, inCode = () => editor.isActive("codeBlock") || editor.isActive("code");
     return [
@@ -147,7 +148,7 @@ export const Suggestions = Extension.create({
         command: ({ editor: e, range, props }) => e.chain().focus().insertContentAt(range, { type: "mention", attrs: { id: props.id, title: props.title } }).run(),
         render: popup(LinkList),
       }),
-      Suggestion<Block>({ editor, pluginKey: new PluginKey("blocks"), char: "/", allow: () => !inCode(), items: ({ query }) => matching(query), render: popup(BlockList) }),
+      ...(this.options.blocks ? [Suggestion<Block>({ editor, pluginKey: new PluginKey("blocks"), char: "/", allow: () => !inCode(), items: ({ query }) => matching(query), render: popup(BlockList) })] : []),
     ];
   },
 });

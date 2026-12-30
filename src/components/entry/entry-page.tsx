@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowsInIcon, ArrowsMergeIcon, ArrowsOutIcon, ClockCounterClockwiseIcon, DotsThreeIcon, DownloadSimpleIcon, EyeSlashIcon, FlagIcon, ImageIcon, PaletteIcon, PushPinIcon, PushPinSlashIcon, SwapIcon, TrashIcon } from "@phosphor-icons/react/dist/ssr";
+import { ArrowsInIcon, ArrowsMergeIcon, ArrowsOutIcon, ClockCounterClockwiseIcon, DotsThreeIcon, DownloadSimpleIcon, EyeSlashIcon, FlagIcon, ImageIcon, PaletteIcon, PenNibIcon, PushPinIcon, PushPinSlashIcon, SwapIcon, TrashIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
@@ -112,7 +112,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
   const [saver] = useState(() => {
     let named = [...mentionsIn(entry.body).keys()].sort().join();
     const s: Autosaver = new Autosaver({
-      id, version: entry.version, store: browserStore,
+      id, version: entry.version, store: browserStore, countDays: data.part,
       onStatus: (status) => setLive((l) => ({ ...l, status })),
       onSaved: ({ patch, links }) => {
         setLive((l) => ({ ...l, version: s.version }));
@@ -226,6 +226,8 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
             <div className="min-w-0 grow"><TokenInput label="Tags" placeholder="Add a tag" values={tags} suggestions={allTags} onChange={(v) => { const before = tags; setTags(v); savePageTags(id, v).catch((e) => { setTags(before); toast({ title: "The tags weren’t saved", description: messageOf(e), error: true }); }); }} /></div>
           </div>
         )}
+
+        {!focus && data.workspace && <div className="mt-4 md:pl-16"><Button asChild look={data.part ? "secondary" : "primary"}><Link href={data.workspace}><PenNibIcon aria-hidden className="size-icon" />Open in the workspace</Link></Button></div>}
 
         {!focus && stage && <div className="mt-4 md:pl-16"><StageStrip stages={stage.options.choices ?? []} value={String(form.fields[stage.id] ?? "")} onChange={(v) => { setForm((x) => ({ ...x, fields: { ...x.fields, [stage.id]: v } })); saver.change({ fields: { [stage.id]: v } }); }} /></div>}
 

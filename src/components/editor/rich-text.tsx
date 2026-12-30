@@ -20,8 +20,10 @@ import type { Brief } from "@/components/world/context";
 import { messageOf, upload } from "@/lib/api";
 import type { Doc } from "@/lib/doc";
 import { videoEmbed } from "@/lib/video";
+import type { ScriptMode } from "@/lib/work";
 import { addVideo } from "@/server/actions/entries";
 import { extensions } from "./extensions";
+import { asScript, ScriptKeys, type ScriptStorage } from "./script";
 import { Suggestions } from "./suggest";
 import { ToolsContext, type Tools } from "./tools";
 
@@ -29,9 +31,10 @@ export type { Editor };
 type Props = {
   value: Doc | null; label: string; editable?: boolean; placeholder?: string; className?: string;
   onChange?: (read: () => Doc) => void; onReady?: (editor: Editor | null) => void; onFlag?: (quote: string, apply: (id: string, kind: string) => void) => void; onFlagClick?: (id: string, at: HTMLElement) => void;
+  /** Writes lines of a script instead of paragraphs */ script?: ScriptMode; /** Names offered while a script is typed */ names?: () => string[];
 };
 
-export function RichText({ value, label, editable = true, placeholder, className, onChange, onReady, onFlag, onFlagClick }: Props) {
+export function RichText({ value, label, editable = true, placeholder, className, onChange, onReady, onFlag, onFlagClick, script, names }: Props) {
   const router = useRouter(), toast = useToast(), latest = useRef({ onChange, onFlagClick });
   useEffect(() => { latest.current = { onChange, onFlagClick }; });
   const [media, setMedia] = useState<{ kind: "image" | "audio"; multiple: boolean; use: (ids: string[]) => void } | null>(null);
@@ -47,8 +50,8 @@ export function RichText({ value, label, editable = true, placeholder, className
   };
   const self = useRef<Editor | null>(null);
   const editor = useEditor({
-    immediatelyRender: false, editable, content: (value ?? undefined) as JSONContent | undefined,
-    extensions: useMemo(() => [...extensions(placeholder), ...(editable ? [Suggestions] : [])], [placeholder, editable]),
+    immediatelyRender: false, editable, content: (script ? asScript(value, script) : value ?? undefined) as JSONContent | undefined,
+    extensions: useMemo(() => [...extensions(placeholder, script), ...(editable ? (script ? [Suggestions.extend({ priority: 1100 }).configure({ blocks: false }), ScriptKeys.configure({ mode: script })] : [Suggestions]) : [])], [placeholder, editable, script]),
     editorProps: {
       attributes: { class: cx("prose outline-none", className), "aria-label": label, ...(editable ? { role: "textbox", "aria-multiline": "true" } : { role: "document" }) },
       handleClick: (_, __, event) => {
@@ -87,6 +90,8 @@ export function RichText({ value, label, editable = true, placeholder, className
     onReady?.(editor);
     return () => { if (editor) kept.current = editor.getJSON(); onReady?.(null); };
   }, [editor, onReady]);
+  // The cast can change while a script is open.
+  useEffect(() => { const e = self.current; if (script && e) (e.storage as unknown as { scriptKeys: ScriptStorage }).scriptKeys.names = names ?? null; }, [editor, script, names]);
 
   return (
     <ToolsContext.Provider value={tools}>

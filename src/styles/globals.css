@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./tokens.css";
 @import "./editor.css";
+@import "./work.css";
 
 @layer base {
   html {
