@@ -44,6 +44,7 @@ import { standsAlone } from "@/lib/work";
 import { AppearanceDialog } from "./appearance";
 import { AssetPanel } from "./asset-panel";
 import { Fields, type Linked } from "./fields";
+import { LanguageCard } from "./language-card";
 import { LookCard } from "./look-card";
 import { FlagDialog, FlagList } from "./flags";
 import { AddLink, LinkGroups } from "./links";
@@ -249,6 +250,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
                 onLinks={(f, v) => { setLinked((x) => ({ ...x, [f]: v })); saver.change({}, { [f]: v.map((l) => l.id) }); }}
                 onFlag={(f) => setFlagging({ about: f.label, save: async (kind, note) => { await flagSpot({ entryId: id, kind, note, place: "field", fieldId: f.id }); } })} />}
               {!["inbox", "asset", "creator"].includes(type?.key ?? "") && <TimesCard value={form.times} typeKey={type?.key} onChange={(times) => set({ times })} />}
+              {data.language && <LanguageCard id={id} language={data.language} />}
               {data.look && <LookCard id={id} title={form.title} summary={form.summary} look={data.look} />}
               {data.place && <PlaceCard place={data.place} />}
               {data.map && <MiniMap data={data.map} id={id} title={form.title} />}

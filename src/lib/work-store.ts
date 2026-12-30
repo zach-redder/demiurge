@@ -60,7 +60,7 @@ export class WorkStore {
     const s: Autosaver = new Autosaver({
       id, version: this.part(id)?.version ?? 1, store: this.tools.store, countDays: true, delay: this.tools.delay,
       // A part made a moment ago must reach the server before anything written in it.
-      send: async (url, init) => { while (this.queue.some((c) => makes(c) === id)) await new Promise<void>((go) => this.waiting.add(go)); return this.tools.fetch(url, init); },
+      send: async (url, init) => { while (this.queue.some((c) => makes(c, id))) await new Promise<void>((go) => this.waiting.add(go)); return this.tools.fetch(url, init); },
       onStatus: (status) => { this.statuses.set(id, status); this.set({}); },
       onSaved: ({ patch, links }) => {
         const words = patch.body === undefined ? null : countWords(plainText(patch.body)), by = words === null ? 0 : words - (this.part(id)?.words ?? 0), today = localDay();
@@ -86,7 +86,7 @@ export class WorkStore {
     if (this.texts.has(id)) return Promise.resolve(this.texts.get(id)!);
     const now = this.asked.get(id); if (now) return now;
     const read = (async () => {
-      while (this.queue.some((c) => makes(c) === id)) await new Promise<void>((go) => this.waiting.add(go));
+      while (this.queue.some((c) => makes(c, id))) await new Promise<void>((go) => this.waiting.add(go));
       const r = await this.tools.fetch(`/api/work/${id}?text`); if (!r.ok) throw new Error("That text didn’t load.");
       const { version, body } = (await r.json()) as { version: number; body: Doc | null }, s = this.saver(id);
       if (this.texts.has(id)) return this.texts.get(id)!;

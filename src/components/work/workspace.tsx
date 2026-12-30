@@ -19,15 +19,15 @@ import { workspaceOf, workspaces } from "@/lib/work";
 import { flagSpot } from "@/server/actions/entries";
 import type { WorkData, WorkPart } from "@/server/world/work";
 import { WorkCtx, type WorkValue } from "./context";
-import { lookViews, viewsOf } from "./views";
+import { languageViews, lookViews, viewsOf } from "./views";
 
 export type Start = { view: string | null; part: string | null };
 
 export function Workspace({ data, start }: { data: WorkData; start: Start }) {
   const toast = useToast(), { typeOf, lookOf, types } = useWorld(), { slot, focus, setFocus } = useShell();
   const [store] = useState(() => new WorkStore(data, { fetch: (u, i) => fetch(u, i), store: localStorage, wait: (f, ms) => setTimeout(f, ms), typeIdOf: (k) => types.find((t) => t.key === k)?.id, refused: (m) => toast({ title: "That change wasn’t saved", description: m, error: true }) }));
-  const s = useSyncExternalStore(store.subscribe, store.snapshot), root = s.parts.find((p) => p.id === s.id)!, kind = workspaceOf(typeOf(root.typeId), root), type = typeOf(root.typeId), look = type?.key !== "piece", views = look ? lookViews : viewsOf(kind);
-  const [at, setAt] = useState(start), view = views.find((v) => v.value === at.view) ?? views[0], [flagging, setFlagging] = useState<WorkPart | null>(null), [taking, setTaking] = useState(false);
+  const s = useSyncExternalStore(store.subscribe, store.snapshot), root = s.parts.find((p) => p.id === s.id)!, kind = workspaceOf(typeOf(root.typeId), root), type = typeOf(root.typeId), look = type?.key !== "piece", views = look ? (type?.layout === "language" ? languageViews : lookViews) : viewsOf(kind);
+  const [at, setAt] = useState(() => ({ ...start, view: start.view ?? (s.parts.find((p) => p.id === start.part)?.key === "phrase" ? "phrases" : null) })), view = views.find((v) => v.value === at.view) ?? views[0], [flagging, setFlagging] = useState<WorkPart | null>(null), [taking, setTaking] = useState(false);
   const go = useCallback<WorkValue["go"]>((to) => setAt((a) => ({ ...a, ...to })), []);
 
   // The address always names what's open, so a reload or a saved link comes back to it.
@@ -56,7 +56,7 @@ export function Workspace({ data, start }: { data: WorkData; start: Start }) {
             {!focus && <>
               <div className="flex min-w-0 grow items-center gap-2">
                 <Tooltip label="Back to the page"><Link href={`/e/${root.id}`} aria-label="Back to the page" className="grid size-control shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-raised hover:text-text max-md:size-touch"><ArrowLeftIcon aria-hidden className="size-icon" /></Link></Tooltip>
-                <h1 className="truncate font-reading text-title-sm font-semibold">{root.title || "Untitled"}</h1><span className="shrink-0 text-ui-sm text-muted max-md:hidden">{look ? (type?.layout === "style" ? "Style guide" : "Reference sheet") : workspaces[kind]}</span>
+                <h1 className="truncate font-reading text-title-sm font-semibold">{root.title || "Untitled"}</h1><span className="shrink-0 text-ui-sm text-muted max-md:hidden">{look ? (type?.layout === "style" ? "Style guide" : view.value === "look" ? "Reference sheet" : type?.name) : workspaces[kind]}</span>
               </div>
               {views.length > 1 && <nav aria-label="Views" className="flex max-w-full overflow-x-auto max-md:order-last max-md:w-full">
                 {views.map((v) => <button key={v.value} type="button" aria-current={v === view ? "page" : undefined} onClick={() => go({ view: v.value })} className="h-control shrink-0 rounded-control px-3 text-ui-sm text-muted transition-colors hover:text-text aria-[current=page]:bg-raised aria-[current=page]:text-text max-md:h-touch">{v.label}</button>)}

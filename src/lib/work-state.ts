@@ -27,6 +27,10 @@ export function applyWork(s: WorkData, c: WorkChange, typeIdOf: (key: string) =>
       const part: WorkPart = { ...blank, id: c.id, typeId: typeIdOf(c.type) ?? "", key: c.type, title: c.title, fields: c.fields ?? {}, links: c.links ?? {}, parentId: c.parentId };
       return { ...s, parts: place([...s.parts, part], c.id, c.parentId, c.index ?? Infinity) };
     }
+    case "parts.add": {
+      const at = 1 + Math.max(-1, ...s.parts.filter((p) => p.parentId === c.parentId).map((p) => p.position)), have = new Set(s.parts.map((p) => p.id)), typeId = typeIdOf(c.type) ?? "";
+      return { ...s, parts: [...s.parts, ...c.items.filter((i) => !have.has(i.id)).map((i, n): WorkPart => ({ ...blank, id: i.id, typeId, key: c.type, title: i.title, summary: i.summary, fields: i.fields ?? {}, links: {}, parentId: c.parentId, position: at + n }))] };
+    }
     case "part.move": return treeOf(s, c.id).some((p) => p.id === c.parentId) ? s : { ...s, parts: place(s.parts, c.id, c.parentId, c.index) };
     case "part.copy": {
       const from = s.parts.find((p) => p.id === c.id); if (!from?.parentId || s.parts.some((p) => p.id === c.newId)) return s;
@@ -44,4 +48,4 @@ export function applyWork(s: WorkData, c: WorkChange, typeIdOf: (key: string) =>
 /** Changes the server has to describe before they can be shown. */
 export const needsReading = (c: WorkChange) => ["part.restore", "pick.restore", "pick.add", "part.copy"].includes(c.op) || (c.op === "part.add" && Boolean(c.links));
 /** The parts a change makes or needs, so nothing is saved to one that isn't there yet. */
-export const makes = (c: WorkChange) => (c.op === "part.add" || c.op === "part.restore" ? c.id : c.op === "part.copy" ? c.newId : null);
+export const makes = (c: WorkChange, id: string) => (c.op === "parts.add" ? c.items.some((i) => i.id === id) : c.op === "part.add" || c.op === "part.restore" ? c.id === id : c.op === "part.copy" && c.newId === id);

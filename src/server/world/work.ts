@@ -86,6 +86,19 @@ export async function changeWork(db: Database | Tx, universeId: string, c: WorkC
         for (const [fieldId, ids] of Object.entries(c.links ?? {})) { const saved = await setLinkField(tx, c.id, version, fieldId, ids); if (saved.ok) version = saved.version; }
         return seat(tx, universeId, c.id, c.parentId, c.index ?? 100_000);
       }
+      case "parts.add": {
+        // Holding the page keeps two lists from taking the same places.
+        const [home] = await tx.select({ id: entries.id }).from(entries).where(and(eq(entries.id, c.parentId), eq(entries.universeId, universeId), isNull(entries.deletedAt))).for("update");
+        const [type] = await tx.select({ id: entryTypes.id }).from(entryTypes).where(and(eq(entryTypes.universeId, universeId), eq(entryTypes.key, c.type), isNull(entryTypes.deletedAt)));
+        if (!home) throw new NotFound();
+        if (!type) throw new NotFound("That kind of part");
+        const known = new Set((await tx.select({ id: entries.id }).from(entries).where(inArray(entries.id, c.items.map((i) => i.id)))).map((e) => e.id)), fresh = c.items.filter((i) => !known.has(i.id));
+        if (!fresh.length) return;
+        for (const i of fresh) await createEntry(tx, { id: i.id, universeId, typeId: type.id, title: i.title, summary: i.summary, fields: i.fields });
+        const from = await last(c.parentId, "part"), relationTypeId = (await relationByKey(tx, universeId, "part_of")).id;
+        await tx.insert(links).values(fresh.map((i, n) => ({ universeId, sourceId: i.id, targetId: c.parentId, relationTypeId, origin: "part" as const, position: from + n })));
+        return;
+      }
       case "part.move": await mine(c.id); return seat(tx, universeId, c.id, c.parentId, c.index);
       case "part.copy": {
         const from = await mine(c.id), [at] = await tx.select({ parentId: links.targetId, position: links.position }).from(links).where(and(eq(links.sourceId, c.id), eq(links.origin, "part"), live));

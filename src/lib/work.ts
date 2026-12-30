@@ -57,7 +57,7 @@ export type Work = Partial<{
 
 /** What can sit inside what, by type key. The first is what "Add" makes. */
 export const partsIn: Record<string, string[]> = {
-  "piece:manuscript": ["chapter", "scene"], chapter: ["scene"], "piece:show": ["season", "episode"], season: ["episode"], "piece:site": ["web_page"], web_page: ["web_page"], "piece:board": ["section"], "piece:game": ["section"], section: ["section"],
+  "piece:manuscript": ["chapter", "scene"], chapter: ["scene"], "piece:show": ["season", "episode"], season: ["episode"], "piece:site": ["web_page"], web_page: ["web_page"], language: ["word", "phrase"], "piece:board": ["section"], "piece:game": ["section"], section: ["section"],
 };
 export const PART = "part";
 /** Types a new page can have. Files and parts of pieces are made elsewhere. */

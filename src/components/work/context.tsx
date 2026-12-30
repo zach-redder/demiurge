@@ -36,7 +36,7 @@ export function useFacts() {
     };
   }, [typeOf, store]);
 }
-export const mayHold = (kind: Workspace, parent: WorkPart, child: string | null) => (partsIn[parent.parentId === null ? `piece:${kind}` : parent.key ?? ""] ?? []).includes(child ?? "");
+export const mayHold = (kind: Workspace, parent: WorkPart, child: string | null) => (partsIn[parent.key === "piece" ? `piece:${kind}` : parent.key ?? ""] ?? []).includes(child ?? "");
 
 /** What can be done to a part from any of the lists it appears in. */
 export function usePartMenu() {

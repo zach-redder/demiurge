@@ -10,6 +10,7 @@ import type { WorkPart } from "@/server/world/work";
 import { HandbookContents, HandbookPreview, MapProduct } from "./book";
 import { Balance, CardDesigner, SetList } from "./cards";
 import { ComicPages } from "./comic";
+import { Lexicon } from "./lexicon";
 import { LookView } from "./look";
 import { Checklist, TitlesAndThumbnails } from "./lists";
 import { Lanes, Parts, PartTable, Storyboard } from "./parts";
@@ -56,4 +57,6 @@ const all: Record<Workspace, View[]> = {
 };
 /** For pages that are not pieces: the style guide, or a page’s reference sheet */
 export const lookViews: View[] = [{ value: "look", label: "Look", show: () => <LookView /> }];
+/** A language is its words and phrases first. */
+export const languageViews: View[] = [{ value: "words", label: "Lexicon", show: () => <Lexicon key="word" kind="word" /> }, { value: "phrases", label: "Phrasebook", show: () => <Lexicon key="phrase" kind="phrase" /> }, ...lookViews];
 export const viewsOf = (kind: Workspace): View[] => all[kind];
