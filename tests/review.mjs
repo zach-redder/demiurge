@@ -7,6 +7,7 @@ import { chromium } from "@playwright/test";
 import { graphics } from "./graphics.mjs";
 
 //   node tests/review.mjs e:Harrowmere           (a sample page, by its name)
+//   node tests/review.mjs "w:Raft Season:beats"   (a view of a sample workspace)
 const args = process.argv.slice(2), paths = [], site = "http://localhost:4402", out = ".screens";
 const names = new Map();
 mkdirSync(out, { recursive: true });
@@ -23,6 +24,10 @@ try {
   for (let i = 0; i < 60 && !(await fetch(`${site}/sign-in`).then((r) => r.ok, () => false)); i++) await new Promise((r) => setTimeout(r, 250));
   const { cookies } = JSON.parse(readFileSync(".local/e2e-state.json", "utf8")), cookie = cookies.map((c) => `${c.name}=${c.value}`).join("; ");
   for (const a of args) {
+    if (a.startsWith("w:")) {
+      const [, name, view] = a.split(":"), { items } = await (await fetch(`${site}/api/search?q=${encodeURIComponent(name)}`, { headers: { cookie } })).json(), path = `/e/${items.find((i) => i.title === name).id}/work${view ? `?view=${view}` : ""}`;
+      paths.push(path); names.set(path, `work-${`${name} ${view ?? ""}`.trim().toLowerCase().replace(/\W+/g, "-")}`); continue;
+    }
     if (!a.startsWith("e:")) { paths.push(a === "home" ? "/" : `/${a}`); continue; }
     const { items } = await (await fetch(`${site}/api/search?q=${encodeURIComponent(a.slice(2))}`, { headers: { cookie } })).json();
     paths.push(`/e/${items[0].id}`); names.set(`/e/${items[0].id}`, `entry-${a.slice(2).toLowerCase().replace(/\W+/g, "-")}`);

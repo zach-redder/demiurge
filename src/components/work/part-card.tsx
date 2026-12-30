@@ -52,7 +52,7 @@ export function PartBeats({ part }: { part: WorkPart }) {
   const { s } = useWork(), mine = s.beats.filter((b) => b.partId === part.id);
   return (
     <section aria-label="Threads and secrets" className="rounded-card border bg-panel px-4 py-3 text-ui-sm shadow-lit">
-      <h3 className="mb-2 text-muted">Threads and secrets</h3>
+      <h2 className="mb-2 text-muted">Threads and secrets</h2>
       {mine.length > 0 && <ul className="mb-2 grid gap-2">{mine.map((b) => <li key={b.id} className="flex flex-wrap items-center gap-2"><BeatTag kind={b.kind} /><EntryLink entry={b.source} />{b.note && <span className="w-full text-muted">{b.note}</span>}</li>)}</ul>}
       <AddBeat part={part} />
     </section>

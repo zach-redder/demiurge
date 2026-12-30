@@ -23,5 +23,5 @@ export const GET = ownerRoute(async (request: Request, { params }: { params: Pro
     const press = pdfPress(); return toPdf(toPaper(material, { size: q.size, pics, measure: press.measure }), pics, press);
   };
   const body = await file();
-  return new Response(typeof body === "string" ? body : new Uint8Array(body), { headers: { "content-type": kinds[q.format], "cache-control": "no-store", "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(safeName(q.what === "brief" ? `${material.title} brief` : material.title))}.${q.format}` } });
+  return new Response(typeof body === "string" ? body : new Uint8Array(body), { headers: { "content-type": kinds[q.format], "cache-control": "no-store", "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(safeName(material.title))}.${q.format}` } });
 });

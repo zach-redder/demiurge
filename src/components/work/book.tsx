@@ -17,7 +17,7 @@ import { Pages, Pictures, usePicks } from "./picks";
 export function HandbookContents() {
   const { store, root } = useWork(), cover = root.work.cover ?? { subtitle: "", byline: "" }, save = (patch: Partial<typeof cover>) => store.save(root.id, { work: { cover: { ...cover, ...patch } } });
   return (
-    <div className="mx-auto grid max-w-focus gap-8">
+    <div className="mx-auto grid max-w-focus grid-cols-1 gap-8">
       <section aria-label="Cover" className="rounded-card border bg-panel px-6 py-4 shadow-lit"><h2 className="mb-2 text-ui-sm text-muted">On the cover</h2><p className="font-reading text-title-sm font-semibold">{root.title || "Untitled"}</p><div><QuietInput aria-label="Subtitle" placeholder="Subtitle" maxLength={500} value={cover.subtitle} onChange={(e) => save({ subtitle: e.target.value })} /><QuietInput aria-label="Byline" placeholder="Byline" maxLength={500} value={cover.byline} onChange={(e) => save({ byline: e.target.value })} className="text-muted" /></div></section>
       <Pages slot="chapter" icon="book" words={{ title: "An empty book", empty: "Choose pages from anywhere in the world. The handbook always shows them as they are now.", note: "A line to introduce it", add: "Add a page" }} />
     </div>

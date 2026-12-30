@@ -44,14 +44,14 @@
   border: 1px solid var(--accent); border-radius: var(--radius-dialog); background: var(--color-panel); font-family: var(--font-ui); font-size: var(--text-ui-xs); line-height: var(--text-ui-xs--line-height); box-shadow: var(--shadow-lit);
   & .card-art { position: relative; order: 2; min-height: 0; overflow: hidden; border: 1px solid var(--color-accent-line); border-radius: var(--radius-control); }
   & .card-head { order: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-2); min-height: var(--spacing-6); padding-inline: var(--spacing-1); }
-  & h3 { font-family: var(--font-reading); font-size: var(--text-ui); line-height: var(--text-ui-sm--line-height); font-weight: 600; }
+  & h2 { font-family: var(--font-reading); font-size: var(--text-ui); line-height: var(--text-ui-sm--line-height); font-weight: 600; }
   & .card-cost { flex: none; display: grid; place-items: center; min-width: var(--spacing-6); height: var(--spacing-6); padding-inline: var(--spacing-1); border-radius: var(--spacing-6); background: var(--accent); color: var(--color-canvas); font-weight: 600; font-size: var(--text-ui-sm); }
   & .card-kind { order: 3; display: flex; justify-content: space-between; padding-inline: var(--spacing-1); color: var(--accent); }
   & .card-text { order: 4; display: grid; align-content: start; gap: var(--spacing-1); min-height: var(--spacing-24); max-height: var(--spacing-poster); overflow: hidden; padding: var(--spacing-2); border-radius: var(--radius-control); background: var(--color-raised); }
   & .card-flavor { font-family: var(--font-reading); font-style: italic; color: var(--color-muted); }
   & .card-foot { order: 5; min-height: var(--spacing-4); padding-inline: var(--spacing-1); color: var(--color-faint); text-align: right; }
 }
-.card-engraved { box-shadow: inset 0 0 0 var(--spacing-1) var(--color-canvas), inset 0 0 0 calc(var(--spacing-1) + 1px) var(--color-accent-line); padding: var(--spacing-3); & h3 { font-family: var(--font-display); } & .card-kind { border-block: 1px solid var(--color-accent-line); } & .card-text { background: none; } }
+.card-engraved { box-shadow: inset 0 0 0 var(--spacing-1) var(--color-canvas), inset 0 0 0 calc(var(--spacing-1) + 1px) var(--color-accent-line); padding: var(--spacing-3); & h2 { font-family: var(--font-display); } & .card-kind { border-block: 1px solid var(--color-accent-line); } & .card-text { background: none; } }
 .card-window {
   padding: var(--spacing-3); align-content: end;
   & .card-art { position: absolute; inset: 0; border: 0; border-radius: 0; }

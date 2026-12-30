@@ -74,7 +74,7 @@ export function PartTable({ type, columns, empty, open, order, foot }: { type: s
               <td className="px-2 py-3 tabular-nums text-faint">{list.indexOf(p) + 1}</td>
               <td className="min-w-menu px-4 py-2"><PartTitle part={p} className="text-ui-sm font-medium" /></td>
               {fields.map((f) => <td key={f.id} className={cx("py-2 pl-4", f.kind === "choice" ? "pr-1" : "pr-4", f.kind === "long" ? "min-w-list" : f.kind === "number" ? "min-w-24" : "min-w-lane")}><FieldValue field={f} value={p.fields[f.id] as Value | undefined} onChange={(v) => store.save(p.id, { fields: { [f.id]: v } })} /></td>)}
-              <td className="whitespace-nowrap px-2 py-2 text-right"><Button size="sm" look="quiet" aria-label={`Open ${title(p)}`} onClick={() => go({ view: open, part: p.id })}>Open</Button><Button size="sm" look="quiet" aria-label={`Move ${title(p)} to the trash`} onClick={() => remove(p)}>Remove</Button></td>
+              <td className="whitespace-nowrap px-2 py-2 text-right"><Button size="sm" look="quiet" aria-label={`Open ${title(p)}`} onClick={() => go({ view: open, part: p.id })}>Open</Button><Button size="sm" look="quiet" aria-label={`Remove ${title(p)}`} onClick={() => remove(p)}>Remove</Button></td>
             </tr>
           ))}</tbody></table>
       </div>

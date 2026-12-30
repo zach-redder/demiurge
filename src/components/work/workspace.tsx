@@ -56,7 +56,7 @@ export function Workspace({ data, start }: { data: WorkData; start: Start }) {
             {!focus && <>
               <div className="flex min-w-0 grow items-center gap-2">
                 <Tooltip label="Back to the page"><Link href={`/e/${root.id}`} aria-label="Back to the page" className="grid size-control shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-raised hover:text-text max-md:size-touch"><ArrowLeftIcon aria-hidden className="size-icon" /></Link></Tooltip>
-                <h1 className="truncate font-reading text-title-sm font-semibold">{root.title || "Untitled"}</h1><span className="shrink-0 text-ui-sm text-muted">{look ? (type?.layout === "style" ? "Style guide" : "Reference sheet") : workspaces[kind]}</span>
+                <h1 className="truncate font-reading text-title-sm font-semibold">{root.title || "Untitled"}</h1><span className="shrink-0 text-ui-sm text-muted max-md:hidden">{look ? (type?.layout === "style" ? "Style guide" : "Reference sheet") : workspaces[kind]}</span>
               </div>
               {views.length > 1 && <nav aria-label="Views" className="flex max-w-full overflow-x-auto max-md:order-last max-md:w-full">
                 {views.map((v) => <button key={v.value} type="button" aria-current={v === view ? "page" : undefined} onClick={() => go({ view: v.value })} className="h-control shrink-0 rounded-control px-3 text-ui-sm text-muted transition-colors hover:text-text aria-[current=page]:bg-raised aria-[current=page]:text-text max-md:h-touch">{v.label}</button>)}
@@ -64,7 +64,7 @@ export function Workspace({ data, start }: { data: WorkData; start: Start }) {
             </>}
             {focus && <h1 className="sr-only">{root.title || "Untitled"}</h1>}
             {!focus && !look && <Tooltip label="Export"><IconButton label="Export" className="ml-auto" onClick={() => setTaking(true)}><DownloadSimpleIcon /></IconButton></Tooltip>}
-            {!look && <Tooltip label={focus ? "Leave focus" : "Focus"} keys="Ctrl Shift F"><IconButton label={focus ? "Leave focus" : "Focus on the text"} aria-pressed={focus} className={focus ? "ml-auto" : undefined} onClick={() => setFocus(!focus)}>{focus ? <ArrowsInIcon /> : <ArrowsOutIcon />}</IconButton></Tooltip>}
+            {!look && <Tooltip label={focus ? "Leave focus" : "Focus"} keys="Ctrl Shift F"><IconButton label={focus ? "Leave focus" : "Focus on the text"} aria-pressed={focus} className={focus ? "ml-auto" : "max-md:hidden"} onClick={() => setFocus(!focus)}>{focus ? <ArrowsInIcon /> : <ArrowsOutIcon />}</IconButton></Tooltip>}
           </header>
           {view.show()}
         </div>

@@ -36,7 +36,7 @@ function KindPicker({ editor, mode }: { editor: Editor; mode: ScriptMode }) {
   if (!kinds.length) return null;
   return <div className="w-menu"><Select aria-label="Kind of line" placeholder="Kind of line" value={kind} onValueChange={(k) => { setKind(editor, k as LineKind); editor.commands.focus(); }} options={kinds.map(([value, k]) => ({ value, label: k!.label }))} /></div>;
 }
-const headOf: Partial<Record<ScriptMode, [LineKind, string]>> = { screenplay: ["heading", "Scenes"], comic: ["page", "Pages"], lyrics: ["section", "Sections"] };
+const headOf: Partial<Record<ScriptMode, [LineKind, string]>> = { screenplay: ["heading", "Scenes"], comic: ["page", "Pages"], lyrics: ["section", "Verses and choruses"] };
 export function jumpTo(editor: Editor, index: number) {
   let pos = 0; editor.state.doc.forEach((_, at, i) => { if (i === index) pos = at; });
   editor.chain().setTextSelection(pos + 1).focus(null, { scrollIntoView: false }).run(); const el = editor.view.nodeDOM(pos); if (el instanceof HTMLElement) el.scrollIntoView({ block: "center" });

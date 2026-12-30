@@ -75,7 +75,7 @@ export function Pages({ slot, words, types, icon }: { slot: Slot; words: Words; 
   const picker = <PagePicker open={open} onOpenChange={setOpen} title={words.add} filters={ids ? { type: ids } : {}} createAs={ids} exclude={[root.id, ...list.map((p) => p.targetId)]} onPick={(e) => addPage(e.id)} />, add = <Button look={list.length ? "secondary" : "primary"} onClick={() => setOpen(true)}><PlusIcon aria-hidden className="size-4" />{words.add}</Button>;
   if (!list.length) return <><EmptyState icon={icon} title={words.title} action={add}>{words.empty}</EmptyState>{picker}</>;
   return (
-    <><ol className="mb-4 grid gap-2">{list.map((p, i) => { const page = s.pages.find((x) => x.id === p.targetId), name = page?.title ?? "This page"; return (
+    <><ol className="mb-4 grid grid-cols-1 gap-2">{list.map((p, i) => { const page = s.pages.find((x) => x.id === p.targetId), name = page?.title ?? "This page"; return (
       <li key={p.id} {...drag.row(p.id)} data-accent={page ? lookOf(page).accent : undefined} className="sortable relative flex cursor-grab items-start gap-3 rounded-card border bg-panel px-4 py-3 shadow-lit">
         <span className="w-6 shrink-0 pt-1 text-right text-ui-sm tabular-nums text-faint">{i + 1}</span>
         <div className="min-w-0 grow">{page ? <EntryLink entry={page} /> : "A page being added"}{page?.summary && <p className="truncate text-ui-sm text-muted">{page.summary}</p>}<div><Later lines label={words.note} value={p.note} onSave={(note) => save(p, { note })} className="text-ui-sm" /></div></div>

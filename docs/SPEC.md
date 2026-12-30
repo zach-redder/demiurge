@@ -536,14 +536,14 @@ The viewer and editor for the universe in three dimensions.
 
 The workspace inside each content piece.
 
-- [ ] Manuscript binder for novels and stories, with scene cards and word targets
-- [ ] Screenplay editor (film, TV, shorts) with beat sheet, shot list and storyboard
-- [ ] Comic page and panel scripting
-- [ ] Card designer with live preview and set list
-- [ ] Board game, video game, song and score, poem, ARG and puzzle, art, handbook, website and YouTube workspaces
-- [ ] Manuscript and script export to PDF and Word
+- [x] Manuscript binder for novels and stories, with scene cards and word targets
+- [x] Screenplay editor (film, TV, shorts) with beat sheet, shot list and storyboard
+- [x] Comic page and panel scripting
+- [x] Card designer with live preview and set list
+- [x] Board game, video game, song and score, poem, ARG and puzzle, art, handbook, website and YouTube workspaces
+- [x] Manuscript and script export to PDF and Word
 
-* [ ] Style guide, reference sheets and copy prompt with references
+* [x] Style guide, reference sheets and copy prompt with references
 
 Build workspaces in the order the owner needs them, starting with manuscripts for the short stories in progress; add the rest when a project calls for one.
 

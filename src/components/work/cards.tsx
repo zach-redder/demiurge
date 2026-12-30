@@ -19,7 +19,7 @@ export function CardFace({ card, frame }: { card: WorkPart; frame: CardFrame }) 
   return (
     <article data-accent={accent} aria-label={`Card: ${title(card)}`} className={`card-face card-${frame}`}>
       <div className="card-art">{art}</div>
-      <header className="card-head"><h3>{title(card)}</h3>{text(card, "cost") && <span className="card-cost" aria-label={`Cost ${text(card, "cost")}`}>{text(card, "cost")}</span>}</header>
+      <header className="card-head"><h2>{title(card)}</h2>{text(card, "cost") && <span className="card-cost" aria-label={`Cost ${text(card, "cost")}`}>{text(card, "cost")}</span>}</header>
       <p className="card-kind"><span>{text(card, "kind") || " "}</span>{rare && <span>{rare}</span>}</p>
       <div className="card-text">{words.length > 0 && <p className="font-semibold">{words.join(", ")}</p>}{text(card, "rules") && <p className="whitespace-pre-line">{text(card, "rules")}</p>}{text(card, "flavor") && <p className="card-flavor">{text(card, "flavor")}</p>}</div>
       <footer className="card-foot"><span>{text(card, "number")}</span></footer>

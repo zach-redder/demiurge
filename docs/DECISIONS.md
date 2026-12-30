@@ -53,3 +53,13 @@ Record every significant decision: date, decision, why. Newest first.
 | 2026-12-30 | Trashing a page takes it off the map or hands its place to another page; merging hands the place over unless the target has one | A place on the map should not vanish without a word |
 | 2026-12-30 | Retired pages are hidden on the map until asked for | The map shows the world as it stands |
 | 2026-12-30 | The names of the starting path styles come from the spec | They are the owner's own list there; they are data and can be renamed or removed |
+| 2026-12-30 | Chapters, scenes, drafts, cards, clues and other parts of a piece are entries, tied to it by part links | They get history, trash, search, links and beats like any page, with one way of saving |
+| 2026-12-30 | A medium opens its workspace through data on the medium fact; a piece can choose another | New mediums can be added without code |
+| 2026-12-30 | Pictures, recordings and pages chosen inside a workspace are links with a slot and an order | Nothing is copied, and the library knows where each file is used |
+| 2026-12-30 | A script's word count is that of its last draft | Adding every draft together would count the same scene many times |
+| 2026-12-30 | PDFs are laid out by our own small engine and drawn with pdfkit; Word files use docx; pictures go through sharp | Scripts need exact page rules (55 lines, MORE and CONT’D), and the page count while writing uses the same engine |
+| 2026-12-30 | Literata and Courier Prime are kept in the repo as TrueType files, with their licenses | PDFs must embed fonts, and pdfkit can't cut down the web versions |
+| 2026-12-30 | Exports leave secret facts out unless asked, and never hold author notes | A file gets sent to people |
+| 2026-12-30 | The oldest style guide page is the world's style guide. Reference sheets are parts of the page they describe | Prompts and briefs read both live, so they never go stale |
+| 2026-12-30 | A prompt never holds a fact marked secret | It gets pasted into other companies' tools |
+| 2026-12-30 | Once hosted, exports over 4.5 MB need to go through Blob | Vercel limits answers as well as uploads. Text alone stays far below it; many pictures may not |
