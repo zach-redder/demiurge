@@ -57,6 +57,13 @@
       "when": 1798622567196,
       "tag": "0007_worlds",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798669752942,
+      "tag": "0008_assistant",
+      "breakpoints": true
     }
   ]
 }

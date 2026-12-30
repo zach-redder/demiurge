@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { TypeMark } from "@/components/ui/entry";
 import { Field, Input } from "@/components/ui/inputs";
+import { AssistantSettings } from "@/components/assistant/settings";
 import { Tabs } from "@/components/ui/nav";
 import { Dialog } from "@/components/ui/overlays";
 import { Select } from "@/components/ui/pickers";
@@ -83,4 +84,4 @@ function CalendarLink() {
   const { calendar } = useWorld(), n = calendar.eras.length;
   return <div className="grid justify-items-start gap-4"><p className="max-w-measure text-ui-sm text-muted">{n ? `Your calendar has ${n} ${n === 1 ? "era" : "eras"}: ${calendar.eras.map((e) => e.title).join(", ")}.` : "Your world has no calendar yet. Name its first era, and pages can have dates."}</p><Button asChild look="primary"><Link href="/settings/calendar">{n ? "Edit the calendar" : "Set up the calendar"}</Link></Button></div>;
 }
-export const SettingsHome = () => <Tabs label="Settings" tabs={[{ value: "types", label: "Types", content: <Types /> }, { value: "relations", label: "Relations", content: <Relations /> }, { value: "calendar", label: "Calendar", content: <CalendarLink /> }]} />;
+export const SettingsHome = ({ tab }: { tab?: string }) => <Tabs label="Settings" defaultValue={tab === "assistant" ? tab : undefined} tabs={[{ value: "types", label: "Types", content: <Types /> }, { value: "relations", label: "Relations", content: <Relations /> }, { value: "calendar", label: "Calendar", content: <CalendarLink /> }, { value: "assistant", label: "Assistant", content: <AssistantSettings /> }]} />;

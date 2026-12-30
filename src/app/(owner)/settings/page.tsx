@@ -3,4 +3,5 @@ import { SettingsHome } from "@/components/world/settings-home";
 import { ToolPage } from "@/components/world/tool-page";
 
 export const metadata: Metadata = { title: "Settings" };
-export default function SettingsPage() { return <ToolPage href="/settings"><SettingsHome /></ToolPage>; }
+async function Loaded({ search }: { search: PageProps<"/settings">["searchParams"] }) { const { tab } = await search; return <SettingsHome tab={typeof tab === "string" ? tab : undefined} />; }
+export default function SettingsPage({ searchParams }: PageProps<"/settings">) { return <ToolPage href="/settings"><Loaded search={searchParams} /></ToolPage>; }

@@ -8,9 +8,9 @@ import { cx } from "./cx";
 import { Icon } from "./icon";
 import { Tooltip } from "./overlays";
 
-export function Tabs({ tabs, label, defaultValue }: { tabs: { value: string; label: string; content: ReactNode }[]; label: string; defaultValue?: string }) {
+export function Tabs({ tabs, label, defaultValue, ...control }: { tabs: { value: string; label: string; content: ReactNode }[]; label: string; defaultValue?: string; value?: string; onValueChange?: (v: string) => void }) {
   return (
-    <RTabs.Root defaultValue={defaultValue ?? tabs[0].value}>
+    <RTabs.Root {...(control.value === undefined ? { defaultValue: defaultValue ?? tabs[0].value } : control)}>
       <RTabs.List aria-label={label} className="flex overflow-x-auto border-b px-1">
         {tabs.map((t) => (
           <RTabs.Trigger

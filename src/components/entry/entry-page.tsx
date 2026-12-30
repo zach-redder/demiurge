@@ -11,6 +11,7 @@ import { FamilyTree } from "@/components/people/tree";
 import { Gallery } from "@/components/place/gallery";
 import { Gathered, PlaceCard, PlaceMaps } from "@/components/place/panels";
 import { Globe } from "@/components/place/loader";
+import type { AboutText } from "@/components/assistant/text-notes";
 import { RichText, type Editor } from "@/components/editor/rich-text";
 import { Button, IconButton } from "@/components/ui/button";
 import { Callout } from "@/components/ui/content";
@@ -32,7 +33,7 @@ import { messageOf } from "@/lib/api";
 import { Autosaver, dropDraft, readDraft, type Draft, type Patch, type SaveStatus } from "@/lib/autosave";
 import { mentionsIn } from "@/lib/doc";
 import { titleFace } from "@/lib/title-face";
-import { canons, type Canon, type FlagKind } from "@/lib/world";
+import { canons, isLinkKind, type Canon, type FlagKind } from "@/lib/world";
 import { changeType, clearFlag, flagSpot, mergePage, pinPage, restorePages, savePageTags, trashPages } from "@/server/actions/entries";
 import type { Flag } from "@/server/world/flags";
 import { Beats } from "@/components/story/beats";
@@ -183,6 +184,11 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
     toast({ title: `${form.title || "The page"} is in the trash`, action: { label: "Undo", onClick: () => void restorePages([id]).then(() => router.push(`/e/${id}`), () => toast({ title: "It wasn’t restored", description: "You can restore it from the trash.", error: true })) } });
   }, "The page wasn’t moved to the trash");
 
+  const about: AboutText | undefined = data.asset ? undefined : {
+    id, title: () => form.title || "Untitled", flush: async () => { await saver.flush(); return !saver.unsaved; }, auto: !["inbox", "brainstorm", "scene_idea"].includes(type?.key ?? ""),
+    summary: { get: () => form.summary, set: (summary) => set({ summary }) },
+    facts: () => ({ empty: (type?.fields ?? []).filter((f) => (isLinkKind(f.kind) ? !linked[f.id]?.length : f.kind !== "image" && f.kind !== "color" && !form.fields[f.id])).map((f) => f.label), linked: [...new Set(outgoing.map((l) => l.entry.title).filter(Boolean))] }),
+  };
   const status = live.status, face = titleFace(form.title, look.face), pinned = data.entry.pinned;
   return (
     <main data-accent={look.accent} className="@container pb-24">
@@ -271,7 +277,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
             {!focus && story?.kind === "beats" && <Beats id={id} view={story} />}
             {!focus && story?.kind === "pieces" && <PieceList view={story} />}
             <PieceTabs on={!focus && story?.kind === "piece"} production={story?.kind === "piece" && <ProductionBoard data={story.production} entryId={id} />} place={story?.kind === "piece" && <PiecePlace view={story} release={releaseId ? (form.fields[releaseId] as string | undefined) ?? null : null} />}>
-            <RichText value={entry.body} label="Text" placeholder="Write, or type / for blocks and [[ for links" className={focus ? "max-w-focus" : "max-w-measure"} onChange={(read) => saver.bodyChanged(read)} onReady={setEditor} onFlag={flagText} onFlagClick={(flagId) => { const f = data.flags.find((x) => x.id === flagId); if (f) toast({ title: f.note || "Flagged", description: "Resolve it when it’s done.", action: { label: "Resolve", onClick: () => resolve(f) } }); }} />
+            <RichText value={entry.body} label="Text" placeholder="Write, or type / for blocks and [[ for links" className={focus ? "max-w-focus" : "max-w-measure"} onChange={(read) => saver.bodyChanged(read)} onReady={setEditor} onFlag={flagText} about={about} onFlagClick={(flagId) => { const f = data.flags.find((x) => x.id === flagId); if (f) toast({ title: f.note || "Flagged", description: "Resolve it when it’s done.", action: { label: "Resolve", onClick: () => resolve(f) } }); }} />
             <p className="mt-6 text-ui-xs text-faint">{editor && <WordCount editor={editor} />}</p>
             </PieceTabs>
           </div>

@@ -10,6 +10,7 @@ import { messageOf } from "@/lib/api";
 import { standsAlone } from "@/lib/work";
 import { createPage } from "@/server/actions/entries";
 import { useWorld } from "./context";
+import { NameIdeas } from "./names-tool";
 
 export function NewPageDialog({ start, onClose }: { start: { typeId?: string; title?: string }; onClose: () => void }) {
   const { types } = useWorld(), router = useRouter();
@@ -24,6 +25,7 @@ export function NewPageDialog({ start, onClose }: { start: { typeId?: string; ti
       <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void make(); }}>
         <Field label="Name">{(c) => <Input {...c} autoFocus value={title} onChange={(e) => setTitle(e.target.value)} maxLength={500} />}</Field>
         <Field label="Type" error={error || undefined}>{(c) => <Combobox {...c} label="Type" placeholder="Choose a type" empty="No type has that name. Add one in Settings." value={typeId} onChange={(v) => { setType(v); setError(""); }} options={types.filter((t) => standsAlone(t)).map((t) => ({ value: t.id, label: t.name }))} />}</Field>
+        {typeId && <NameIdeas typeId={typeId} onPick={setTitle} />}
         <Button type="submit" look="primary" loading={busy} className="justify-self-end">Create page</Button>
       </form>
     </Dialog>

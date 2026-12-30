@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import { Suspense, type ReactNode } from "react";
 import { Shell } from "@/components/shell/shell";
-import { PANELS_COOKIE, readPanels } from "@/lib/panels";
+import { EDITING_COOKIE, PANELS_COOKIE, readPanels } from "@/lib/panels";
+import { AssistantProvider } from "@/components/assistant/context";
 import { WorldProvider } from "@/components/world/context";
 import { requireOwner } from "@/server/guard";
 import { here, relationsHere, typesHere } from "@/server/world/context";
@@ -14,7 +15,7 @@ async function Gate({ children }: { children: ReactNode }) {
   const [types, relations, tags, pins, calendar, jar] = await Promise.all([typesHere(), relationsHere(), listTags(db, universeId), pinned(db, universeId), getCalendar(db, universeId), cookies()]);
   return (
     <WorldProvider types={types} relations={relations} tags={tags.map((t) => t.name)} pinned={pins} calendar={calendar}>
-      <Shell panels={readPanels(jar.get(PANELS_COOKIE)?.value)}>{children}</Shell>
+      <AssistantProvider editing={jar.get(EDITING_COOKIE)?.value === "1"}><Shell panels={readPanels(jar.get(PANELS_COOKIE)?.value)}>{children}</Shell></AssistantProvider>
     </WorldProvider>
   );
 }

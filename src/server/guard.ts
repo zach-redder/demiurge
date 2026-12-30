@@ -8,6 +8,7 @@ import { env } from "@/server/env";
 import { isOwnerEmail } from "@/server/owner";
 import { safeError } from "@/server/safe-error";
 import { BadFile } from "@/server/world/assets";
+import { AssistantStop } from "@/server/ai/claude";
 import { NotFound } from "@/server/world/universe";
 
 export type Owner = { id: string; email: string };
@@ -43,6 +44,7 @@ export const ownerRoute = <C>(handler: (request: Request, context: C) => Promise
   if (fromElsewhere(request)) return failure(403, "FORBIDDEN", "This request came from another site.");
   try { return await handler(request, context); } catch (error) {
     if (error instanceof NotFound) return failure(404, "NOT_FOUND", error.message);
+    if (error instanceof AssistantStop) return failure(error.status === 499 ? 400 : error.status, error.code, error.message);
     if (error instanceof BadFile) return failure(400, "BAD_FILE", error.message);
     if (error instanceof ZodError || error instanceof SyntaxError) return failure(400, "INVALID", "That request isn’t in the right form.");
     console.error(safeError(error));

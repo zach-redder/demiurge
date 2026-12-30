@@ -17,11 +17,12 @@ export const sections: Section[] = [
 export const tools: { href: string; label: string; icon: string; about: string; words: string[] }[] = [
   { href: "/production", label: "Production", icon: "handshake", about: "Open tasks and commissions across every piece, and what you owe.", words: ["tasks", "commissions", "budget", "money", "deadlines"] },
   { href: "/coverage", label: "Coverage", icon: "compass", about: "Where your stories don’t go yet, and who has been missing.", words: ["gaps", "appearances", "unused"] },
+  { href: "/names", label: "Names", icon: "quotes", about: "New names that sound like the ones you already gave, or made from the words of your languages.", words: ["name", "generator", "language", "random"] },
   { href: "/library", label: "Media library", icon: "image", about: "Every picture, sound and video, with who made it and where it’s used.", words: ["images", "audio", "assets", "credits"] },
   { href: "/flags", label: "Flags", icon: "flag", about: "Every spot you marked to come back to.", words: ["questions", "todo"] },
   { href: "/graph", label: "Graph", icon: "graph", about: "The whole web of pages and links.", words: ["links", "web"] },
   { href: "/search", label: "Search", icon: "search", about: "Find anything, filter it, and save the view.", words: ["views", "filter", "find"] },
   { href: "/import", label: "Import and export", icon: "archive", about: "Bring in your own documents, or take everything out.", words: ["backup", "markdown", "word", "download"] },
   { href: "/trash", label: "Trash", icon: "trash", about: "What you deleted in the last 30 days.", words: ["deleted", "restore"] },
-  { href: "/settings", label: "Settings", icon: "gear", about: "The types, facts and relations your world is made of.", words: ["types", "fields", "relations", "templates"] },
+  { href: "/settings", label: "Settings", icon: "gear", about: "The types, facts and relations your world is made of, and how the assistant works.", words: ["types", "fields", "relations", "templates", "assistant", "claude", "limit", "cost"] },
 ];

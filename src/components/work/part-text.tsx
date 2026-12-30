@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RichText, type Editor } from "@/components/editor/rich-text";
+import type { AboutText } from "@/components/assistant/text-notes";
 import { FlagDialog } from "@/components/entry/flags";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/content";
@@ -33,16 +34,17 @@ export function PartText(p: Props) {
   return <Loaded key={`${p.id} ${s.rounds[p.id] ?? 0}`} {...p} />;
 }
 function Loaded({ id, label, mode = "prose", placeholder, className, names, onReady }: Props) {
-  const { store } = useWork(), toast = useToast(), editor = useRef<Editor | null>(null);
+  const { store, s } = useWork(), toast = useToast(), editor = useRef<Editor | null>(null);
   const [text, setText] = useState<{ body: Doc | null } | "failed" | null>(() => store.known(id)), [tries, setTries] = useState(0), [flagging, setFlagging] = useState<{ quote: string; apply: (id: string, kind: string) => void } | null>(null);
   useEffect(() => { let on = true; if (text && text !== "failed") return; store.text(id).then((body) => { if (on) setText({ body }); }, () => { if (on) setText("failed"); }); return () => { on = false; }; }, [id, store, text, tries]);
   const ready = useCallback((e: Editor | null) => { if (!e && editor.current) store.keepText(id, editor.current.getJSON() as Doc); editor.current = e; onReady?.(e); }, [id, store, onReady]);
   const unmark = (flagId: string) => { const e = editor.current; if (!e) return; const { tr, doc, schema } = e.state; doc.descendants((n, pos) => { for (const m of n.marks) if (m.type === schema.marks.flag && m.attrs.id === flagId) tr.removeMark(pos, pos + n.nodeSize, m); }); if (tr.docChanged) e.view.dispatch(tr); };
+  const part = store.part(id), about: AboutText = { id, title: () => store.part(id)?.title || label, flush: () => store.flush(), summary: { get: () => store.part(id)?.summary ?? "", set: (summary) => store.save(id, { summary }) }, facts: () => ({ empty: [], linked: Object.values(part?.links ?? {}).flat().flatMap((x) => s.pages.find((p) => p.id === x)?.title || []) }) };
   if (text === "failed") return <ErrorState title="This text didn’t load" action={<Button onClick={() => { setText(null); setTries((n) => n + 1); }}>Try again</Button>}>Check your connection. Nothing is lost.</ErrorState>;
   if (!text) return <div role="status" aria-label="Loading the text" className="grid gap-3"><Skeleton className="h-6 w-full" /><Skeleton className="h-6 w-full" /><Skeleton className="h-6 w-1/2" /></div>;
   return (
     <>
-      <RichText value={text.body} label={label} placeholder={placeholder} className={className} script={mode === "prose" ? undefined : mode} names={names} onReady={ready} onChange={(read) => store.bodyChanged(id, read)} onFlag={(quote, apply) => setFlagging({ quote, apply })}
+      <RichText value={text.body} label={label} placeholder={placeholder} className={className} script={mode === "prose" ? undefined : mode} names={names} about={about} onReady={ready} onChange={(read) => store.bodyChanged(id, read)} onFlag={(quote, apply) => setFlagging({ quote, apply })}
         onFlagClick={(flagId) => toast({ title: "Flagged", description: "Resolve it when it’s done.", action: { label: "Resolve", onClick: () => void clearFlag(flagId).then(() => { unmark(flagId); void store.reload(); }, (e) => toast({ title: "That flag wasn’t resolved", description: messageOf(e), error: true })) } })} />
       {flagging && <FlagDialog about={flagging.quote} onClose={() => setFlagging(null)} onSave={async (kind: FlagKind, note) => {
         const flagId = crypto.randomUUID(); flagging.apply(flagId, kind);

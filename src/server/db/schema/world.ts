@@ -8,6 +8,7 @@ import type { Doc } from "@/lib/doc";
 import type { Look, MapSettings, Orbit, PathLook, PathPoint, RegionShape, Shape, StateLook, Vec, ViewData } from "@/lib/map";
 import type { Slot, Work } from "@/lib/work";
 import type { BeatKind, CommissionStatus, TaskStatus } from "@/lib/story";
+import type { Memory, NoteKind, NoteStatus } from "@/lib/editor";
 
 const id = () => uuid().primaryKey().default(sql`uuid_generate_v4()`);
 const time = () => timestamp({ withTimezone: true });
@@ -236,3 +237,22 @@ export const mapObjects = pgTable("map_objects", {
 export const mapStyles = pgTable("map_styles", { id: id(), universeId: uuid().notNull(), name: text().notNull(), look: jsonb().$type<PathLook>().notNull(), position: integer().notNull().default(0), ...stamps() });
 export const mapLayers = pgTable("map_layers", { id: id(), universeId: uuid().notNull(), name: text().notNull(), position: integer().notNull().default(0), ...stamps() });
 export const mapViews = pgTable("map_views", { id: id(), universeId: uuid().notNull(), name: text().notNull(), data: jsonb().$type<ViewData>().notNull(), position: integer().notNull().default(0), ...stamps() });
+
+/** What the editor pointed out. Settled ones are kept, so the same note doesn't come back. */
+export const editorNotes = pgTable("editor_notes", {
+  id: id(), universeId: uuid().notNull(), entryId: uuid().notNull(), place: text().$type<"text" | "summary">().notNull().default("text"), kind: text().$type<NoteKind>().notNull(),
+  quote: text().notNull(), /** The words just before it, to tell two alike apart */ before: text().notNull().default(""), message: text().notNull(), suggestion: text(),
+  /** The pages it rests on */ sourceIds: uuid().array().notNull().default(sql`'{}'::uuid[]`), status: text().$type<NoteStatus>().notNull().default("open"), ...stamps(),
+}, (t) => [index("idx_editor_notes_entry_id").on(t.entryId).where(live(t))]);
+
+/** What has been read of a page's text: which paragraphs were proofread, and what the scene does. */
+export const entryReads = pgTable("entry_reads", {
+  id: id(), universeId: uuid().notNull(), entryId: uuid().notNull(), proofread: text().array().notNull().default(sql`'{}'::text[]`),
+  memory: jsonb().$type<Memory>(), /** The text the memory was made from */ memoryOf: text().notNull().default(""), createdAt: time().notNull().defaultNow(), updatedAt: time().notNull().defaultNow(),
+}, (t) => [uniqueIndex("idx_entry_reads_entry_id_unique").on(t.entryId)]);
+
+/** What each request to Claude cost, and none of what was in it. */
+export const assistantUses = pgTable("assistant_uses", {
+  id: id(), job: text().notNull(), model: text().notNull(), inputTokens: integer().notNull().default(0), outputTokens: integer().notNull().default(0), cacheReadTokens: integer().notNull().default(0), cacheWriteTokens: integer().notNull().default(0),
+  /** In millionths of a dollar */ cost: integer().notNull().default(0), createdAt: time().notNull().defaultNow(),
+}, (t) => [index("idx_assistant_uses_created_at").on(t.createdAt)]);

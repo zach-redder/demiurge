@@ -1,4 +1,6 @@
 export const PANELS_COOKIE = "demiurge-panels";
+/** Whether the editor may mark texts. Off until the owner turns it on. */
+export const EDITING_COOKIE = "demiurge-editing";
 export type Panels = { sidebar: boolean; aside: boolean };
 
 /** Which panels are open is kept in a cookie so the page is right from its first paint. */

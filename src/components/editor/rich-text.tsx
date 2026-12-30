@@ -1,6 +1,6 @@
 "use client";
 
-import { CodeIcon, FlagIcon, LinkIcon, LinkBreakIcon, TextBIcon, TextItalicIcon, TextStrikethroughIcon } from "@phosphor-icons/react/dist/ssr";
+import { CodeIcon, FlagIcon, LinkIcon, LinkBreakIcon, SparkleIcon, TextBIcon, TextItalicIcon, TextStrikethroughIcon } from "@phosphor-icons/react/dist/ssr";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
@@ -12,6 +12,8 @@ import { cx } from "@/components/ui/cx";
 import { Field, Input } from "@/components/ui/inputs";
 import { Dialog, floating } from "@/components/ui/overlays";
 import { useToast } from "@/components/ui/toast";
+import { TextNotes, type AboutText } from "@/components/assistant/text-notes";
+import { useAssistantMaybe } from "@/components/assistant/context";
 import { BriefPreview } from "@/components/world/entry-link";
 import { MediaPicker } from "@/components/world/media-picker";
 import { PagePicker } from "@/components/world/page-picker";
@@ -23,6 +25,7 @@ import { videoEmbed } from "@/lib/video";
 import type { ScriptMode } from "@/lib/work";
 import { addVideo } from "@/server/actions/entries";
 import { extensions } from "./extensions";
+import { Notes } from "./notes";
 import { asScript, ScriptKeys, type ScriptStorage } from "./script";
 import { Suggestions } from "./suggest";
 import { ToolsContext, type Tools } from "./tools";
@@ -32,9 +35,10 @@ type Props = {
   value: Doc | null; label: string; editable?: boolean; placeholder?: string; className?: string;
   onChange?: (read: () => Doc) => void; onReady?: (editor: Editor | null) => void; onFlag?: (quote: string, apply: (id: string, kind: string) => void) => void; onFlagClick?: (id: string, at: HTMLElement) => void;
   /** Writes lines of a script instead of paragraphs */ script?: ScriptMode; /** Names offered while a script is typed */ names?: () => string[];
+  /** Lets the editor read this text and mark it. Left out where there is nothing to edit */ about?: AboutText;
 };
 
-export function RichText({ value, label, editable = true, placeholder, className, onChange, onReady, onFlag, onFlagClick, script, names }: Props) {
+export function RichText({ value, label, editable = true, placeholder, className, onChange, onReady, onFlag, onFlagClick, script, names, about }: Props) {
   const router = useRouter(), toast = useToast(), latest = useRef({ onChange, onFlagClick });
   useEffect(() => { latest.current = { onChange, onFlagClick }; });
   const [media, setMedia] = useState<{ kind: "image" | "audio"; multiple: boolean; use: (ids: string[]) => void } | null>(null);
@@ -48,10 +52,10 @@ export function RichText({ value, label, editable = true, placeholder, className
       e.chain().insertContentAt(Math.min(pos, e.state.doc.content.size), { type: a.kind, attrs: { assetId: a.id } }).run();
     } catch (error) { toast({ title: `${f.name} wasn’t added`, description: messageOf(error), error: true }); }
   };
-  const self = useRef<Editor | null>(null);
+  const self = useRef<Editor | null>(null), noted = Boolean(about && editable);
   const editor = useEditor({
     immediatelyRender: false, editable, content: (script ? asScript(value, script) : value ?? undefined) as JSONContent | undefined,
-    extensions: useMemo(() => [...extensions(placeholder, script), ...(editable ? (script ? [Suggestions.extend({ priority: 1100 }).configure({ blocks: false }), ScriptKeys.configure({ mode: script })] : [Suggestions]) : [])], [placeholder, editable, script]),
+    extensions: useMemo(() => [...extensions(placeholder, script), ...(editable ? (script ? [Suggestions.extend({ priority: 1100 }).configure({ blocks: false }), ScriptKeys.configure({ mode: script })] : [Suggestions]) : []), ...(noted ? [Notes] : [])], [placeholder, editable, script, noted]),
     editorProps: {
       attributes: { class: cx("prose outline-none", className), "aria-label": label, ...(editable ? { role: "textbox", "aria-multiline": "true" } : { role: "document" }) },
       handleClick: (_, __, event) => {
@@ -98,7 +102,8 @@ export function RichText({ value, label, editable = true, placeholder, className
       <MentionHover>
         <EditorContent editor={editor} className={editable ? "min-h-menu" : undefined} />
       </MentionHover>
-      {editor && editable && <Toolbar editor={editor} onFlag={onFlag} />}
+      {editor && editable && <Toolbar editor={editor} onFlag={onFlag} checks={about?.id} />}
+      {editor && editable && about && <TextNotes key={about.id} editor={editor} about={about} />}
       {media && <MediaPicker open onOpenChange={(o) => { if (!o) setMedia(null); }} kind={media.kind} multiple={media.multiple} onPick={media.use} />}
       {page && <PagePicker open onOpenChange={(o) => { if (!o) setPage(null); }} title={page.title} onPick={(e) => page.use(e.id)} />}
       {video && <VideoDialog onClose={() => setVideo(null)} onAdd={video.use} />}
@@ -122,7 +127,9 @@ function VideoDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (v: { ass
   );
 }
 
-function Toolbar({ editor, onFlag }: { editor: Editor; onFlag: Props["onFlag"] }) {
+function Toolbar({ editor, onFlag, checks }: { editor: Editor; onFlag: Props["onFlag"]; /** The text a passage can be checked in */ checks?: string }) {
+  const assistant = useAssistantMaybe();
+  const check = () => { const { from, to } = editor.state.selection; void assistant?.desk.check(checks!, editor.state.doc.textBetween(from, to, "\n", (n) => String(n.attrs.label || n.attrs.title || ""))); };
   const [linking, setLinking] = useState<string | null>(null);
   const on = useEditorState({ editor, selector: ({ editor: e }) => ({ bold: e.isActive("bold"), italic: e.isActive("italic"), strike: e.isActive("strike"), code: e.isActive("code"), link: (e.getAttributes("link").href as string | undefined) ?? "" }) });
   const mark = (label: string, active: boolean, run: () => void, icon: React.ReactNode) => <IconButton label={label} aria-pressed={active} onMouseDown={(e) => e.preventDefault()} onClick={run}>{icon}</IconButton>;
@@ -146,6 +153,7 @@ function Toolbar({ editor, onFlag }: { editor: Editor; onFlag: Props["onFlag"] }
             {mark("Code", on.code, () => editor.chain().focus().toggleCode().run(), <CodeIcon />)}
             {on.link ? mark("Remove the link", true, () => editor.chain().focus().extendMarkRange("link").unsetLink().run(), <LinkBreakIcon />) : mark("Link to a web page", false, () => setLinking(""), <LinkIcon />)}
             {onFlag && mark("Flag", false, flag, <FlagIcon />)}
+            {checks && assistant?.s.editing && assistant.s.status?.ready && !assistant.s.job && mark("Read this closely", false, check, <SparkleIcon />)}
           </>
         )}
       </div>
