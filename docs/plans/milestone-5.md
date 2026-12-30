@@ -11,7 +11,7 @@ Goal: a world's page gathers everything about the place, any place can have hand
 | Link origin `pin` (relation `shows`) | A pin on a drawing is a connection, so it is a row. Rebuilt from the drawing on each save, as mentions are from text |
 | Types `word` and `phrase`, parts of a language | A word can be linked in any text with `[[`, and its meaning shows on hover |
 | Relations `map_of`, `comes_from`, `heir_to` | Maps of places, roots of words, heirs |
-| Pick slot `portrait` | A gallery on places and characters |
+| Pick slot `gallery`, already there from Milestone 4 | A gallery on places and characters |
 
 ## 2D map maker
 

@@ -65,7 +65,7 @@ The site is a Next.js app on Vercel, backed by Postgres from the Vercel Marketpl
 | Styling | Tailwind CSS plus a small set of design tokens | Consistent dark theme |
 | Interface parts | Radix primitives (or shadcn/ui), Framer Motion for animation | Accessible, smooth, customizable |
 | 3D map | three.js with camera-controls | The standard for 3D on the web; used directly, so thousands of objects draw in a few calls |
-| 2D maps | Konva (react-konva) or a similar canvas library | Layers, shapes, images, pins |
+| 2D maps | SVG drawn by our own components | Layers, shapes, images, pins. The page, thumbnails and exported files share one drawing |
 | Search | Postgres full-text search plus trigram matching | Fast enough for one person’s world; no extra service |
 | Graph view | A force-directed graph (react-force-graph or similar) | Obsidian-style link graph |
 | AI (later) | Anthropic API, called only from the server | Key never reaches the browser |
@@ -551,11 +551,11 @@ Build workspaces in the order the owner needs them, starting with manuscripts fo
 
 Rich world pages and the 2D map maker.
 
-- [ ] World page layout with mini 3D view and auto-gathered lists
-- [ ] 2D map maker: base image, layers, shapes, paths, symbols, labels, pins linked to entries, export
-- [ ] Character relationship graph; languages lexicon and phrasebook
+- [x] World page layout with mini 3D view and auto-gathered lists
+- [x] 2D map maker: base image, layers, shapes, paths, symbols, labels, pins linked to entries, export
+- [x] Character relationship graph; languages lexicon and phrasebook
 
-* [ ] Family trees for Houses and families, viewable at any year
+* [x] Family trees for Houses and families, viewable at any year
 
 ### Milestone 6: Assistant and polish
 

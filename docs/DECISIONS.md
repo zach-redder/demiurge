@@ -63,3 +63,12 @@ Record every significant decision: date, decision, why. Newest first.
 | 2026-12-30 | The oldest style guide page is the world's style guide. Reference sheets are parts of the page they describe | Prompts and briefs read both live, so they never go stale |
 | 2026-12-30 | A prompt never holds a fact marked secret | It gets pasted into other companies' tools |
 | 2026-12-30 | Once hosted, exports over 4.5 MB need to go through Blob | Vercel limits answers as well as uploads. Text alone stays far below it; many pictures may not |
+| 2026-12-30 | 2D maps are SVG, not Konva | One drawing serves the editor, the page, thumbnails and exported files. Text follows curves by itself, and it can be tested without a screen |
+| 2026-12-30 | A map is a page, and its whole drawing is saved with it | Autosave, history, restore, trash and conflict checks work as they do for any page |
+| 2026-12-30 | Every save of a map keeps the whole drawing in history | History must be complete. A map of 1,500 items is about 257 KB, so long sessions on large maps make the database grow; thinning old versions would need the owner's say |
+| 2026-12-30 | Pins on a map are links, rebuilt from the drawing on each save | A connection is always a row, so the page a pin stands for knows which maps show it |
+| 2026-12-30 | Map inks and textures are design tokens; the owner can mix any other color for their own drawing | Maps look like one set, without limiting them |
+| 2026-12-30 | What a world's page gathers is worked out from links when it opens, through its moons and cities | Nobody keeps a list, and nothing goes stale |
+| 2026-12-30 | Parents, marriages, heirs and titles are ordinary links with dates; the tree and the relationship graph only draw them | One set of facts, so a year chosen on the tree agrees with the timeline |
+| 2026-12-30 | Words and phrases are parts of a language | Each can be linked in text with its meaning on hover, and has history and trash. A pasted list is added in one request, all or nothing per 200 lines |
+| 2026-12-30 | A lexicon settles its order when something is added, searched or sorted, not while typing | A word must not jump away while its name is being typed |

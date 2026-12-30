@@ -118,6 +118,7 @@
   --container-focus: 80ch;
   --container-split: 840px;
   --container-page: 1120px;
+  --aspect-video: 16 / 9;
 
   --breakpoint-md: 768px;
   --breakpoint-lg: 1024px;
