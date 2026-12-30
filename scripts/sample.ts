@@ -91,6 +91,7 @@ const pages: Page[] = [
   { type: "reveal", title: "Ilse let the fire go out", summary: "It was never an accident.", canon: "Canon" },
   { type: "reveal", title: "The sand is alive", summary: "It has been listening the whole time.", canon: "Brainstorm" },
   { type: "creator", title: "Juniper Vantz", summary: "Paints covers. Answers email on Tuesdays.", facts: { Role: "Illustrator" } },
+  { type: "style_guide", title: "How this world looks", facts: { Mood: "Quiet, patient, a little cold", Lighting: "One warm source, everything else in dusk", "Prompt wording": "Painted, visible brushwork, muted colors", "What to avoid": "Lens flare, chrome, crowds" } },
   { type: "inbox", title: "A bell that only rings underwater", tags: ["ocean"], text: ["A bell that only rings underwater", "Maybe the raft cities use it to call the nets home?"] },
   { type: "inbox", title: "Someone who collects broken promises", text: ["Someone who collects broken promises"] },
 ];

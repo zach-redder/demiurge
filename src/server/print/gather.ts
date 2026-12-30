@@ -1,6 +1,8 @@
 import "server-only";
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { assetsIn, type Doc } from "@/lib/doc";
+import { lookFacts } from "@/lib/brief";
+import { assetsIn, docOf, type Doc } from "@/lib/doc";
+import type { Look } from "@/lib/prompt";
 import { sectionsOf, type Material } from "@/lib/material";
 import type { Fact, Section } from "@/lib/papers";
 import { formatWhen, isWhen } from "@/lib/release";
@@ -26,14 +28,16 @@ async function pageSection(db: Tx, types: EntryType[], id: string, secrets: bool
   const type = types.find((t) => t.id === e.typeId), out = (await linksOf(db, id)).filter((l) => l.fieldId && l.origin === "field"), ends = out.map((l) => ({ field: l.fieldId!, other: l.sourceId === id ? l.targetId : l.sourceId, mine: type?.fields.some((f) => f.id === l.fieldId) })), names = new Map((await briefs(db, ends.map((x) => x.other))).map((b) => [b.id, b.title]));
   return { title: e.title, summary: e.summary, note, image: e.imageId, body: await withCurrentTitles(db, e.body), facts: factsOf(type, e.fields, (f) => ends.filter((x) => x.mine && x.field === f).flatMap((x) => names.get(x.other) ?? []), secrets) };
 }
+/** Up to three pictures of how something should look */
+const shots = (l: Look | null): Doc | null => (l?.pictures.length ? docOf(...l.pictures.slice(0, 3).map((assetId) => ({ type: "image", attrs: { assetId } }))) : null);
 export type Ask = { what: "page" | "work" | "brief"; /** One draft or episode out of the piece */ part: string | null; secrets: boolean };
 
 export async function gather(db: Tx, universeId: string, id: string, ask: Ask): Promise<Material> {
   const types = await getTypes(db, universeId), typeOf = (x: string) => types.find((t) => t.id === x);
   if (ask.what === "brief") {
-    const b = await briefOf(db, universeId, id), pages = (heading: string, list: typeof b.cast) => ({ heading, list: list.map((p): Section => ({ title: p.title, summary: p.summary, image: p.imageId, facts: p.facts })) });
+    const b = await briefOf(db, universeId, id), pages = (heading: string, list: typeof b.cast) => ({ heading, list: list.map((p): Section => ({ title: p.title, summary: p.summary, image: p.imageId, facts: [...p.facts, ...lookFacts(p.look)], body: shots(p.look) })) });
     const about: Fact[] = [["Medium", b.medium], ["Part of", b.series.join(", ")], ["Release", b.release ? formatWhen(b.release) : ""], ["Logline", b.logline], ["Pitch", b.pitch]].flatMap(([label, value]) => (value ? [{ label, value }] : []));
-    return { kind: "page", title: `${b.title} brief`, byline: "", section: { title: b.title, summary: b.summary, image: b.imageId, facts: about, parts: [{ heading: "What’s needed", list: b.asks.map((a) => ({ title: a.ask, summary: a.dueOn ? `By ${formatWhen(a.dueOn)}` : "" })) }, pages("Characters", b.cast), pages("Places", b.settings)] } };
+    return { kind: "page", title: `${b.title} brief`, byline: "", section: { title: b.title, summary: b.summary, image: b.imageId, facts: about, sections: b.guide ? [{ title: "How it should look", facts: lookFacts(b.guide), body: shots(b.guide) }] : [], parts: [{ heading: "What’s needed", list: b.asks.map((a) => ({ title: a.ask, summary: a.dueOn ? `By ${formatWhen(a.dueOn)}` : "" })) }, pages("Characters", b.cast), pages("Places", b.settings)] } };
   }
   if (ask.what === "page") { const section = await pageSection(db, types, id, ask.secrets); if (!section) throw new NotFound(); return { kind: "page", title: section.title, byline: "", section }; }
 

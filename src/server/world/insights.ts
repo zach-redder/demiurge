@@ -1,3 +1,4 @@
+import { guideOf, sheetsOf } from "./look";
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { eraStart, rangeOf } from "@/lib/calendar";
 import type { BriefPage, PieceBrief } from "@/lib/brief";
@@ -52,11 +53,11 @@ export type Coverage = Awaited<ReturnType<typeof coverage>>;
 export async function briefOf(db: Tx, universeId: string, id: string): Promise<PieceBrief> {
   const s = await storyData(db, universeId), p = s.pieces.find((x) => x.id === id);
   if (!p) throw new NotFound();
-  const ids = [p.id, ...p.cast, ...p.settings], [rows, types, production] = await Promise.all([
-    db.select({ id: entries.id, title: entries.title, summary: entries.summary, typeId: entries.typeId, fields: entries.fields, imageId: entries.imageId }).from(entries).where(and(inArray(entries.id, ids), isNull(entries.deletedAt))), getTypes(db, universeId), productionOf(db, universeId, id),
+  const ids = [p.id, ...p.cast, ...p.settings], [rows, types, production, guide, sheets] = await Promise.all([
+    db.select({ id: entries.id, title: entries.title, summary: entries.summary, typeId: entries.typeId, fields: entries.fields, imageId: entries.imageId }).from(entries).where(and(inArray(entries.id, ids), isNull(entries.deletedAt))), getTypes(db, universeId), productionOf(db, universeId, id), guideOf(db, universeId), sheetsOf(db, universeId, [...p.cast, ...p.settings]),
   ]);
   const page = (x: string): BriefPage[] => rows.filter((r) => r.id === x).map((r) => ({
-    id: r.id, title: r.title, summary: r.summary, imageId: r.imageId,
+    id: r.id, title: r.title, summary: r.summary, imageId: r.imageId, look: sheets.get(r.id) ?? null,
     facts: (types.find((t) => t.id === r.typeId)?.fields ?? []).filter((f) => !f.secret).flatMap((f) => { const v = r.fields[f.id]; return (typeof v === "string" && v.trim()) || typeof v === "number" ? [{ label: f.label, value: String(v) }] : []; }),
   }));
   const own = rows.find((r) => r.id === id)!, field = (key: string) => types.find((t) => t.id === own.typeId)?.fields.find((x) => x.key === key), open = (key: string) => Boolean(field(key) && !field(key)!.secret);
@@ -68,6 +69,6 @@ export async function briefOf(db: Tx, universeId: string, id: string): Promise<P
   const series = shown("series", "part_of", p.seriesIds);
   return {
     title: p.title, medium: fact("medium"), release: open("release") ? p.release : null, summary: p.summary, logline: fact("logline"), pitch: fact("pitch"), imageId: p.imageId, series: s.series.filter((x) => series.includes(x.id)).map((x) => x.title),
-    cast: shown("cast", "appears_in", p.cast).flatMap(page), settings: shown("settings", "set_in", p.settings).flatMap(page), asks: production.commissions.filter((c) => c.status !== "Paid").map((c) => ({ ask: c.ask, dueOn: c.dueOn })),
+    cast: shown("cast", "appears_in", p.cast).flatMap(page), settings: shown("settings", "set_in", p.settings).flatMap(page), asks: production.commissions.filter((c) => c.status !== "Paid").map((c) => ({ ask: c.ask, dueOn: c.dueOn })), guide,
   };
 }

@@ -79,6 +79,10 @@ export async function insertSampleWork(tx: Tx, universeId: string, types: EntryT
     const join = async (list: Part[] = []): Promise<void> => { for (const p of list) { const id = named.get(p.title)!; let { version } = (await getEntry(tx, id))!; for (const [f, to] of Object.entries(fieldsOf(p.type, p.to ?? {}))) { const r = await setLinkField(tx, id, version, f, (to as string[]).map(find)); if (r.ok) version = r.version; } await join(p.parts); } };
     await join(w.parts);
   }
+  const sheet = randomUUID(), ilse = idOf("Ilse Varnholt"), guide = (await getEntry(tx, idOf("How this world looks")))!, swatch = (name: string, hex: string) => ({ id: randomUUID(), name, hex });
+  await change("", { op: "part.add", id: sheet, parentId: ilse, type: "reference_sheet", title: "Reference sheet", index: 0, fields: fieldsOf("reference_sheet", { features: "Burn scar across the left hand. Gray coat, too large.", prompt: "Watchful, tired, amused", avoid: "Armor, a crown" }) as Record<string, string> });
+  await saveEntry(tx, sheet, (await getEntry(tx, sheet))!.version, { work: { palette: [swatch("Coat", "#4a5160"), swatch("Kiln light", "#d98a45")] } });
+  await saveEntry(tx, guide.id, guide.version, { work: { palette: [swatch("Ice", "#9fb4c4"), swatch("Peat", "#2b2522"), swatch("Fire", "#e0913f")] } });
   const pick = (piece: string, slot: "chapter", target: string, note = "") => change(piece, { op: "pick.add", id: randomUUID(), sourceId: idOf(piece), targetId: idOf(target), slot, note });
   await pick("Keeping a Fire", "chapter", "The Kiln Wardens", "Who we are."); await pick("Keeping a Fire", "chapter", "Banking", "The first thing you’ll be taught."); await pick("Keeping a Fire", "chapter", "Fire remembers");
   await addBeat(tx, universeId, { sourceId: idOf("The bell under the ice"), pieceId: named.get("Under the floor")!, kind: "development", spot: "", note: "Closer than last time." });

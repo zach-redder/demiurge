@@ -62,4 +62,6 @@ export const partsIn: Record<string, string[]> = {
 export const PART = "part";
 /** Types a new page can have. Files and parts of pieces are made elsewhere. */
 export const standsAlone = (t: { key: string | null; layout: string }) => t.key !== "asset" && t.layout !== PART;
+/** What can have a look of its own: anything in the world itself, and the style guide. */
+export const hasLook = (t: { key: string | null; layout: string; section: string } | undefined) => Boolean(t && standsAlone(t) && (t.layout === "style" || !["stories", "workshop"].includes(t.section)));
 export const isPart = (t: { layout: string } | undefined) => t?.layout === PART;

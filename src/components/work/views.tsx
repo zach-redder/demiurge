@@ -10,6 +10,7 @@ import type { WorkPart } from "@/server/world/work";
 import { HandbookContents, HandbookPreview, MapProduct } from "./book";
 import { Balance, CardDesigner, SetList } from "./cards";
 import { ComicPages } from "./comic";
+import { LookView } from "./look";
 import { Checklist, TitlesAndThumbnails } from "./lists";
 import { Lanes, Parts, PartTable, Storyboard } from "./parts";
 import { Pages, Pictures, Recordings } from "./picks";
@@ -53,4 +54,6 @@ const all: Record<Workspace, View[]> = {
   site: [{ value: "pages", label: "Pages", show: () => <Write binder="Pages" placeholder="What this page says and does" empty="Add a page for each address, and put pages inside each other to show the structure." /> }, { value: "text", label: "Notes", show: () => <Page /> }],
   map: [{ value: "map", label: "Map", show: () => <MapProduct /> }, { value: "text", label: "Notes", show: () => <Page /> }],
 };
+/** For pages that are not pieces: the style guide, or a page’s reference sheet */
+export const lookViews: View[] = [{ value: "look", label: "Look", show: () => <LookView /> }];
 export const viewsOf = (kind: Workspace): View[] => all[kind];

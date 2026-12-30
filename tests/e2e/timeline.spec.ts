@@ -214,7 +214,9 @@ test("tasks, commissions and the brief of a piece", async ({ page, request }) =>
   await expect(page.getByText("Test sleeve art")).toBeVisible();
   await expect(page.getByText("1,250")).toBeHidden();
   const file = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download as Markdown" }).click();
+  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("radio", { name: "Markdown" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Export" }).click();
   expect((await file).suggestedFilename()).toBe("Bellwater brief.md");
 });
 

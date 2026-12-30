@@ -76,7 +76,7 @@ export function Fields({ type, self, values, linked, onValue, onLinks, onFlag, f
       {fields.map((f) => (
         <div key={f.id} id={`field-${f.id}`} className="group/field grid grid-cols-5 items-start gap-3 border-b py-2 text-ui-sm last:border-b-0">
           <dt className="relative col-span-2 flex items-start gap-1 pt-1 text-muted max-md:pr-6">
-            <span className="min-w-0 break-words">{f.label}</span>
+            <span className="min-w-0 hyphens-auto break-words">{f.label}</span>
             {f.secret && <EyeSlashIcon aria-label="Secret" className="mt-px size-4 shrink-0 text-faint" />}
             <button type="button" aria-label={`Flag ${f.label}`} data-accent="ember" onClick={() => onFlag(f)} className={`absolute -right-2 top-0 grid size-6 place-items-center rounded-control bg-panel transition hover:text-text max-md:right-0 focus-visible:opacity-100 group-hover/field:opacity-100 max-md:opacity-100 ${flagged.has(f.id) ? "text-accent" : "text-faint opacity-0"}`}><FlagIcon aria-hidden weight={flagged.has(f.id) ? "fill" : "regular"} className="size-3" /></button>
           </dt>

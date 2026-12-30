@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache, Suspense } from "react";
 import { WorkLoader, WorkSkeleton } from "@/components/work/loader";
+import { hasLook } from "@/lib/work";
 import { here, typesHere } from "@/server/world/context";
 import { around } from "@/server/world/parts";
 import { id as idSchema } from "@/server/world/schemas";
@@ -24,7 +25,8 @@ async function Loaded({ params, searchParams }: Props) {
   const { db } = await here(), outside = await around(db, id);
   if (outside.length) redirect(`/e/${outside.at(-1)}/work?part=${id}`);
   const root = data.parts.find((p) => p.id === id)!;
-  if ((await typesHere()).find((t) => t.id === root.typeId)?.key !== "piece") redirect(`/e/${id}`);
+  const type = (await typesHere()).find((t) => t.id === root.typeId);
+  if (type?.key !== "piece" && !hasLook(type)) redirect(`/e/${id}`);
   return <WorkLoader key={id} data={data} start={{ view: one(q.view), part: one(q.part) }} />;
 }
 export default function WorkPage(props: Props) { return <Suspense fallback={<WorkSkeleton />}><Loaded {...props} /></Suspense>; }
