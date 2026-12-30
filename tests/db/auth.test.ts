@@ -60,6 +60,13 @@ describe("sign-in", () => {
     expect(cookieFrom(response)).not.toContain("session_token");
   });
 
+  it("refuses the owner's own address when nobody has verified it", async () => {
+    const context = await authFor(OWNER).$context;
+    const made = await context.internalAdapter.createUser({ email: OWNER, name: "", emailVerified: false }, { method: "oauth" }).catch(() => null);
+    expect(made).toBeFalsy();
+    expect(await t.db.select().from(users)).toEqual([]);
+  });
+
   it("stores links hashed", async () => {
     await ask(authFor(OWNER), OWNER);
     const token = new URL(sent[0].url).searchParams.get("token")!;

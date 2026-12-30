@@ -10,7 +10,7 @@ export type Owner = { id: string; email: string };
 
 export async function ownerFrom(requestHeaders: Headers): Promise<Owner | null> {
   const session = await getAuth().api.getSession({ headers: requestHeaders });
-  return session && isOwnerEmail(session.user.email, env.ownerEmail) ? { id: session.user.id, email: session.user.email } : null;
+  return session?.user.emailVerified && isOwnerEmail(session.user.email, env.ownerEmail) ? { id: session.user.id, email: session.user.email } : null;
 }
 
 /** Every page and every read of the owner's data goes through this. Once per request. */

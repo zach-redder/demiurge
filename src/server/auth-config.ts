@@ -27,16 +27,17 @@ export function createAuth({ db, owner, baseURL, secret, sendLink, google, plugi
     rateLimit: { enabled: true, storage: "database", customRules: { "/sign-in/magic-link": { window: 60, max: 5 } } },
     advanced: { database: { generateId: "uuid" } },
     user: {
-      validateUserInfo: ({ user }) => (isOwner(user.email) ? undefined : { error: "not_allowed", errorDescription: "This site is private." }),
+      // The address only proves anything if whoever vouches for it has verified it.
+      validateUserInfo: ({ user }) => (user.emailVerified && isOwner(user.email) ? undefined : { error: "not_allowed", errorDescription: "This site is private." }),
     },
     databaseHooks: {
-      user: { create: { before: async (user) => (isOwner(user.email) ? undefined : false) } },
+      user: { create: { before: async (user) => (user.emailVerified && isOwner(user.email) ? undefined : false) } },
       session: {
         create: {
           before: async (session) => {
             const user = await db.query.users.findFirst({ where: (u, { eq }) => eq(u.id, session.userId) });
             // A user created in this same request isn't visible here yet; the hook above has already checked it.
-            return user && !isOwner(user.email) ? false : undefined;
+            return user && !(user.emailVerified && isOwner(user.email)) ? false : undefined;
           },
         },
       },

@@ -1,0 +1,27 @@
+import type { Doc } from "./doc";
+
+export const canons = ["Brainstorm", "Draft", "Canon", "Retired"] as const;
+export type Canon = (typeof canons)[number];
+
+export const fieldKinds = {
+  text: "Text", long: "Long text", number: "Number", date: "Date", choice: "Choice", boolean: "Yes or no",
+  link: "Link to an entry", links: "List of links", image: "Image", color: "Color",
+} as const;
+export type FieldKind = keyof typeof fieldKinds;
+export const isLinkKind = (kind: FieldKind) => kind === "link" || kind === "links";
+export type FieldOptions = { choices?: string[]; typeIds?: string[]; relationTypeId?: string; inverse?: boolean };
+
+export const flagKinds = { work: "Needs work", question: "Open question", check: "Check facts", idea: "Idea" } as const;
+export type FlagKind = keyof typeof flagKinds;
+
+export type LinkOrigin = "mention" | "field" | "manual";
+export const credits = { me: "Made by me", ai: "Made with an AI tool", creator: "Made by a creator" } as const;
+export type CreditKind = keyof typeof credits;
+
+/** One saved state of an entry. Holds link fields too, so restoring brings those back. */
+export type Snapshot = {
+  title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, unknown>;
+  authorNotes: string; canon: Canon; typeId: string; links: Record<string, string[]>;
+};
+
+export type ViewFilters = { q?: string; type?: string[]; tag?: string[]; canon?: Canon[]; linksTo?: string; section?: string; sort?: "recent" | "title" };

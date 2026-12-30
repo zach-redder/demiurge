@@ -15,6 +15,20 @@
       "when": 1798606729955,
       "tag": "0001_auth_and_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798607470436,
+      "tag": "0002_search_support",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798607480930,
+      "tag": "0003_world",
+      "breakpoints": true
     }
   ]
 }

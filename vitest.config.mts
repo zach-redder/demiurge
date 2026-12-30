@@ -17,7 +17,7 @@ export default defineConfig({
       },
       {
         resolve: { alias },
-        test: { name: "db", include: ["tests/db/**/*.test.ts"], environment: "node", fileParallelism: false },
+        test: { name: "db", include: ["tests/db/**/*.test.ts"], environment: "node", maxWorkers: 4 },
       },
     ],
   },
