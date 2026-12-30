@@ -16,7 +16,7 @@ import { describeConnection, linkPages, unlinkPages } from "@/server/actions/ent
 import type { EntryLink as Link } from "@/server/world/entries";
 
 /** When a connection held, and anything worth remembering about it. */
-function AboutLink({ link, onClose }: { link: Link; onClose: () => void }) {
+export function AboutLink({ link, onClose }: { link: Link; onClose: () => void }) {
   const toast = useToast(), [note, setNote] = useState(link.note), [starts, setStarts] = useState<WorldDate | null>(link.starts), [ends, setEnds] = useState<WorldDate | null>(link.ends), [busy, setBusy] = useState(false);
   const save = async () => { setBusy(true); try { await describeConnection(link.id, { note: note.trim(), starts, ends }); onClose(); } catch { toast({ title: "That wasn’t saved", description: "Try again.", error: true }); setBusy(false); } };
   return (
@@ -64,8 +64,8 @@ export function LinkGroups({ links, headings = "h3", empty }: { links: Link[]; h
   );
 }
 
-export function AddLink({ self }: { self: { id: string; title: string } }) {
-  const { relations } = useWorld(), toast = useToast();
+export function AddLink({ self, people }: { self: { id: string; title: string }; /** Only to another person */ people?: boolean }) {
+  const { relations, key } = useWorld(), toast = useToast();
   const [open, setOpen] = useState(false), [picking, setPicking] = useState(false), [target, setTarget] = useState<{ id: string; title: string } | null>(null), [relation, setRelation] = useState(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false);
   // One choice for each way of reading a relation, so nobody has to think about direction.
   const options = relations.filter((r) => r.key !== "mentions").flatMap((r) => [{ value: `${r.id}>`, label: r.name }, ...(r.inverse === r.name ? [] : [{ value: `${r.id}<`, label: r.inverse }])]);
@@ -78,15 +78,15 @@ export function AddLink({ self }: { self: { id: string; title: string } }) {
   };
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)}><PlusIcon aria-hidden className="size-4" />Add a link</Button>
-      <Dialog open={open} onOpenChange={setOpen} title="Add a link" footer={<Button look="primary" disabled={!target} loading={busy} onClick={() => void save()}>Add link</Button>}>
+      <Button size="sm" onClick={() => setOpen(true)}><PlusIcon aria-hidden className="size-4" />{people ? "Add a relationship" : "Add a link"}</Button>
+      <Dialog open={open} onOpenChange={setOpen} title={people ? "Add a relationship" : "Add a link"} footer={<Button look="primary" disabled={!target} loading={busy} onClick={() => void save()}>Add link</Button>}>
         <div className="grid gap-4">
           <Field label={`${self.title} is…`}>{(c) => <Combobox {...c} label="Relation" options={options} value={chosen} onChange={setRelation} placeholder="Choose a relation" empty="No relation has that name. Add one in Settings." />}</Field>
-          <Field label="Page">{(c) => <Button {...c} onClick={() => setPicking(true)}>{target?.title ?? "Choose a page"}</Button>}</Field>
+          <Field label={people ? "Person" : "Page"}>{(c) => <Button {...c} onClick={() => setPicking(true)}>{target?.title ?? (people ? "Choose a person" : "Choose a page")}</Button>}</Field>
           <Field label="Note" help="Anything worth remembering about this link">{(c) => <Input {...c} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
         </div>
       </Dialog>
-      <PagePicker open={picking} onOpenChange={setPicking} title="Link to" exclude={[self.id]} onPick={setTarget} />
+      <PagePicker open={picking} onOpenChange={setPicking} title={people ? "Who is it?" : "Link to"} {...(people && key("character") ? { filters: { type: [key("character")!.id] }, createAs: [key("character")!.id] } : {})} exclude={[self.id]} onPick={setTarget} />
     </>
   );
 }

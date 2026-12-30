@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChartViewer } from "@/components/chart/viewer";
+import { Relationships } from "@/components/people/circle";
+import { FamilyTree } from "@/components/people/tree";
 import { Gallery } from "@/components/place/gallery";
 import { Gathered, PlaceCard, PlaceMaps } from "@/components/place/panels";
 import { Globe } from "@/components/place/loader";
@@ -274,8 +276,9 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
         </div>
 
         {!focus && (
-          <div className="mt-12 grid gap-12 border-t pt-8">
+          <div className="mt-12 grid grid-cols-1 gap-12 border-t pt-8">
             {data.place && <><Gathered place={data.place} /><PlaceMaps id={id} title={form.title} maps={data.place.maps} /></>}
+            {data.people && <>{data.people.kind === "character" && <Relationships id={id} title={form.title} view={data.people} links={data.links} />}<FamilyTree id={id} title={form.title} view={data.people} /></>}
             {data.gallery && (data.gallery.length > 0 || type?.layout === "world" || type?.key === "character") && <Gallery id={id} title={form.title} shots={data.gallery} />}
             <div className="grid gap-8 @split:grid-cols-2">
               <section aria-labelledby="incoming"><h2 id="incoming" className="mb-4 font-display text-section font-semibold">Links here</h2><LinkGroups links={incoming} empty="Nothing links here yet. Type [[ on any page and choose this one." /></section>
