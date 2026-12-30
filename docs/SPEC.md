@@ -60,7 +60,7 @@ The site is a Next.js app on Vercel, backed by Postgres from the Vercel Marketpl
 | Database | Postgres through the Vercel Marketplace (Neon recommended) | Vercel’s own Postgres has been retired; the Marketplace is the replacement ([Vercel docs](https://vercel.com/docs/postgres)) |
 | Database access | Drizzle ORM with migrations in the repo | Typed queries, readable schema, safe migrations |
 | Files (images, audio) | Vercel Blob | Built into Vercel; signed or private URLs |
-| Sign-in | Auth.js with a single allowed email (email magic link and Google, both offered), enforced by middleware on every route | Only the owner gets in; a guessed URL shows nothing |
+| Sign-in | Better Auth with a single allowed email (email magic link and Google, both offered), enforced by the proxy on every request and again in every page, route and action | Only the owner gets in; a guessed URL shows nothing |
 | Rich text | Tiptap (ProseMirror) with custom nodes for mentions, embeds and screenplay formatting | Handles `[[` links, embeds and long documents |
 | Styling | Tailwind CSS plus a small set of design tokens | Consistent dark theme |
 | Interface parts | Radix primitives (or shadcn/ui), Framer Motion for animation | Accessible, smooth, customizable |
@@ -487,10 +487,10 @@ The milestones run in order; Milestone 1 is highlighted because every later feat
 Repository, hosting, database, sign-in, the visual language and the empty app shell.
 
 - [ ] Next.js app deployed to Vercel; Postgres and Blob connected; preview deployments use a database branch
-- [ ] Sign-in works for the owner’s email only; every route and API rejects anyone else
-- [ ] Design tokens (colors, type, spacing, radii, motion) and a component sheet page showing every component
-- [ ] App shell: sidebar, main area, right panel, command palette stub, dark theme, responsive down to phone width
-- [ ] CLAUDE.md, this spec in the repo, a decision log, and a seed script that fills a local test database with made-up sample data (never the owner’s world)
+- [x] Sign-in works for the owner’s email only; every route and API rejects anyone else
+- [x] Design tokens (colors, type, spacing, radii, motion) and a component sheet page showing every component
+- [x] App shell: sidebar, main area, right panel, command palette stub, dark theme, responsive down to phone width
+- [x] CLAUDE.md, this spec in the repo, a decision log, and a seed script that fills a local test database with made-up sample data (never the owner’s world)
 
 ### Milestone 1: Foundation
 

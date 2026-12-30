@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { accents, spacePixels } from "./tokens-data";
+import { accents, spacePixels } from "@/lib/design-tokens";
 
 const C = 300;
 const at = (r: number, deg: number) => {
@@ -21,11 +21,11 @@ const bodies = [
 const LIMB = 262;
 
 /** The palette as an instrument: accents are the bodies, the spacing scale sets their orbits. */
-export function Orrery() {
+export function Orrery({ decorative }: { decorative?: boolean }) {
   const [lit, setLit] = useState<string | null>(null);
   const shown = accents.find((a) => a.name === lit);
   return (
-    <figure className="w-full">
+    <figure className="w-full" aria-hidden={decorative} inert={decorative}>
       <svg viewBox="0 0 600 600" className="w-full" role="group" aria-label="The five accent colors, drawn as bodies in orbit">
         <defs>
           <radialGradient id="starlight">
@@ -100,9 +100,9 @@ export function Orrery() {
           );
         })}
       </svg>
-      <figcaption aria-live="polite" className="mt-2 min-h-12 text-ui-sm text-muted">
+      {!decorative && <figcaption aria-live="polite" className="mt-2 min-h-12 text-ui-sm text-muted">
         {shown ? <><span className="font-medium capitalize text-text">{shown.name}.</span> {shown.use}.</> : "Five accents in orbit, spaced by the same scale that spaces every page."}
-      </figcaption>
+      </figcaption>}
     </figure>
   );
 }

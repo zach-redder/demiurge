@@ -26,3 +26,7 @@ Record every significant decision: date, decision, why. Newest first.
 | 2026-12-29 | One light source: lit top edges, entries glow in their own color, nebula behind openings only | The first sheet was orderly but flat. The owner asked for an otherworldly feel that is still modern and solid to use |
 | 2026-12-29 | Local Postgres runs from the installed PostgreSQL programs in its own folder and port, not Docker | Docker Desktop does not work on the owner's computer; a separate cluster leaves other databases alone |
 | 2026-12-29 | The GitHub repository stays public for now | The owner's choice, made knowing that `references/` is in it |
+| 2026-12-30 | The proxy checks the session in the database, not just that a cookie exists | A forged cookie would otherwise tell real addresses from made-up ones |
+| 2026-12-30 | Sign-in links always go to the address in the settings, never to the one typed, and are sent after the response | Nothing typed on the page can redirect a link, and response time gives nothing away |
+| 2026-12-30 | Milestones 1 to 5 are built without approval stops: plan, build, test, then the next. Milestone 6 waits | The owner's instruction |
+| 2026-12-30 | Hosting (Vercel, Neon, Blob, Google, Resend) is connected later | It needs the owner's accounts and secrets; nothing in Milestones 1 to 5 depends on it |

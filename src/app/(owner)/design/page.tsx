@@ -9,9 +9,9 @@ import { Breadcrumb, Tabs } from "@/components/ui/nav";
 import { sampleById, sampleEntries, sampleTypes } from "@/lib/sample-world";
 import { IndexNav } from "./index-nav";
 import { Actions, Inputs, Overlays, SidebarSample } from "./live";
-import { Orrery } from "./orrery";
+import { Orrery } from "@/components/ui/orrery";
 import { MotionDemo, Swatches } from "./swatches";
-import { spaces } from "./tokens-data";
+import { spaces } from "@/lib/design-tokens";
 
 export const metadata: Metadata = { title: "Component sheet" };
 

@@ -1,11 +1,24 @@
 import { defineConfig } from "@playwright/test";
 
-const port = 3101;
+const port = 4401, site = `http://localhost:${port}`;
+export const STATE = ".local/e2e-state.json", LINK = ".local/e2e-link.txt", OWNER = "owner@example.com";
 
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
   workers: 4,
-  use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
-  webServer: { command: `npx next start -p ${port}`, url: `http://localhost:${port}/design`, reuseExistingServer: false },
+  use: { baseURL: site, trace: "retain-on-failure" },
+  projects: [
+    { name: "setup", testMatch: "sign-in.setup.ts" },
+    { name: "site", dependencies: ["setup"], use: { storageState: STATE } },
+  ],
+  webServer: {
+    command: `node scripts/local-db.mjs start && node scripts/migrate.mjs && npx next start -H localhost -p ${port}`,
+    url: `${site}/sign-in`,
+    reuseExistingServer: false,
+    env: {
+      DATABASE_URL: "postgres://demiurge@127.0.0.1:5440/demiurge_e2e", BETTER_AUTH_URL: site, OWNER_EMAIL: OWNER,
+      BETTER_AUTH_SECRET: "only-for-browser-tests-on-this-computer", LINK_FILE: LINK, RESEND_API_KEY: "",
+    },
+  },
 });
