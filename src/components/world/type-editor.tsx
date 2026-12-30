@@ -104,7 +104,7 @@ export function TypeEditor({ type, fixed }: { type: EntryType; fixed: boolean })
                 <IconButton label={`Move ${f.label} up`} disabled={!i} onClick={() => move(i, -1)}><ArrowUpIcon /></IconButton>
                 <IconButton label={`Move ${f.label} down`} disabled={i === type.fields.length - 1} onClick={() => move(i, 1)}><ArrowDownIcon /></IconButton>
                 <IconButton label={`Edit ${f.label}`} onClick={() => setEditing(f)}><PencilSimpleIcon /></IconButton>
-                <IconButton label={`Remove ${f.label}`} onClick={() => void run(async () => { await deleteField(f.id); toast({ title: `${f.label} removed`, description: "What pages say in it is kept.", action: { label: "Undo", onClick: () => void run(() => bringBackField(f.id)) } }); })}><TrashIcon /></IconButton>
+                {!f.key && <IconButton label={`Remove ${f.label}`} onClick={() => void run(async () => { await deleteField(f.id); toast({ title: `${f.label} removed`, description: "What pages say in it is kept.", action: { label: "Undo", onClick: () => void run(() => bringBackField(f.id)) } }); })}><TrashIcon /></IconButton>}
               </li>
             ))}
           </ul> : <p className="text-ui-sm text-muted">No facts yet. Facts are the short answers in the box beside a page, such as a homeworld or an age.</p>}

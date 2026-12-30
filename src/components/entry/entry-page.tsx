@@ -28,6 +28,11 @@ import { titleFace } from "@/lib/title-face";
 import { canons, type Canon, type FlagKind } from "@/lib/world";
 import { changeType, clearFlag, flagSpot, mergePage, pinPage, restorePages, savePageTags, trashPages } from "@/server/actions/entries";
 import type { Flag } from "@/server/world/flags";
+import { Beats } from "@/components/story/beats";
+import { PieceList, PiecePlace } from "@/components/story/piece-lists";
+import { PieceTabs } from "@/components/story/piece-tabs";
+import { ProductionBoard } from "@/components/story/production";
+import { StageStrip } from "@/components/story/stage-strip";
 import { AppearanceDialog } from "./appearance";
 import { AssetPanel } from "./asset-panel";
 import { Fields, type Linked } from "./fields";
@@ -35,6 +40,8 @@ import { FlagDialog, FlagList } from "./flags";
 import { AddLink, LinkGroups } from "./links";
 import { LocalGraph } from "./local-graph";
 import { Outline, scrollTo, WordCount } from "./outline";
+import { EntryTimeline } from "./entry-timeline";
+import { TimesCard } from "./times";
 import { QuietText } from "./quiet";
 import type { EntryData } from "./types";
 
@@ -95,8 +102,8 @@ const indicator: Record<SaveStatus, SaveState> = { saved: "saved", saving: "savi
 
 function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base: EntryData; linkedAtStart: Record<string, Linked[]>; pending: Draft | null; data: EntryData; live: Live; setLive: (f: (l: Live) => Live) => void }) {
   const { entry } = base, id = entry.id, router = useRouter(), toast = useToast(), { typeOf, lookOf, tags: allTags, types } = useWorld(), { focus, setFocus, slot } = useShell();
-  const type = typeOf(data.entry.typeId);
-  const [form, setForm] = useState({ title: entry.title, summary: entry.summary, aliases: entry.aliases, canon: entry.canon, accent: entry.accent, icon: entry.icon, imageId: entry.imageId, authorNotes: entry.authorNotes, fields: entry.fields });
+  const type = typeOf(data.entry.typeId), story = data.story, stage = type?.fields.find((f) => f.key === "status"), releaseId = type?.fields.find((f) => f.key === "release")?.id;
+  const [form, setForm] = useState({ title: entry.title, summary: entry.summary, aliases: entry.aliases, canon: entry.canon, accent: entry.accent, icon: entry.icon, imageId: entry.imageId, authorNotes: entry.authorNotes, times: entry.times, fields: entry.fields });
   const [linked, setLinked] = useState(linkedAtStart), [tags, setTags] = useState(base.tags), [editor, setEditor] = useState<Editor | null>(null);
   const [open, setOpen] = useState<"look" | "image" | "merge" | "type" | null>(null), [flagging, setFlagging] = useState<{ about: string; save: (kind: FlagKind, note: string) => Promise<void> } | null>(null);
 
@@ -109,7 +116,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
         setLive((l) => ({ ...l, version: s.version }));
         // Links show up elsewhere on the page and the title in the sidebar, so those are read again.
         const now = patch.body === undefined ? named : [...mentionsIn(patch.body).keys()].sort().join();
-        if (now !== named || Object.keys(links).length || patch.title !== undefined) router.refresh();
+        if (now !== named || Object.keys(links).length || patch.title !== undefined || patch.times || (data.story && patch.fields)) router.refresh();
         named = now;
       },
     });
@@ -153,10 +160,10 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
     return [
       { value: "backlinks", label: "Backlinks", content: pad(<LinkGroups links={incoming} empty="Nothing links here yet." />) },
       { value: "links", label: "Links", content: pad(<LinkGroups links={outgoing} empty="This page doesn’t link anywhere yet. Type [[ in the text to start." />) },
-      { value: "timeline", label: "Timeline", content: pad(<p className="text-ui-sm text-muted">Nothing here has a date in the world yet.</p>) },
+      { value: "timeline", label: "Timeline", content: pad(<EntryTimeline times={form.times} links={data.links} typeKey={type?.key} />) },
       { value: "outline", label: "Outline", content: editor ? <Outline editor={editor} /> : null },
     ];
-  }, [incoming, outgoing, editor]));
+  }, [incoming, outgoing, editor, form.times, data.links, type?.key]));
 
   const trash = () => void act(async () => {
     router.push(type?.section ? `/${type.section}` : "/");
@@ -217,14 +224,17 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
           </div>
         )}
 
+        {!focus && stage && <div className="mt-4 md:pl-16"><StageStrip stages={stage.options.choices ?? []} value={String(form.fields[stage.id] ?? "")} onChange={(v) => { setForm((x) => ({ ...x, fields: { ...x.fields, [stage.id]: v } })); saver.change({ fields: { [stage.id]: v } }); }} /></div>}
+
         <div className={cx("mt-8 grid gap-8", !focus && "@split:grid-cols-3")}>
           {!focus && (
             <div className="grid content-start gap-4 @split:order-last">
               {form.imageId && <Picture id={form.imageId} alt={form.title} className="w-full rounded-card border shadow-lit" />}
-              {type && <Fields type={type} self={id} values={form.fields} linked={linked} flagged={new Set(data.flags.flatMap((f) => (f.fieldId ? [f.fieldId] : [])))}
+              {type && <Fields type={type} hide={["status"]} self={id} values={form.fields} linked={linked} flagged={new Set(data.flags.flatMap((f) => (f.fieldId ? [f.fieldId] : [])))}
                 onValue={(f, v) => { setForm((x) => ({ ...x, fields: { ...x.fields, [f]: v } })); saver.change({ fields: { [f]: v } }); }}
                 onLinks={(f, v) => { setLinked((x) => ({ ...x, [f]: v })); saver.change({}, { [f]: v.map((l) => l.id) }); }}
                 onFlag={(f) => setFlagging({ about: f.label, save: async (kind, note) => { await flagSpot({ entryId: id, kind, note, place: "field", fieldId: f.id }); } })} />}
+              {!["inbox", "asset", "creator"].includes(type?.key ?? "") && <TimesCard value={form.times} typeKey={type?.key} onChange={(times) => set({ times })} />}
               <FlagList flags={data.flags} labelOf={labelOf} onGo={go} onResolve={resolve} />
               <div className="rounded-card border bg-panel px-4 py-3 text-ui-sm shadow-lit"><p className="mb-1 text-muted">Other names</p><TokenInput label="Other names" placeholder="Add a name" comma={false} values={form.aliases} onChange={(v) => set({ aliases: v })} /></div>
               <details className="rounded-card border bg-panel px-4 py-3 text-ui-sm shadow-lit" open={Boolean(entry.authorNotes)}>
@@ -236,8 +246,12 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
           )}
           <div className={cx("min-w-0", !focus && "@split:col-span-2")}>
             {data.asset && !focus && <div className="mb-8"><AssetPanel asset={data.asset} title={form.title} /></div>}
+            {!focus && story?.kind === "beats" && <Beats id={id} view={story} />}
+            {!focus && story?.kind === "pieces" && <PieceList view={story} />}
+            <PieceTabs on={!focus && story?.kind === "piece"} production={story?.kind === "piece" && <ProductionBoard data={story.production} entryId={id} />} place={story?.kind === "piece" && <PiecePlace view={story} release={releaseId ? (form.fields[releaseId] as string | undefined) ?? null : null} />}>
             <RichText value={entry.body} label="Text" placeholder="Write, or type / for blocks and [[ for links" className={focus ? "max-w-focus" : "max-w-measure"} onChange={(read) => saver.bodyChanged(read)} onReady={setEditor} onFlag={flagText} onFlagClick={(flagId) => { const f = data.flags.find((x) => x.id === flagId); if (f) toast({ title: f.note || "Flagged", description: "Resolve it when it’s done.", action: { label: "Resolve", onClick: () => resolve(f) } }); }} />
             <p className="mt-6 text-ui-xs text-faint">{editor && <WordCount editor={editor} />}</p>
+            </PieceTabs>
           </div>
         </div>
 

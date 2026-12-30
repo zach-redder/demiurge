@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/inputs";
 import { Select } from "@/components/ui/pickers";
 import { Picture } from "@/components/ui/picture";
+import { WhenInput } from "@/components/world/date-input";
 import { EntryLink } from "@/components/world/entry-link";
 import { MediaPicker } from "@/components/world/media-picker";
 import { PagePicker } from "@/components/world/page-picker";
@@ -51,6 +52,7 @@ export function FieldValue({ field, value, onChange }: { field: FieldDef; value:
     case "long": return <QuietText lines aria-label={label} placeholder="Empty" value={text} onChange={(e) => onChange(e.target.value)} />;
     case "number": return <QuietInput aria-label={label} type="number" step="any" placeholder="Empty" value={text} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />;
     case "date": return <QuietInput aria-label={label} type="date" value={text} onChange={(e) => onChange(e.target.value || null)} />;
+    case "when": return <WhenInput quiet label={label} value={text || null} onChange={onChange} />;
     case "boolean": return <Switch label={value ? "Yes" : "No"} aria-label={label} checked={Boolean(value)} onCheckedChange={onChange} />;
     case "color": return <div className="flex items-center gap-2"><input type="color" aria-label={label} value={/^#[0-9a-f]{6}$/i.test(text) ? text : `#${"8".repeat(6)}`} onChange={(e) => onChange(e.target.value)} className="h-8 w-12 rounded-control border bg-raised" />{text ? <Button size="sm" look="quiet" onClick={() => onChange(null)}>Clear</Button> : <span className="text-faint">Empty</span>}</div>;
     case "choice": {
@@ -63,14 +65,15 @@ export function FieldValue({ field, value, onChange }: { field: FieldDef; value:
 }
 
 /** The facts of a page, editable where they stand. */
-export function Fields({ type, self, values, linked, onValue, onLinks, onFlag, flagged }: {
+export function Fields({ type, self, values, linked, onValue, onLinks, onFlag, flagged, hide = [] }: {
   type: EntryType; self: string; values: Record<string, unknown>; linked: Record<string, Linked[]>;
-  onValue: (id: string, v: Value) => void; onLinks: (id: string, v: Linked[]) => void; onFlag: (field: FieldDef) => void; flagged: Set<string>;
+  onValue: (id: string, v: Value) => void; onLinks: (id: string, v: Linked[]) => void; onFlag: (field: FieldDef) => void; flagged: Set<string>; /** Facts shown elsewhere on the page */ hide?: string[];
 }) {
-  if (!type.fields.length) return null;
+  const fields = type.fields.filter((f) => !hide.includes(f.key ?? ""));
+  if (!fields.length) return null;
   return (
     <dl aria-label="Facts" className="rounded-card border bg-panel px-4 shadow-lit">
-      {type.fields.map((f) => (
+      {fields.map((f) => (
         <div key={f.id} id={`field-${f.id}`} className="group/field grid grid-cols-5 items-start gap-3 border-b py-2 text-ui-sm last:border-b-0">
           <dt className="relative col-span-2 flex items-start gap-1 pt-1 text-muted max-md:pr-6">
             <span className="min-w-0 break-words">{f.label}</span>

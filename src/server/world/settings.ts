@@ -4,11 +4,11 @@ import type { Doc } from "@/lib/doc";
 import { entries, entryTypes, links, relationTypes, typeFields } from "@/server/db/schema";
 import type { Database } from "@/server/db";
 import type { field, relation, type } from "./schemas";
+import { FIXED_RELATIONS } from "@/lib/world";
 import { getTypes, NotFound, relationByKey, type Tx } from "./universe";
 
 /** Types the tool itself relies on. They can be renamed and restyled, but not removed. */
 export const FIXED_TYPES = ["inbox", "asset", "creator", "brainstorm", "piece", "series", "phase", "convergence", "thread", "reveal", "event", "era"];
-export const FIXED_RELATIONS = ["mentions", "related", "part_of", "appears_in", "set_in", "sequel_to", "located_in", "orbits", "unfolds_in", "hinted_in", "revealed_in", "worked_on"];
 
 const max = (rows: { position: number }[]) => rows.reduce((n, r) => Math.max(n, r.position + 1), 0);
 

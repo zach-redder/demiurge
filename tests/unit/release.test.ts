@@ -7,7 +7,7 @@ describe("rough dates", () => {
     for (const w of ["31", "2031-S5", "2031-13", "2031-02-30", "soon", "", null, 2031]) expect(isWhen(w), String(w)).toBe(false);
   });
   it("read naturally", () => expect(["2031", "2031-S3", "2031-06", "2031-06-04"].map(formatWhen)).toEqual(["2031", "Fall 2031", "June 2031", "4 June 2031"]));
-  it("sort by when they could begin, the exact one first", () => expect(["2031-S4", "2031-06", "2031", "2030-12", "2031-06-01", "2031-01"].sort(compareWhen)).toEqual(["2030-12", "2031-01", "2031", "2031-06-01", "2031-06", "2031-S4"]));
+  it("sort by the middle of what they cover", () => expect(["2031-S4", "2031-06", "2031", "2030-12", "2031-06-01", "2031-01"].sort(compareWhen)).toEqual(["2030-12", "2031-01", "2031-06-01", "2031-06", "2031", "2031-S4"]));
   it("survive being placed and read back at the same precision", () => {
     for (const w of ["2031", "2031-S1", "2031-S2", "2031-S3", "2031-S4", "2031-02", "2031-12", "2031-12-31"]) expect(whenAt(whenMiddle(w), precisionOf(w)), w).toBe(w);
   });

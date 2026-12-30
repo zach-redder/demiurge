@@ -23,8 +23,8 @@ export const isWhen = (v: unknown): v is When => {
 };
 /** Where a rough date stands on a line: the middle of what it covers. */
 export const whenMiddle = (w: When) => { const [a, b] = whenRange(w); return (a + b) / 2; };
-/** Release order: by when it could first come out, the more exact date first. */
-export const compareWhen = (a: When, b: When) => { const [a0, a1] = whenRange(a), [b0, b1] = whenRange(b); return a0 - b0 || a1 - b1; };
+/** Release order: by where each stands on the line, the more exact date first. */
+export const compareWhen = (a: When, b: When) => { const [a0, a1] = whenRange(a), [b0, b1] = whenRange(b); return a0 + a1 - b0 - b1 || a1 - a0 - (b1 - b0); };
 
 /** The date at a moment, no more exact than asked. */
 export function whenAt(t: number, precision: Precision): When {

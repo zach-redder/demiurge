@@ -28,3 +28,6 @@ export type Snapshot = {
 };
 
 export type ViewFilters = { q?: string; type?: string[]; tag?: string[]; canon?: Canon[]; linksTo?: string; section?: string; sort?: "recent" | "title" };
+
+/** Relations the tool itself relies on. They can be renamed, but not removed. */
+export const FIXED_RELATIONS = ["mentions", "related", "part_of", "appears_in", "set_in", "sequel_to", "located_in", "orbits", "unfolds_in", "hinted_in", "revealed_in", "worked_on"];

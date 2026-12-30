@@ -14,10 +14,9 @@ import { useToast } from "@/components/ui/toast";
 import { messageOf } from "@/lib/api";
 import { sections } from "@/lib/sections";
 import { createRelation, createType, deleteRelation, updateRelation } from "@/server/actions/settings";
+import { FIXED_RELATIONS } from "@/lib/world";
 import { useWorld, type RelationType } from "./context";
 
-/** The two relations every part of the tool relies on. */
-const FIXED = ["mentions", "related"];
 export const sectionOptions = sections.filter((s) => s.lists).map((s) => ({ value: s.slug, label: s.label }));
 
 function NewType({ onClose }: { onClose: () => void }) {
@@ -72,7 +71,7 @@ function Relations() {
           <li key={r.id} className="flex items-center gap-3 border-b px-4 py-1 text-ui-sm last:border-b-0">
             <span className="min-w-0 grow py-2">{r.name}{r.inverse !== r.name && <span className="text-muted"> / {r.inverse}</span>}</span>
             <IconButton label={`Edit ${r.name}`} onClick={() => setEditing(r)}><PencilSimpleIcon /></IconButton>
-            {!FIXED.includes(r.key ?? "") && <IconButton label={`Remove ${r.name}`} onClick={() => void remove(r)}><TrashIcon /></IconButton>}
+            {!FIXED_RELATIONS.includes(r.key ?? "") && <IconButton label={`Remove ${r.name}`} onClick={() => void remove(r)}><TrashIcon /></IconButton>}
           </li>
         ))}
       </ul>
@@ -80,4 +79,8 @@ function Relations() {
     </div>
   );
 }
-export const SettingsHome = () => <Tabs label="Settings" tabs={[{ value: "types", label: "Types", content: <Types /> }, { value: "relations", label: "Relations", content: <Relations /> }]} />;
+function CalendarLink() {
+  const { calendar } = useWorld(), n = calendar.eras.length;
+  return <div className="grid justify-items-start gap-4"><p className="max-w-measure text-ui-sm text-muted">{n ? `Your calendar has ${n} ${n === 1 ? "era" : "eras"}: ${calendar.eras.map((e) => e.title).join(", ")}.` : "Your world has no calendar yet. Name its first era, and pages can have dates."}</p><Button asChild look="primary"><Link href="/settings/calendar">{n ? "Edit the calendar" : "Set up the calendar"}</Link></Button></div>;
+}
+export const SettingsHome = () => <Tabs label="Settings" tabs={[{ value: "types", label: "Types", content: <Types /> }, { value: "relations", label: "Relations", content: <Relations /> }, { value: "calendar", label: "Calendar", content: <CalendarLink /> }]} />;

@@ -1,6 +1,6 @@
 "use client";
 
-import { PlusIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
+import { PencilSimpleIcon, PlusIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/inputs";
@@ -10,12 +10,30 @@ import { useToast } from "@/components/ui/toast";
 import { useWorld } from "@/components/world/context";
 import { EntryLink } from "@/components/world/entry-link";
 import { PagePicker } from "@/components/world/page-picker";
-import { linkPages, unlinkPages } from "@/server/actions/entries";
+import { WorldDateInput } from "@/components/world/date-input";
+import { formatTimes, type WorldDate } from "@/lib/calendar";
+import { describeConnection, linkPages, unlinkPages } from "@/server/actions/entries";
 import type { EntryLink as Link } from "@/server/world/entries";
+
+/** When a connection held, and anything worth remembering about it. */
+function AboutLink({ link, onClose }: { link: Link; onClose: () => void }) {
+  const toast = useToast(), [note, setNote] = useState(link.note), [starts, setStarts] = useState<WorldDate | null>(link.starts), [ends, setEnds] = useState<WorldDate | null>(link.ends), [busy, setBusy] = useState(false);
+  const save = async () => { setBusy(true); try { await describeConnection(link.id, { note: note.trim(), starts, ends }); onClose(); } catch { toast({ title: "That wasn’t saved", description: "Try again.", error: true }); setBusy(false); } };
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }} title={`${link.relation} ${link.entry.title}`}>
+      <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        <Field label="Note">{(c) => <Input {...c} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
+        <WorldDateInput label="From" value={starts} onChange={setStarts} />
+        <WorldDateInput label="Until" value={ends} onChange={setEnds} />
+        <Button type="submit" look="primary" loading={busy} className="justify-self-end">Save</Button>
+      </form>
+    </Dialog>
+  );
+}
 
 /** Links under the name of their relation, as read from this page. */
 export function LinkGroups({ links, headings = "h3", empty }: { links: Link[]; headings?: "h3" | "h4"; empty: string }) {
-  const toast = useToast(), Heading = headings, groups = Map.groupBy(links, (l) => l.relation);
+  const toast = useToast(), { calendar } = useWorld(), [about, setAbout] = useState<Link | null>(null), Heading = headings, groups = Map.groupBy(links, (l) => l.relation);
   if (!links.length) return <p className="text-ui-sm text-muted">{empty}</p>;
   return (
     <div className="grid gap-6">
@@ -27,15 +45,18 @@ export function LinkGroups({ links, headings = "h3", empty }: { links: Link[]; h
               <li key={l.id} className="group text-ui-sm">
                 <span className="flex items-center gap-1">
                   <EntryLink entry={l.entry} />
+                  {(l.origin === "manual" || l.origin === "field") && <button type="button" aria-label={`Describe the link to ${l.entry.title}`} onClick={() => setAbout(l)} className="grid size-6 shrink-0 place-items-center rounded-control text-faint opacity-0 transition hover:text-text focus-visible:opacity-100 group-hover:opacity-100 max-md:size-touch max-md:opacity-100"><PencilSimpleIcon aria-hidden className="size-3" /></button>}
                   {l.origin === "manual" && <button type="button" aria-label={`Remove the link to ${l.entry.title}`} onClick={() => void unlinkPages(l.id).catch(() => toast({ title: "That link wasn’t removed", error: true }))} className="grid size-6 shrink-0 place-items-center rounded-control text-faint opacity-0 transition hover:text-text focus-visible:opacity-100 group-hover:opacity-100 max-md:size-touch max-md:opacity-100"><XIcon aria-hidden className="size-3" /></button>}
                 </span>
-                {l.note && <p className="mt-1 pl-6 text-muted">{l.note}</p>}
+                {(l.starts || l.ends) && <p className="mt-1 pl-6 text-ui-xs text-muted">{formatTimes(calendar, { from: l.starts ?? undefined, to: l.ends ?? undefined })}</p>}
+                {(l.spot || l.note) && <p className="mt-1 pl-6 text-muted">{[l.spot, l.note].filter(Boolean).join(": ")}</p>}
                 {l.contexts.map((c) => <p key={c} className="mt-1 border-l-2 pl-4 font-reading text-ui-sm text-muted">{c}</p>)}
               </li>
             ))}
           </ul>
         </section>
       ))}
+      {about && <AboutLink link={about} onClose={() => setAbout(null)} />}
     </div>
   );
 }
