@@ -1,4 +1,5 @@
 import { clsx, type ClassValue } from "clsx";
 
 export const cx = (...v: ClassValue[]) => clsx(v);
-export type Accent = "brass" | "teal" | "violet" | "ember" | "pale" | "faint";
+export const accents = ["brass", "teal", "violet", "ember", "pale", "faint"] as const;
+export type Accent = (typeof accents)[number];

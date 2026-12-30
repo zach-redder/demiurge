@@ -6,6 +6,7 @@ import { ZodError } from "zod";
 import { getAuth } from "@/server/auth";
 import { env } from "@/server/env";
 import { isOwnerEmail } from "@/server/owner";
+import { safeError } from "@/server/safe-error";
 import { BadFile } from "@/server/world/assets";
 import { NotFound } from "@/server/world/universe";
 
@@ -22,7 +23,8 @@ export const requireOwner = cache(async (): Promise<Owner> => (await ownerFrom(a
 /** The only way to export a server action. */
 export const ownerAction = <A extends unknown[], R>(action: (...args: A) => Promise<R>) => async (...args: A): Promise<R> => {
   await requireOwner();
-  return action(...args);
+  // Next.js logs whatever an action throws.
+  try { return await action(...args); } catch (error) { throw safeError(error); }
 };
 
 export const failure = (status: number, code: string, message: string) => Response.json({ error: { code, message, status } }, { status });
@@ -43,7 +45,7 @@ export const ownerRoute = <C>(handler: (request: Request, context: C) => Promise
     if (error instanceof NotFound) return failure(404, "NOT_FOUND", error.message);
     if (error instanceof BadFile) return failure(400, "BAD_FILE", error.message);
     if (error instanceof ZodError || error instanceof SyntaxError) return failure(400, "INVALID", "That request isn’t in the right form.");
-    console.error(error);
+    console.error(safeError(error));
     return failure(500, "FAILED", "Something went wrong on the server. Nothing was changed.");
   }
 };

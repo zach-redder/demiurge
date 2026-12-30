@@ -1,0 +1,17 @@
+import "server-only";
+import type { EntryData } from "@/components/entry/types";
+import { assetOfEntry } from "./assets";
+import { here } from "./context";
+import { getEntry, linksOf, tagsOf, withCurrentTitles } from "./entries";
+import { flagsOf } from "./flags";
+import { id as idSchema } from "./schemas";
+
+/** Everything an entry's page shows, or null when there's no such page. */
+export async function entryData(id: string): Promise<EntryData | null> {
+  if (!idSchema.safeParse(id).success) return null;
+  const { db } = await here(), entry = await getEntry(db, id);
+  if (!entry) return null;
+  const [body, links, tags, flags, asset] = await Promise.all([withCurrentTitles(db, entry.body), linksOf(db, id), tagsOf(db, [id]), flagsOf(db, id), assetOfEntry(db, id)]);
+  const { typeId, title, aliases, summary, fields, authorNotes, canon, accent, icon, imageId, version, pinnedAt, createdAt, updatedAt } = entry;
+  return { entry: { id, typeId, title, aliases, summary, body, fields, authorNotes, canon, accent, icon, imageId, version, pinned: Boolean(pinnedAt), createdAt, updatedAt }, links, tags: tags.map((t) => t.name), flags, asset };
+}

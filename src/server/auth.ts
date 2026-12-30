@@ -1,4 +1,5 @@
 import "server-only";
+import { safeError } from "@/server/safe-error";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
@@ -28,7 +29,7 @@ async function deliver({ email, url }: { email: string; url: string }) {
 const build = () => createAuth({
   db: getDb(), owner: env.ownerEmail, baseURL: env.baseUrl, secret: env.authSecret, google: env.google,
   // Sent after the response, so its timing can't reveal whose address was right.
-  sendLink: async (link) => { after(() => deliver(link).catch((e) => console.error(e))); },
+  sendLink: async (link) => { after(() => deliver(link).catch((e) => console.error(safeError(e)))); },
   plugins: [nextCookies()],
 });
 let auth: ReturnType<typeof build> | undefined;
