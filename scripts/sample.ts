@@ -15,6 +15,7 @@ import type { Vec } from "@/lib/map";
 import { changeMap, loadMap } from "@/server/world/map";
 import type { Change } from "@/server/world/map-schemas";
 import { insertSampleWork, samplePieces } from "./sample-work";
+import { insertSampleWorlds } from "./sample-worlds";
 import { addFlag } from "@/server/world/flags";
 import { getCalendar, getRelations, getTypes, getUniverse, saveCalendar } from "@/server/world/universe";
 
@@ -153,6 +154,7 @@ export async function insertSampleWorld(db: Database) {
     await map({ op: "settings", guides: [{ id: randomUUID(), name: "Kilnward", kind: "direction", size: 30, at: [0, 0, 0], toward: [0, 1, 0], color: "pale" }, { id: randomUUID(), name: "The Level", kind: "band", size: 4, at: [14, 0, 4], toward: [50, 0, 0], color: "brass" }],
       stops: [{ id: randomUUID(), at: 60, name: "The first kiln", caption: "One fire on one moon, and everyone could see it." }, { id: randomUUID(), at: 177, name: "The Sand Quarrel", caption: "Nobody would call it a war." }, { id: randomUUID(), at: 220, name: "The Eleven Cold Days", caption: "The Causeway towns go dark together." }] });
     await insertSampleWork(tx, universeId, types, idOf);
+    await insertSampleWorlds(tx, universeId, types, relations, idOf, (n) => date(["The Kiln Years", n]));
     return made.size;
   });
 }

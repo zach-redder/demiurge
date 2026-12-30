@@ -31,9 +31,11 @@ function AboutLink({ link, onClose }: { link: Link; onClose: () => void }) {
   );
 }
 
+/** How many links of one kind are listed before the rest is asked for */
+const FEW = 10;
 /** Links under the name of their relation, as read from this page. */
 export function LinkGroups({ links, headings = "h3", empty }: { links: Link[]; headings?: "h3" | "h4"; empty: string }) {
-  const toast = useToast(), { calendar } = useWorld(), [about, setAbout] = useState<Link | null>(null), Heading = headings, groups = Map.groupBy(links, (l) => l.relation);
+  const toast = useToast(), { calendar } = useWorld(), [about, setAbout] = useState<Link | null>(null), [all, setAll] = useState<ReadonlySet<string>>(new Set()), Heading = headings, groups = Map.groupBy(links, (l) => l.relation);
   if (!links.length) return <p className="text-ui-sm text-muted">{empty}</p>;
   return (
     <div className="grid gap-6">
@@ -41,7 +43,7 @@ export function LinkGroups({ links, headings = "h3", empty }: { links: Link[]; h
         <section key={name}>
           <Heading className="text-ui-sm font-medium text-muted first-letter:uppercase">{name}</Heading>
           <ul className="mt-2 grid gap-3">
-            {list.map((l) => (
+            {(all.has(name) ? list : list.slice(0, FEW)).map((l) => (
               <li key={l.id} className="group text-ui-sm">
                 <span className="flex items-center gap-1">
                   <EntryLink entry={l.entry} />
@@ -54,6 +56,7 @@ export function LinkGroups({ links, headings = "h3", empty }: { links: Link[]; h
               </li>
             ))}
           </ul>
+          {list.length > FEW && !all.has(name) && <button type="button" onClick={() => setAll(new Set([...all, name]))} className="mt-3 text-ui-xs text-muted underline underline-offset-4 transition-colors hover:text-text max-md:min-h-touch">Show all {list.length}</button>}
         </section>
       ))}
       {about && <AboutLink link={about} onClose={() => setAbout(null)} />}

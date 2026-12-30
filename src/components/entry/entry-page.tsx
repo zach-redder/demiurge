@@ -6,6 +6,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChartViewer } from "@/components/chart/viewer";
+import { Gallery } from "@/components/place/gallery";
+import { Gathered, PlaceCard, PlaceMaps } from "@/components/place/panels";
+import { Globe } from "@/components/place/loader";
 import { RichText, type Editor } from "@/components/editor/rich-text";
 import { Button, IconButton } from "@/components/ui/button";
 import { Callout } from "@/components/ui/content";
@@ -237,7 +240,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
 
         <div className={cx("mt-8 grid gap-8", !focus && "@split:grid-cols-3")}>
           {!focus && (
-            <div className="grid content-start gap-4 @split:order-last">
+            <div className={cx("grid content-start gap-4 @split:order-last", type?.layout === "chart" && "order-last")}>
               {form.imageId && <Picture id={form.imageId} alt={form.title} className="w-full rounded-card border shadow-lit" />}
               {type && <Fields type={type} hide={["status"]} self={id} values={form.fields} linked={linked} flagged={new Set(data.flags.flatMap((f) => (f.fieldId ? [f.fieldId] : [])))}
                 onValue={(f, v) => { setForm((x) => ({ ...x, fields: { ...x.fields, [f]: v } })); saver.change({ fields: { [f]: v } }); }}
@@ -245,6 +248,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
                 onFlag={(f) => setFlagging({ about: f.label, save: async (kind, note) => { await flagSpot({ entryId: id, kind, note, place: "field", fieldId: f.id }); } })} />}
               {!["inbox", "asset", "creator"].includes(type?.key ?? "") && <TimesCard value={form.times} typeKey={type?.key} onChange={(times) => set({ times })} />}
               {data.look && <LookCard id={id} title={form.title} summary={form.summary} look={data.look} />}
+              {data.place && <PlaceCard place={data.place} />}
               {data.map && <MiniMap data={data.map} id={id} title={form.title} />}
               <FlagList flags={data.flags} labelOf={labelOf} onGo={go} onResolve={resolve} />
               <div className="rounded-card border bg-panel px-4 py-3 text-ui-sm shadow-lit"><p className="mb-1 text-muted">Other names</p><TokenInput label="Other names" placeholder="Add a name" comma={false} values={form.aliases} onChange={(v) => set({ aliases: v })} /></div>
@@ -258,6 +262,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
           <div className={cx("min-w-0", !focus && "@split:col-span-2")}>
             {data.asset && !focus && <div className="mb-8"><AssetPanel asset={data.asset} title={form.title} /></div>}
             {!focus && (type?.layout === "chart" || data.entry.drawing) && <div className="mb-8">{data.entry.drawing ? <ChartViewer id={id} d={data.entry.drawing} pages={pinnedPages} title={form.title} /> : <EmptyState icon="map" title="Nothing drawn yet" action={<Button asChild look="primary"><Link href={`/e/${id}/draw`}><PencilSimpleIcon aria-hidden className="size-icon" />Start drawing</Link></Button>}>Draw coasts, roads and towns, or put your own picture underneath and pin pages on it.</EmptyState>}</div>}
+            {!focus && type?.layout === "world" && data.places.length > 0 && <div className="mb-8"><Globe id={id} title={form.title} /></div>}
             {!focus && type?.key === "journey" && <JourneyStops id={id} links={data.links} />}
             {!focus && story?.kind === "beats" && <Beats id={id} view={story} />}
             {!focus && story?.kind === "pieces" && <PieceList view={story} />}
@@ -270,6 +275,8 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
 
         {!focus && (
           <div className="mt-12 grid gap-12 border-t pt-8">
+            {data.place && <><Gathered place={data.place} /><PlaceMaps id={id} title={form.title} maps={data.place.maps} /></>}
+            {data.gallery && (data.gallery.length > 0 || type?.layout === "world" || type?.key === "character") && <Gallery id={id} title={form.title} shots={data.gallery} />}
             <div className="grid gap-8 @split:grid-cols-2">
               <section aria-labelledby="incoming"><h2 id="incoming" className="mb-4 font-display text-section font-semibold">Links here</h2><LinkGroups links={incoming} empty="Nothing links here yet. Type [[ on any page and choose this one." /></section>
               <section aria-labelledby="outgoing"><div className="mb-4 flex items-center justify-between gap-3"><h2 id="outgoing" className="font-display text-section font-semibold">Links from here</h2><AddLink self={{ id, title: form.title || "This page" }} /></div><LinkGroups links={outgoing} empty="Fill in a fact, type [[ in the text, or add a link." /></section>

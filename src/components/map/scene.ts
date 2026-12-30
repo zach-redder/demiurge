@@ -522,6 +522,8 @@ export class MapScene {
   zoom(by: number) { if (this.isFlat) void this.chart.zoomTo(this.far.zoom * by, !this.still); else void this.fly.dollyTo(this.fly.distance / by, !this.still); this.ask(); }
   turn(x: number, y: number) { if (this.isFlat) { const s = (this.far.top - this.far.bottom) / this.far.zoom; void this.chart.truck(x * s * 0.1, y * s * 0.1, !this.still); } else void this.fly.rotate(x * 0.16, y * 0.12, !this.still); this.ask(); }
   slide(x: number, y: number) { const s = this.isFlat ? (this.far.top - this.far.bottom) / this.far.zoom : this.fly.distance; void this.controlsNow.truck(x * s * 0.1, y * s * 0.1, !this.still); this.ask(); }
+  /** For a small picture on a page: dragging turns it, and scrolling past it still scrolls the page. */
+  quiet() { const A = CameraControls.ACTION; this.fly.mouseButtons.wheel = this.fly.mouseButtons.right = this.fly.mouseButtons.middle = A.NONE; Object.assign(this.fly.touches, { two: A.NONE, three: A.NONE }); this.renderer.domElement.className = "block size-full touch-pan-y"; }
   setStill(still: boolean) { this.still = still; this.ask(); }
   /** Where something is on the screen now, so a card can sit beside it. */
   screenOf(id: string) { const t = this.things.find((x) => x.id === id); return t ? this.onScreen(t.at) : null; }
