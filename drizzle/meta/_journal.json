@@ -78,6 +78,13 @@
       "when": 1798673054046,
       "tag": "0010_presenting_faster",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798673273741,
+      "tag": "0011_presenting_pictures",
+      "breakpoints": true
     }
   ]
 }

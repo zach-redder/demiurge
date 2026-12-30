@@ -9,7 +9,8 @@ import { Cards } from "@/components/world/cards";
 import { Strangers } from "@/components/world/strangers";
 import { PageSkeleton } from "@/components/world/page-skeleton";
 import { sections } from "@/lib/sections";
-import { deleteFile } from "@/server/storage";
+import { deleteFile, usesBlob } from "@/server/storage";
+import { backupWarning } from "@/server/world/backup";
 import { here } from "@/server/world/context";
 import { briefs, purge, TRASH_DAYS } from "@/server/world/entries";
 import { homeData } from "@/server/world/home";
@@ -22,10 +23,11 @@ const Count = ({ href, icon, n, one, many }: { href: string; icon: string; n: nu
 );
 
 async function World() {
-  const { db, universeId, presenting } = await here(), [home, story, pair] = await Promise.all([homeData(db, universeId), storyNews(db, universeId), presenting ? null : strangers(db, universeId, new Date().toISOString().slice(0, 10))]), rediscover = await briefs(db, home.rediscover ? [home.rediscover] : []);
+  const { db, universeId, presenting } = await here(), [home, story, pair, late] = await Promise.all([homeData(db, universeId), storyNews(db, universeId), presenting ? null : strangers(db, universeId, new Date().toISOString().slice(0, 10)), presenting || !usesBlob() ? false : backupWarning(db)]), rediscover = await briefs(db, home.rediscover ? [home.rediscover] : []);
   if (!presenting) after(async () => { await Promise.allSettled((await purge(db, { olderThanDays: TRASH_DAYS })).map(deleteFile)); });
   return (
     <div className="grid gap-12">
+      {late && <p data-accent="ember" className="rounded-card border border-accent-line bg-accent-soft px-4 py-3 text-ui-sm">Your world hasn’t been backed up for a few days. <Link href="/settings?tab=backups" className="underline underline-offset-2">See your backups</Link></p>}
       {(home.inbox > 0 || home.flags > 0) && <div className="flex flex-wrap gap-3">
         {home.inbox > 0 && <Count href="/inbox" icon="tray" n={home.inbox} one="1 idea to sort" many="# ideas to sort" />}
         {home.flags > 0 && <Count href="/flags" icon="flag" n={home.flags} one="1 open flag" many="# open flags" />}

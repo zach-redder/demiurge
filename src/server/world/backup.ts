@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { count, getTableColumns, getTableName, isNull, sql } from "drizzle-orm";
+import { count, getTableColumns, getTableName, isNull, min, sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { strFromU8, Unzip, UnzipInflate } from "fflate";
 import type { Database } from "@/server/db";
@@ -7,7 +7,7 @@ import { appSettings, entries } from "@/server/db/schema";
 import { deleteFile, listFiles, putFile, putFileStream, readFileStream } from "@/server/storage";
 import { exportedTables, exportFiles, FILE_LIST, zipStream } from "./export";
 
-const KEEP = 30, KEY = "backup", FOLDER = "backups/", NAME = /^\d{4}-\d\d-\d\d-\d{6}\.zip$/;
+const LATE = 3 * 86_400_000, KEEP = 30, KEY = "backup", FOLDER = "backups/", NAME = /^\d{4}-\d\d-\d\d-\d{6}\.zip$/;
 export type Backup = { name: string; size: number; at: string };
 export type LastBackup = { at: string; name: string; pages: number; files: number; missing: number } | { at: string; error: string };
 
@@ -77,5 +77,10 @@ export async function restoreInto(db: Database, open: () => Promise<ReadableStre
   });
   return { pages: data.get("data/entries.json")!.filter((e) => !e.deletedAt).length, files, missing: paths.size - files };
 }
-/** A few days without a good backup is worth saying. Only where backups run by themselves. */
-export const backupIsLate = (last: LastBackup | null, now = Date.now()) => !last || "error" in last || now - Date.parse(last.at) > 3 * 86_400_000;
+/** A few days without a good backup is worth saying. */
+export const backupIsLate = (last: LastBackup | null, now = Date.now()) => !last || "error" in last || now - Date.parse(last.at) > LATE;
+/** Whether Home should say so. A site a day old hasn't missed anything yet. */
+export async function backupWarning(db: Database, now = Date.now()) {
+  const last = await lastBackup(db); if (last) return backupIsLate(last, now);
+  const [{ first }] = await db.select({ first: min(entries.createdAt) }).from(entries).where(isNull(entries.deletedAt)); return Boolean(first && now - first.getTime() > LATE);
+}

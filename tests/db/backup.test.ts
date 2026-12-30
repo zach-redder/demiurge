@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { docOf, paragraph } from "@/lib/doc";
 import { appSettings, assets, editorNotes, entries, revisions, users } from "@/server/db/schema";
 import { putFile } from "@/server/storage";
-import { backupIsLate, lastBackup, listBackups, makeBackup, readBackup, restoreInto } from "@/server/world/backup";
+import { backupIsLate, backupWarning, lastBackup, listBackups, makeBackup, readBackup, restoreInto } from "@/server/world/backup";
 import { createEntry, getEntry, saveEntry, trashEntries } from "@/server/world/entries";
 import { exportedTables } from "@/server/world/export";
 import { getTypes, getUniverse } from "@/server/world/universe";
@@ -45,7 +45,7 @@ it("keeps the newest thirty", async () => {
 it("a backup that can't be written says so, and old ones stay", async () => {
   await putFile("backups/2020-01-01-080000.zip", new Uint8Array(1), "application/zip"); const broken = new Proxy(t.db, { get: (o, k) => (k === "transaction" ? () => Promise.reject(new Error("No connection.")) : Reflect.get(o, k) as unknown) });
   await expect(makeBackup(broken)).rejects.toThrow("No connection."); expect((await listBackups()).map((b) => b.name)).toEqual(["2020-01-01-080000.zip"]); expect(await lastBackup(t.db)).toMatchObject({ error: "No connection." }); expect(backupIsLate(await lastBackup(t.db))).toBe(true);
-  await t.db.delete(appSettings).where(eq(appSettings.key, "backup")); expect(backupIsLate(await lastBackup(t.db))).toBe(true);
+  await t.db.delete(appSettings).where(eq(appSettings.key, "backup")); expect([await backupWarning(t.db), await backupWarning(t.db, Date.now() + 4 * 86_400_000)]).toEqual([false, true]); expect(backupIsLate(await lastBackup(t.db))).toBe(true);
 });
 it("a damaged or partial zip restores nothing", async () => {
   const empty = await freshDatabase("damaged"); try {
