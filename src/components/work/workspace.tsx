@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftIcon, ArrowsInIcon, ArrowsOutIcon } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeftIcon, ArrowsInIcon, ArrowsOutIcon, DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -10,7 +10,10 @@ import { cx } from "@/components/ui/cx";
 import { SaveIndicator } from "@/components/ui/feedback";
 import { Tooltip } from "@/components/ui/overlays";
 import { useToast } from "@/components/ui/toast";
+import { Field, Input } from "@/components/ui/inputs";
 import { useShell, useWorld } from "@/components/world/context";
+import { ExportDialog } from "@/components/world/export-dialog";
+import { childrenOf, treeOf } from "@/lib/work-state";
 import { WorkStore } from "@/lib/work-store";
 import { workspaceOf, workspaces } from "@/lib/work";
 import { flagSpot } from "@/server/actions/entries";
@@ -24,7 +27,7 @@ export function Workspace({ data, start }: { data: WorkData; start: Start }) {
   const toast = useToast(), { typeOf, lookOf, types } = useWorld(), { slot, focus, setFocus } = useShell();
   const [store] = useState(() => new WorkStore(data, { fetch: (u, i) => fetch(u, i), store: localStorage, wait: (f, ms) => setTimeout(f, ms), typeIdOf: (k) => types.find((t) => t.key === k)?.id, refused: (m) => toast({ title: "That change wasn’t saved", description: m, error: true }) }));
   const s = useSyncExternalStore(store.subscribe, store.snapshot), root = s.parts.find((p) => p.id === s.id)!, kind = workspaceOf(typeOf(root.typeId), root), views = viewsOf(kind);
-  const [at, setAt] = useState(start), view = views.find((v) => v.value === at.view) ?? views[0], [flagging, setFlagging] = useState<WorkPart | null>(null);
+  const [at, setAt] = useState(start), view = views.find((v) => v.value === at.view) ?? views[0], [flagging, setFlagging] = useState<WorkPart | null>(null), [taking, setTaking] = useState(false);
   const go = useCallback<WorkValue["go"]>((to) => setAt((a) => ({ ...a, ...to })), []);
 
   // The address always names what's open, so a reload or a saved link comes back to it.
@@ -38,6 +41,10 @@ export function Workspace({ data, start }: { data: WorkData; start: Start }) {
     document.addEventListener("visibilitychange", hide); window.addEventListener("beforeunload", leave); window.addEventListener("online", back);
     return () => { document.removeEventListener("visibilitychange", hide); window.removeEventListener("beforeunload", leave); window.removeEventListener("online", back); void store.flush(); };
   }, [store]);
+
+  // Drafts and episodes can leave one at a time; what's open now is offered first.
+  const scripts = kind === "show" ? treeOf(s, root.id).filter((p) => p.key === "episode") : childrenOf(s, root.id, "draft"), open = scripts.find((p) => p.id === at.part) ?? (kind === "show" ? undefined : scripts.at(-1)), signed = kind === "manuscript" || kind === "handbook" || scripts.length > 0;
+  const choices = scripts.length ? [...(kind === "show" ? [{ value: "all", label: "Every episode with a script" }] : []), ...scripts.map((p) => ({ value: p.id, label: p.title || "Untitled" }))].sort((a, b) => Number(b.value === open?.id) - Number(a.value === open?.id)) : undefined;
 
   const value: WorkValue = { store, s, root, kind, view: view.value, part: at.part, go, flag: setFlagging };
   return (
@@ -56,10 +63,14 @@ export function Workspace({ data, start }: { data: WorkData; start: Start }) {
               </nav>
             </>}
             {focus && <h1 className="sr-only">{root.title || "Untitled"}</h1>}
-            <Tooltip label={focus ? "Leave focus" : "Focus"} keys="Ctrl Shift F"><IconButton label={focus ? "Leave focus" : "Focus on the text"} aria-pressed={focus} className="ml-auto" onClick={() => setFocus(!focus)}>{focus ? <ArrowsInIcon /> : <ArrowsOutIcon />}</IconButton></Tooltip>
+            {!focus && <Tooltip label="Export"><IconButton label="Export" className="ml-auto" onClick={() => setTaking(true)}><DownloadSimpleIcon /></IconButton></Tooltip>}
+            <Tooltip label={focus ? "Leave focus" : "Focus"} keys="Ctrl Shift F"><IconButton label={focus ? "Leave focus" : "Focus on the text"} aria-pressed={focus} className={focus ? "ml-auto" : undefined} onClick={() => setFocus(!focus)}>{focus ? <ArrowsInIcon /> : <ArrowsOutIcon />}</IconButton></Tooltip>
           </header>
           {view.show()}
         </div>
+        {taking && <ExportDialog open onOpenChange={setTaking} id={root.id} what="work" choices={choices} secrets={!signed} before={async () => { if (!(await store.flush())) throw new Error("Your last changes haven’t been saved yet, so the file would miss them. Try again in a moment."); }}>
+          {signed && <Field label="Your name as it should appear" help="On the title page. Leave it empty to go without.">{(c) => <Input {...c} maxLength={500} value={root.work.cover?.byline ?? ""} onChange={(e) => store.save(root.id, { work: { cover: { subtitle: root.work.cover?.subtitle ?? "", byline: e.target.value } } })} />}</Field>}
+        </ExportDialog>}
         {flagging && <FlagDialog about={flagging.title || "Untitled"} onClose={() => setFlagging(null)} onSave={async (k, note) => { await store.flush(); await flagSpot({ entryId: flagging.id, kind: k, note, place: "entry" }); void store.reload(); }} />}
       </main>
     </WorkCtx>

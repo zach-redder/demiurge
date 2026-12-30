@@ -17,3 +17,12 @@ export type Uploaded = { id: string; entryId: string; kind: "image" | "audio"; w
 export function upload(file: File) { const form = new FormData(); form.append("file", file); return call<Uploaded>("/api/files", { method: "POST", body: form }); }
 export const fileUrl = (id: string) => `/api/files/${id}`;
 export const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
+
+/** Asks for a file and saves it. Fetched rather than followed, so a failure can be explained where it happened. */
+export async function download(url: string) {
+  let r: Response;
+  try { r = await fetch(url); } catch { throw new Error("The site can’t be reached. Check your connection and try again."); }
+  if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message ?? "Something went wrong. Try again.");
+  const name = /filename\*=UTF-8''([^;]+)/.exec(r.headers.get("content-disposition") ?? "")?.[1], href = URL.createObjectURL(await r.blob()), a = document.createElement("a");
+  a.href = href; a.download = name ? decodeURIComponent(name) : ""; a.click(); window.setTimeout(() => URL.revokeObjectURL(href), 60000);
+}

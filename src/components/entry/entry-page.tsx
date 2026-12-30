@@ -17,6 +17,7 @@ import { Picture } from "@/components/ui/picture";
 import { useToast } from "@/components/ui/toast";
 import { When } from "@/components/ui/when";
 import { useAside, useShell, useWorld } from "@/components/world/context";
+import { ExportDialog } from "@/components/world/export-dialog";
 import { MediaPicker } from "@/components/world/media-picker";
 import { PagePicker } from "@/components/world/page-picker";
 import { TokenInput } from "@/components/world/token-input";
@@ -107,7 +108,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
   const type = typeOf(data.entry.typeId), story = data.story, stage = type?.fields.find((f) => f.key === "status"), releaseId = type?.fields.find((f) => f.key === "release")?.id;
   const [form, setForm] = useState({ title: entry.title, summary: entry.summary, aliases: entry.aliases, canon: entry.canon, accent: entry.accent, icon: entry.icon, imageId: entry.imageId, authorNotes: entry.authorNotes, times: entry.times, fields: entry.fields });
   const [linked, setLinked] = useState(linkedAtStart), [tags, setTags] = useState(base.tags), [editor, setEditor] = useState<Editor | null>(null);
-  const [open, setOpen] = useState<"look" | "image" | "merge" | "type" | "trash" | null>(null), [flagging, setFlagging] = useState<{ about: string; save: (kind: FlagKind, note: string) => Promise<void> } | null>(null);
+  const [open, setOpen] = useState<"look" | "image" | "merge" | "type" | "trash" | "export" | null>(null), [flagging, setFlagging] = useState<{ about: string; save: (kind: FlagKind, note: string) => Promise<void> } | null>(null);
 
   const [saver] = useState(() => {
     let named = [...mentionsIn(entry.body).keys()].sort().join();
@@ -212,7 +213,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
               { label: "Change the type", icon: <SwapIcon />, disabled: Boolean(data.asset), onSelect: () => setOpen("type") },
               "divider",
               { label: "History", icon: <ClockCounterClockwiseIcon />, onSelect: () => router.push(`/e/${id}/history`) },
-              { label: "Export as Markdown", icon: <DownloadSimpleIcon />, onSelect: () => void act(async () => { const a = document.createElement("a"); a.href = `/api/export/${id}`; a.download = ""; a.click(); }, "The export didn’t start") },
+              { label: "Export", icon: <DownloadSimpleIcon />, onSelect: () => setOpen("export") },
               { label: "Merge into another page", icon: <ArrowsMergeIcon />, disabled: Boolean(data.asset), onSelect: () => setOpen("merge") },
               "divider",
               { label: "Move to trash", icon: <TrashIcon />, danger: true, onSelect: () => { if (data.places.length) setOpen("trash"); else trash(); } },
@@ -227,6 +228,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
           </div>
         )}
 
+        {open === "export" && <ExportDialog open onOpenChange={() => setOpen(null)} id={id} what="page" secrets before={async () => { await saver.flush(); if (saver.unsaved) throw new Error("Your last changes haven’t been saved yet, so the file would miss them. Try again in a moment."); }} />}
         {!focus && data.workspace && <div className="mt-4 md:pl-16"><Button asChild look={data.part ? "secondary" : "primary"}><Link href={data.workspace}><PenNibIcon aria-hidden className="size-icon" />Open in the workspace</Link></Button></div>}
 
         {!focus && stage && <div className="mt-4 md:pl-16"><StageStrip stages={stage.options.choices ?? []} value={String(form.fields[stage.id] ?? "")} onChange={(v) => { setForm((x) => ({ ...x, fields: { ...x.fields, [stage.id]: v } })); saver.change({ fields: { [stage.id]: v } }); }} /></div>}

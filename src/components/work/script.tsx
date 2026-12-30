@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/feedback";
 import { Select } from "@/components/ui/pickers";
 import { acrostic, outlineOf, syllables, verseLines } from "@/lib/craft";
 import type { Doc } from "@/lib/doc";
+import { scriptPages } from "@/lib/papers";
 import { childrenOf } from "@/lib/work-state";
 import { lineKinds, type LineKind, type ScriptMode } from "@/lib/work";
 import type { WorkPart } from "@/server/world/work";
@@ -58,10 +59,11 @@ export function ScriptText({ part, mode, label, onEditor, count }: { /** Says ho
   const { root, s } = useWork(), { linked } = useFacts(), [editor, setEditor] = useState<Editor | null>(null), cast = linked(root, "cast");
   const names = useCallback(() => cast.flatMap((id) => s.pages.find((p) => p.id === id)?.title ?? []), [cast, s.pages]);
   const ready = useCallback((e: Editor | null) => { setEditor(e); onEditor?.(e); }, [onEditor]);
+  const pages = useReading(editor, useCallback((doc: Doc) => scriptPages(doc, mode), [mode]), 0);
   return (
     <>
       <PartNotice id={part.id} />
-      {editor && lineKinds[mode] && <div className="sticky top-12 z-10 mb-6 flex items-center gap-4 border-b bg-canvas py-2"><KindPicker editor={editor} mode={mode} /></div>}
+      {editor && lineKinds[mode] && <div className="sticky top-12 z-10 mb-6 flex items-center gap-4 border-b bg-canvas py-2"><KindPicker editor={editor} mode={mode} />{pages > 0 && <span className="ml-auto text-ui-sm tabular-nums text-muted">{pages} {pages === 1 ? "page" : "pages"}{mode === "screenplay" && `, about ${pages} ${pages === 1 ? "minute" : "minutes"}`}</span>}</div>}
       <PartText key={part.id} id={part.id} mode={mode} label={label} names={names} onReady={ready} placeholder="Write the first line" className={mode === "columns" ? "" : "max-w-measure"} />
       <p className="mt-12 max-w-measure border-t pt-3 text-ui-xs text-muted">{count && `${part.words.toLocaleString()} words. `}{keysIn[mode]}</p>
     </>
