@@ -22,7 +22,7 @@ const NONE = "none";
 export function LinkField({ field, value, onChange, self }: { field: FieldDef; value: Linked[]; onChange: (v: Linked[]) => void; self: string }) {
   const [open, setOpen] = useState(false), one = field.kind === "link", limit = field.options.typeIds?.length ? { type: field.options.typeIds } : {};
   return (
-    <div className="grid justify-items-start gap-1">
+    <div className="grid grid-cols-1 justify-items-start gap-1">
       {value.map((v) => (
         <span key={v.id} className="group flex max-w-full items-center gap-1">
           {v.brief ? <EntryLink entry={v.brief} /> : <span className="truncate">{v.title}</span>}

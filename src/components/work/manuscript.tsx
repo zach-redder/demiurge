@@ -15,23 +15,24 @@ import { nounOf, useFacts, usePartMenu, useWork } from "./context";
 import { useWorld } from "@/components/world/context";
 import { PartCard, PartMenu, PartTitle } from "./part-card";
 import { PartNotice, PartText } from "./part-text";
+import { ScriptText } from "./script";
 
 export function Target({ words, target, label = "Word target" }: { words: number; target: number; label?: string }) {
   return target ? <div className="grid gap-1"><Progress label={label} value={Math.min(100, Math.round((words / target) * 100))} /><p className="text-ui-xs tabular-nums text-muted">{words.toLocaleString()} of {target.toLocaleString()} words</p></div> : <p className="text-ui-xs tabular-nums text-muted">{words.toLocaleString()} {words === 1 ? "word" : "words"}</p>;
 }
 
 /** One scene or chapter at a time, with its card beside it. */
-export function Write({ mode = "prose", binder }: { mode?: ScriptMode; binder: string }) {
+export function Write({ mode = "prose", binder, placeholder = "Write, or type [[ to link a page", empty = "Write in small parts and arrange them later. Nothing has to be in order yet." }: { mode?: ScriptMode; binder: string; placeholder?: string; empty?: string }) {
   const { s, root, kind, part, go, store } = useWork(), { typeOf, types } = useWorld(), { number } = useFacts(), kinds = partsIn[`piece:${kind}`] ?? [];
   const all = treeOf(s, root.id).slice(1).filter((p) => p.key !== null && (kinds.includes(p.key) || Object.values(partsIn).some((l) => l.includes(p.key!)))), now = all.find((p) => p.id === part) ?? all.find((p) => p.key === kinds.at(-1)) ?? all[0];
   useEffect(() => { if (now && now.id !== part) go({ part: now.id }); }, [now, part, go]);
-  if (!now) return <Desk><EmptyState icon="feather" title="A blank page" action={<Button look="primary" onClick={() => go({ part: store.add(kinds.at(-1)!, root.id) })}><PlusIcon aria-hidden className="size-4" />Add a {nounOf(types.find((t) => t.key === kinds.at(-1)))}</Button>}>Write in {nounOf(types.find((t) => t.key === kinds.at(-1)))}s and arrange them later. Nothing has to be in order yet.</EmptyState></Desk>;
-  const i = all.indexOf(now), scene = now.key === "scene" || now.key === "episode";
+  if (!now) return <Desk><EmptyState icon="feather" title="A blank page" action={<Button look="primary" onClick={() => go({ part: store.add(kinds.at(-1)!, root.id) })}><PlusIcon aria-hidden className="size-4" />Add a {nounOf(types.find((t) => t.key === kinds.at(-1)))}</Button>}>{empty}</EmptyState></Desk>;
+  const i = all.indexOf(now), scene = now.key === "scene" || now.key === "episode", label = `Text of ${now.title || `this ${nounOf(typeOf(now.typeId))}`}`;
   return (
     <Desk leftName={binder} left={(close) => <Binder label={binder} onOpen={close} />} right={<PartCard part={now} times={scene} beats={scene} summary={scene ? "What happens" : "What this holds"} />}>
-      <PartNotice id={now.id} />
+      {!(mode !== "prose" && now.key === "episode") && <PartNotice id={now.id} />}
       <header className="mb-6 flex items-start gap-3"><div className="min-w-0 grow"><PartTitle part={now} /></div><PartMenu part={now} /></header>
-      <PartText key={now.id} id={now.id} label={`Text of ${now.title || `this ${nounOf(typeOf(now.typeId))}`}`} mode={mode} placeholder="Write, or type [[ to link a page" className="max-w-measure" />
+      {mode !== "prose" && now.key === "episode" ? <ScriptText key={now.id} part={now} mode={mode} label={label} /> : <PartText key={now.id} id={now.id} label={label} placeholder={placeholder} className="max-w-measure" />}
       <footer className="mt-12 flex max-w-measure flex-wrap items-end justify-between gap-4 border-t pt-4">
         <div className="w-menu"><Target words={wordsIn(s, now.id)} target={number(now, "word_target")} /></div>
         <div className="flex gap-2">{all[i - 1] && <Button size="sm" look="quiet" onClick={() => go({ part: all[i - 1].id })}>Previous</Button>}{all[i + 1] && <Button size="sm" look="quiet" onClick={() => go({ part: all[i + 1].id })}>Next</Button>}</div>

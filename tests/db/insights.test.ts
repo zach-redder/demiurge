@@ -75,7 +75,7 @@ describe("a piece's own page", () => {
   it("knows its place in both orders and everyone's age", async () => {
     const v = await storyView(t.db, u, await idOf("The Warden of Cinderwick"), "piece");
     expect(v).toMatchObject({ kind: "piece", year: 3, era: "The Kiln Years", after: "The Sand Quarrel" });
-    if (v?.kind === "piece") { expect(v.cast.find((c) => c.title === "Ilse Varnholt")?.age).toBe("21"); expect(v.beats).toHaveLength(2); }
+    if (v?.kind === "piece") { expect(v.cast.find((c) => c.title === "Ilse Varnholt")?.age).toBe("21"); expect(v.beats).toHaveLength(3); expect(v.beats.map((b) => b.note), "a beat on a scene counts for its novel").toContain("Closer than last time."); }
   });
   it("has nothing to show for a page outside the stories", async () => expect(await storyView(t.db, u, await idOf("Harrowmere"), "moon")).toBeNull());
 });

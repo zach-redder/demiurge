@@ -37,12 +37,12 @@ const remembered = (): Kept => { try { return (JSON.parse(localStorage.getItem(R
 const chooseTool: Tool = { kind: "choose" };
 const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable], [role=dialog], [role=menu], [role=listbox]") !== null;
 
-export function MapViewer({ data, goTo: first }: { data: MapData; goTo: string | null }) {
+export function MapViewer({ data, goTo: first, view: asked }: { data: MapData; goTo: string | null; /** A saved view named in the address */ view: string | null }) {
   const toast = useToast(), { types, calendar, lookOf } = useWorld(), { slot } = useShell(), [start] = useState(remembered);
   const [store] = useState(() => new MapStore(data, { fetch: (u, i) => fetch(u, i), store: localStorage, now: () => Date.now(), wait: (f, ms) => setTimeout(f, ms), typeLook: (id) => types.find((t) => t.id === id)?.mapLook ?? null, refused: (m) => toast({ title: "That change to the map wasn’t kept", description: m, error: true }) }));
   const s = useSyncExternalStore(store.subscribe, store.snapshot), kinds = useMemo<Kinds>(() => new Map(types.map((t) => [t.id, { key: t.key ?? "", mapLook: t.id in s.looks ? s.looks[t.id] : t.mapLook, accent: t.accent }])), [types, s.looks]);
   const [scene, setScene] = useState<MapScene | null>(null), [failed, setFailed] = useState(false), [flat, setFlat] = useState(Boolean(start.flat)), [still, setStill] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const [loose, setLoose] = useState<ViewData>({ ...wholeMap, ...start.view }), [viewId, setViewId] = useState<string | null>(start.viewId ?? null), saved = s.views.find((v) => v.id === viewId), view = saved?.data ?? loose, liveView = saved ? viewId : null;
+  const [loose, setLoose] = useState<ViewData>({ ...wholeMap, ...start.view }), [viewId, setViewId] = useState<string | null>(data.views.some((v) => v.id === asked) ? asked : start.viewId ?? null), saved = s.views.find((v) => v.id === viewId), view = saved?.data ?? loose, liveView = saved ? viewId : null;
   const [at, setMoment] = useState<number | null>(null), [chosen, setChosen] = useState<Chosen | null>(null), [panel, setPanel] = useState<Panel | null>(null), [building, setBuilding] = useState(false), [tool, setTool] = useState<Tool>(chooseTool), [adding, setAdding] = useState(false), [hover, setHover] = useState<{ label: string; x: number; y: number } | null>(null);
   const [plane, setPlane] = useState({ height: 0, snap: true }), [held, setHeld] = useState<{ id: string; at: Vec } | null>(null);
 

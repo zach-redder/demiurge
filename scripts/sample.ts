@@ -14,6 +14,7 @@ import { addLink, createEntry, saveEntry, setLinkField, setTags } from "@/server
 import type { Vec } from "@/lib/map";
 import { changeMap, loadMap } from "@/server/world/map";
 import type { Change } from "@/server/world/map-schemas";
+import { insertSampleWork, samplePieces } from "./sample-work";
 import { addFlag } from "@/server/world/flags";
 import { getCalendar, getRelations, getTypes, getUniverse, saveCalendar } from "@/server/world/universe";
 
@@ -83,6 +84,7 @@ const pages: Page[] = [
     type: "piece", title, canon: "Draft", from, facts: { Medium: medium, Stage: stage, ...(release ? { "Release date": release } : {}), ...(look ? { "Title style": look } : {}), ...(["The Warden of Cinderwick", "Raft Season"].includes(title) ? { Headliner: true } : {}) },
     to: { ...(phase ? { Phase: [phase] } : {}), ...(series ? { Series: [series] } : {}), ...(cast.length ? { Cast: cast } : {}), Settings: [title === "Raft Season" ? "Ostrava Deep" : "Harrowmere"] },
   }))),
+  ...samplePieces.map(([title, medium, summary]): Page => ({ type: "piece", title, summary, canon: "Draft", facts: { Medium: medium, Stage: "Drafting" }, to: { Settings: ["Harrowmere"] } })),
   { type: "convergence", title: "Bell Week", summary: "The novel and the record land two days apart and finish each other’s sentences.", canon: "Draft", to: { Pieces: ["The Warden of Cinderwick", "Bellwater"] } },
   { type: "thread", title: "The bell under the ice", summary: "Something rings when the kiln burns low.", canon: "Draft" },
   { type: "thread", title: "Who sells the sand", summary: "Corin Vale’s supplier, never named.", canon: "Draft" },
@@ -149,6 +151,7 @@ export async function insertSampleWorld(db: Database) {
     for (const [position, [place, a, b, note]] of stops.entries()) await map({ op: "call.put", id: randomUUID(), journeyId: idOf("The Margin runs late"), placeId: idOf(place), arrives: date(["The Kiln Years", a]), leaves: date(["The Kiln Years", b]), note, position });
     await map({ op: "settings", guides: [{ id: randomUUID(), name: "Kilnward", kind: "direction", size: 30, at: [0, 0, 0], toward: [0, 1, 0], color: "pale" }, { id: randomUUID(), name: "The Level", kind: "band", size: 4, at: [14, 0, 4], toward: [50, 0, 0], color: "brass" }],
       stops: [{ id: randomUUID(), at: 60, name: "The first kiln", caption: "One fire on one moon, and everyone could see it." }, { id: randomUUID(), at: 177, name: "The Sand Quarrel", caption: "Nobody would call it a war." }, { id: randomUUID(), at: 220, name: "The Eleven Cold Days", caption: "The Causeway towns go dark together." }] });
+    await insertSampleWork(tx, universeId, types, idOf);
     return made.size;
   });
 }
