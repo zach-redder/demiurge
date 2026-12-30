@@ -1,0 +1,68 @@
+"use client";
+
+import { PlusIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/inputs";
+import { Dialog } from "@/components/ui/overlays";
+import { Combobox } from "@/components/ui/pickers";
+import { useToast } from "@/components/ui/toast";
+import { useWorld } from "@/components/world/context";
+import { EntryLink } from "@/components/world/entry-link";
+import { PagePicker } from "@/components/world/page-picker";
+import { linkPages, unlinkPages } from "@/server/actions/entries";
+import type { EntryLink as Link } from "@/server/world/entries";
+
+/** Links under the name of their relation, as read from this page. */
+export function LinkGroups({ links, headings = "h3", empty }: { links: Link[]; headings?: "h3" | "h4"; empty: string }) {
+  const toast = useToast(), Heading = headings, groups = Map.groupBy(links, (l) => l.relation);
+  if (!links.length) return <p className="text-ui-sm text-muted">{empty}</p>;
+  return (
+    <div className="grid gap-6">
+      {[...groups].map(([name, list]) => (
+        <section key={name}>
+          <Heading className="text-ui-sm font-medium text-muted first-letter:uppercase">{name}</Heading>
+          <ul className="mt-2 grid gap-3">
+            {list.map((l) => (
+              <li key={l.id} className="group text-ui-sm">
+                <span className="flex items-center gap-1">
+                  <EntryLink entry={l.entry} />
+                  {l.origin === "manual" && <button type="button" aria-label={`Remove the link to ${l.entry.title}`} onClick={() => void unlinkPages(l.id).catch(() => toast({ title: "That link wasn’t removed", error: true }))} className="grid size-6 shrink-0 place-items-center rounded-control text-faint opacity-0 transition hover:text-text focus-visible:opacity-100 group-hover:opacity-100 max-md:size-touch max-md:opacity-100"><XIcon aria-hidden className="size-3" /></button>}
+                </span>
+                {l.note && <p className="mt-1 pl-6 text-muted">{l.note}</p>}
+                {l.contexts.map((c) => <p key={c} className="mt-1 border-l-2 pl-4 font-reading text-ui-sm text-muted">{c}</p>)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export function AddLink({ self }: { self: { id: string; title: string } }) {
+  const { relations } = useWorld(), toast = useToast();
+  const [open, setOpen] = useState(false), [picking, setPicking] = useState(false), [target, setTarget] = useState<{ id: string; title: string } | null>(null), [relation, setRelation] = useState(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false);
+  // One choice for each way of reading a relation, so nobody has to think about direction.
+  const options = relations.filter((r) => r.key !== "mentions").flatMap((r) => [{ value: `${r.id}>`, label: r.name }, ...(r.inverse === r.name ? [] : [{ value: `${r.id}<`, label: r.inverse }])]);
+  const chosen = relation || options.find((o) => o.label === "related to")?.value || options[0]?.value || "";
+  const save = async () => {
+    if (!target) return;
+    setBusy(true);
+    try { await linkPages({ sourceId: self.id, targetId: target.id, relationTypeId: chosen.slice(0, -1), backwards: chosen.endsWith("<"), note: note.trim() }); setOpen(false); setTarget(null); setNote(""); }
+    catch { toast({ title: "That link wasn’t saved", description: "Try again.", error: true }); } finally { setBusy(false); }
+  };
+  return (
+    <>
+      <Button size="sm" onClick={() => setOpen(true)}><PlusIcon aria-hidden className="size-4" />Add a link</Button>
+      <Dialog open={open} onOpenChange={setOpen} title="Add a link" footer={<Button look="primary" disabled={!target} loading={busy} onClick={() => void save()}>Add link</Button>}>
+        <div className="grid gap-4">
+          <Field label={`${self.title} is…`}>{(c) => <Combobox {...c} label="Relation" options={options} value={chosen} onChange={setRelation} placeholder="Choose a relation" empty="No relation has that name. Add one in Settings." />}</Field>
+          <Field label="Page">{(c) => <Button {...c} onClick={() => setPicking(true)}>{target?.title ?? "Choose a page"}</Button>}</Field>
+          <Field label="Note" help="Anything worth remembering about this link">{(c) => <Input {...c} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
+        </div>
+      </Dialog>
+      <PagePicker open={picking} onOpenChange={setPicking} title="Link to" exclude={[self.id]} onPick={setTarget} />
+    </>
+  );
+}

@@ -4,11 +4,12 @@ import { Sky } from "./atmosphere";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 
-export type SaveState = "saved" | "saving" | "offline";
+export type SaveState = "saved" | "saving" | "offline" | "stopped";
 const saves = {
   saved: { text: "Saved", Glyph: CheckIcon, cls: "text-muted" },
   saving: { text: "Saving", Glyph: CircleNotchIcon, cls: "text-muted" },
   offline: { text: "Not saving", Glyph: WifiSlashIcon, cls: "text-ember" },
+  stopped: { text: "Not saved", Glyph: WarningCircleIcon, cls: "text-ember" },
 };
 export function SaveIndicator({ state }: { state: SaveState }) {
   const { text, Glyph, cls } = saves[state];

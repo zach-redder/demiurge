@@ -1,0 +1,167 @@
+"use client";
+
+import { CodeIcon, FlagIcon, LinkIcon, LinkBreakIcon, TextBIcon, TextItalicIcon, TextStrikethroughIcon } from "@phosphor-icons/react/dist/ssr";
+import type { Editor, JSONContent } from "@tiptap/core";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
+import { BubbleMenu } from "@tiptap/react/menus";
+import { useRouter } from "next/navigation";
+import { Popover as RPopover } from "radix-ui";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Button, IconButton } from "@/components/ui/button";
+import { cx } from "@/components/ui/cx";
+import { Field, Input } from "@/components/ui/inputs";
+import { Dialog, floating } from "@/components/ui/overlays";
+import { useToast } from "@/components/ui/toast";
+import { BriefPreview } from "@/components/world/entry-link";
+import { MediaPicker } from "@/components/world/media-picker";
+import { PagePicker } from "@/components/world/page-picker";
+import { getBrief } from "@/components/world/use-brief";
+import type { Brief } from "@/components/world/context";
+import { messageOf, upload } from "@/lib/api";
+import type { Doc } from "@/lib/doc";
+import { videoEmbed } from "@/lib/video";
+import { addVideo } from "@/server/actions/entries";
+import { extensions } from "./extensions";
+import { Suggestions } from "./suggest";
+import { ToolsContext, type Tools } from "./tools";
+
+export type { Editor };
+type Props = {
+  value: Doc | null; label: string; editable?: boolean; placeholder?: string; className?: string;
+  onChange?: (read: () => Doc) => void; onReady?: (editor: Editor | null) => void; onFlag?: (quote: string, apply: (id: string, kind: string) => void) => void; onFlagClick?: (id: string, at: HTMLElement) => void;
+};
+
+export function RichText({ value, label, editable = true, placeholder, className, onChange, onReady, onFlag, onFlagClick }: Props) {
+  const router = useRouter(), toast = useToast(), latest = useRef({ onChange, onFlagClick });
+  useEffect(() => { latest.current = { onChange, onFlagClick }; });
+  const [media, setMedia] = useState<{ kind: "image" | "audio"; multiple: boolean; use: (ids: string[]) => void } | null>(null);
+  const [page, setPage] = useState<{ title: string; use: (id: string) => void } | null>(null);
+  const [video, setVideo] = useState<{ use: (v: { assetId: string; url: string }) => void } | null>(null);
+  const tools = useMemo<Tools>(() => ({ media: (kind, multiple, use) => setMedia({ kind, multiple, use }), page: (title, use) => setPage({ title, use }), video: (use) => setVideo({ use }) }), []);
+
+  const addFiles = async (e: Editor, files: File[], pos: number) => {
+    for (const f of files) try {
+      const a = await upload(f);
+      e.chain().insertContentAt(Math.min(pos, e.state.doc.content.size), { type: a.kind, attrs: { assetId: a.id } }).run();
+    } catch (error) { toast({ title: `${f.name} wasn’t added`, description: messageOf(error), error: true }); }
+  };
+  const self = useRef<Editor | null>(null);
+  const editor = useEditor({
+    immediatelyRender: false, editable, content: (value ?? undefined) as JSONContent | undefined,
+    extensions: useMemo(() => [...extensions(placeholder), ...(editable ? [Suggestions] : [])], [placeholder, editable]),
+    editorProps: {
+      attributes: { class: cx("prose outline-none", className), "aria-label": label, ...(editable ? { role: "textbox", "aria-multiline": "true" } : { role: "document" }) },
+      handleClick: (_, __, event) => {
+        const link = (event.target as HTMLElement).closest("a"), flag = (event.target as HTMLElement).closest<HTMLElement>("mark[data-flag]");
+        if (link?.hasAttribute("data-mention") && event.button === 0) { event.preventDefault(); if (event.ctrlKey || event.metaKey) window.open(link.href, "_blank", "noopener"); else router.push(new URL(link.href).pathname); return true; }
+        if (link && (event.ctrlKey || event.metaKey || !editable)) { window.open(link.href, "_blank", "noopener,noreferrer"); return true; }
+        if (flag) latest.current.onFlagClick?.(flag.dataset.flag!, flag);
+        return false;
+      },
+      handlePaste: (view, event) => {
+        const e = self.current, files = [...(event.clipboardData?.files ?? [])].filter((f) => /^(image|audio)\//.test(f.type)), text = event.clipboardData?.getData("text/plain").trim() ?? "";
+        if (!e || !editable) return false;
+        // Word and web pages put a picture of the text beside the text itself; the text wins.
+        if (files.length && !text) { void addFiles(e, files, view.state.selection.to); return true; }
+        if (/^\S+$/.test(text) && videoEmbed(text) && view.state.selection.empty) {
+          void addVideo(text).then((r) => { if (r.id) e.chain().focus().insertContent({ type: "video", attrs: { assetId: r.id, url: text } }).run(); else e.chain().focus().insertContent(text).run(); }).catch(() => e.chain().focus().insertContent(text).run());
+          return true;
+        }
+        return false;
+      },
+      handleDrop: (view, event, _slice, moved) => {
+        const files = [...(event.dataTransfer?.files ?? [])];
+        if (moved || !files.length || !editable || !self.current) return false;
+        event.preventDefault();
+        void addFiles(self.current, files, view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? view.state.doc.content.size);
+        return true;
+      },
+    },
+    onUpdate: ({ editor: e }) => latest.current.onChange?.(() => e.getJSON() as Doc),
+  }, [editable]);
+  useEffect(() => { self.current = editor; onReady?.(editor); return () => onReady?.(null); }, [editor, onReady]);
+
+  return (
+    <ToolsContext.Provider value={tools}>
+      <MentionHover>
+        <EditorContent editor={editor} className={editable ? "min-h-menu" : undefined} />
+      </MentionHover>
+      {editor && editable && <Toolbar editor={editor} onFlag={onFlag} />}
+      {media && <MediaPicker open onOpenChange={(o) => { if (!o) setMedia(null); }} kind={media.kind} multiple={media.multiple} onPick={media.use} />}
+      {page && <PagePicker open onOpenChange={(o) => { if (!o) setPage(null); }} title={page.title} onPick={(e) => page.use(e.id)} />}
+      {video && <VideoDialog onClose={() => setVideo(null)} onAdd={video.use} />}
+    </ToolsContext.Provider>
+  );
+}
+
+function VideoDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (v: { assetId: string; url: string }) => void }) {
+  const [url, setUrl] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  const add = async () => {
+    setBusy(true);
+    try { const r = await addVideo(url.trim()); if (r.id) { onClose(); onAdd({ assetId: r.id, url: url.trim() }); } else setError(r.error ?? ""); } catch (e) { setError(messageOf(e)); } finally { setBusy(false); }
+  };
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }} title="Add a video">
+      <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void add(); }}>
+        <Field label="Link" help="From YouTube, Instagram or TikTok" error={error || undefined}>{(c) => <Input {...c} type="url" autoFocus value={url} onChange={(e) => { setUrl(e.target.value); setError(""); }} />}</Field>
+        <Button type="submit" look="primary" loading={busy} disabled={!url.trim()} className="justify-self-end">Add video</Button>
+      </form>
+    </Dialog>
+  );
+}
+
+function Toolbar({ editor, onFlag }: { editor: Editor; onFlag: Props["onFlag"] }) {
+  const [linking, setLinking] = useState<string | null>(null);
+  const on = useEditorState({ editor, selector: ({ editor: e }) => ({ bold: e.isActive("bold"), italic: e.isActive("italic"), strike: e.isActive("strike"), code: e.isActive("code"), link: (e.getAttributes("link").href as string | undefined) ?? "" }) });
+  const mark = (label: string, active: boolean, run: () => void, icon: React.ReactNode) => <IconButton label={label} aria-pressed={active} onMouseDown={(e) => e.preventDefault()} onClick={run}>{icon}</IconButton>;
+  const flag = () => {
+    const { from, to } = editor.state.selection, quote = editor.state.doc.textBetween(from, to, " ", (n) => String(n.attrs.label || n.attrs.title || ""));
+    onFlag?.(quote, (id, kind) => editor.chain().focus().setTextSelection({ from, to: Math.min(to, editor.state.doc.content.size) }).setMark("flag", { id, kind }).setTextSelection(to).run());
+  };
+  return (
+    <BubbleMenu editor={editor} options={{ placement: "top", offset: 8 }} shouldShow={({ editor: e, state }) => e.isEditable && !state.selection.empty && !e.isActive("codeBlock") && !("node" in state.selection)} className="z-30">
+      <div role="toolbar" aria-label="Format" className="flex items-center gap-1 rounded-card border bg-overlay p-1 font-ui shadow-overlay">
+        {linking !== null ? (
+          <form className="flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); const href = linking.trim(); if (href) editor.chain().focus().extendMarkRange("link").setLink({ href: /^[a-z][a-z\d+.-]*:/i.test(href) ? href : `https://${href}` }).run(); setLinking(null); }}>
+            <Input aria-label="Web address" autoFocus value={linking} onChange={(e) => setLinking(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setLinking(null); editor.commands.focus(); } }} placeholder="https://" />
+            <Button type="submit" size="sm">Link</Button>
+          </form>
+        ) : (
+          <>
+            {mark("Bold", on.bold, () => editor.chain().focus().toggleBold().run(), <TextBIcon />)}
+            {mark("Italic", on.italic, () => editor.chain().focus().toggleItalic().run(), <TextItalicIcon />)}
+            {mark("Strike through", on.strike, () => editor.chain().focus().toggleStrike().run(), <TextStrikethroughIcon />)}
+            {mark("Code", on.code, () => editor.chain().focus().toggleCode().run(), <CodeIcon />)}
+            {on.link ? mark("Remove the link", true, () => editor.chain().focus().extendMarkRange("link").unsetLink().run(), <LinkBreakIcon />) : mark("Link to a web page", false, () => setLinking(""), <LinkIcon />)}
+            {onFlag && mark("Flag", false, flag, <FlagIcon />)}
+          </>
+        )}
+      </div>
+    </BubbleMenu>
+  );
+}
+
+/** One preview card shared by every link in the text, instead of one per link. */
+function MentionHover({ children }: { children: React.ReactNode }) {
+  const [shown, setShown] = useState<{ el: HTMLElement; brief: Brief } | null>(null), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const later = (run: () => void, wait: number) => { clearTimeout(timer.current); timer.current = setTimeout(run, wait); };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const anchor = useMemo(() => ({ current: shown?.el ?? null }), [shown]);
+  return (
+    <div
+      onMouseOver={(e) => { const el = (e.target as HTMLElement).closest<HTMLElement>("a[data-mention]"), id = el?.getAttribute("href")?.split("/").pop(); if (el && id) later(() => void getBrief(id).then((brief) => { if (brief && el.isConnected) setShown({ el, brief }); }), 300); }}
+      onMouseOut={(e) => { if ((e.target as HTMLElement).closest("a[data-mention]")) later(() => setShown(null), 200); }}
+      onKeyDown={() => { if (shown) setShown(null); }}
+    >
+      {children}
+      <RPopover.Root open={Boolean(shown)} onOpenChange={(o) => { if (!o) setShown(null); }}>
+        <RPopover.Anchor virtualRef={anchor as React.RefObject<HTMLElement>} />
+        <RPopover.Portal>
+          <RPopover.Content sideOffset={8} align="start" collisionPadding={8} aria-label="Page preview" onOpenAutoFocus={(e) => e.preventDefault()} onCloseAutoFocus={(e) => e.preventDefault()} onMouseEnter={() => clearTimeout(timer.current)} onMouseLeave={() => later(() => setShown(null), 200)} className={cx(floating, "w-list p-4 font-ui")}>
+            {shown && <BriefPreview entry={shown.brief} />}
+          </RPopover.Content>
+        </RPopover.Portal>
+      </RPopover.Root>
+    </div>
+  );
+}

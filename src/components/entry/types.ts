@@ -1,0 +1,10 @@
+import type { Doc } from "@/lib/doc";
+import type { Canon } from "@/lib/world";
+import type { AssetDetails } from "@/server/world/assets";
+import type { EntryLink } from "@/server/world/entries";
+import type { Flag } from "@/server/world/flags";
+
+export type EntryData = {
+  entry: { id: string; typeId: string; title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, unknown>; authorNotes: string; canon: Canon; accent: string | null; icon: string | null; imageId: string | null; version: number; pinned: boolean; createdAt: Date; updatedAt: Date };
+  links: EntryLink[]; tags: string[]; flags: Flag[]; asset: AssetDetails | null;
+};

@@ -1,7 +1,7 @@
 import type { Accent } from "@/components/ui/cx";
+import type { Canon } from "./world";
 
 /** An invented world for the component sheet, tests and local demos. Never the owner's own work. */
-export type Canon = "Brainstorm" | "Draft" | "Canon" | "Retired";
 export type SampleType = { name: string; icon: string; accent: Accent; face: "display" | "reading" };
 export type SampleEntry = {
   id: string; title: string; type: keyof typeof sampleTypes; summary: string; canon: Canon; tags: string[];

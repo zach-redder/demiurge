@@ -1,9 +1,13 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { CircleDashedIcon, CircleHalfIcon, CircleIcon, MinusCircleIcon } from "@phosphor-icons/react/dist/ssr";
-import type { Canon, SampleType } from "@/lib/sample-world";
+import type { Canon } from "@/lib/world";
 import { titleFace } from "@/lib/title-face";
 import { cx, type Accent } from "./cx";
 import { Icon } from "./icon";
+
+/** How a type looks. An entry may bring its own icon and color. */
+export type TypeLook = { name: string; icon: string; accent: Accent; face: "display" | "reading" };
 
 const canonLook: Record<Canon, { accent: Accent; Shape: typeof CircleIcon; weight: "fill" | "regular" }> = {
   Brainstorm: { accent: "violet", Shape: CircleDashedIcon, weight: "regular" },
@@ -27,7 +31,7 @@ export const Tag = ({ children }: { children: ReactNode }) => (
   <span className="inline-flex h-6 items-center rounded-full border border-line bg-raised px-2 text-ui-xs text-muted">{children}</span>
 );
 
-export const TypeMark = ({ type, size = "md" }: { type: SampleType; size?: "md" | "lg" }) => (
+export const TypeMark = ({ type, size = "md" }: { type: TypeLook; size?: "md" | "lg" }) => (
   <span
     data-accent={type.accent}
     title={type.name}
@@ -49,13 +53,13 @@ const titleSizes = {
   lg: { display: "text-display-sm md:text-display", reading: "text-title-sm md:text-title" },
 };
 export function EntryTitle({ title, type, size = "sm", as: As = "h3", className }: {
-  title: string; type: SampleType; size?: keyof typeof titleSizes; as?: "h1" | "h2" | "h3" | "p"; className?: string;
+  title: string; type: TypeLook; size?: keyof typeof titleSizes; as?: "h1" | "h2" | "h3" | "p"; className?: string;
 }) {
   const face = titleFace(title, type.face);
   return <As className={cx("font-semibold", face === "display" ? "font-display" : "font-reading", titleSizes[size][face], className)}>{title}</As>;
 }
 
-export function EntrySummary({ title, type, summary, canon }: { title: string; type: SampleType; summary: string; canon: Canon }) {
+export function EntrySummary({ title, type, summary, canon }: { title: string; type: TypeLook; summary: string; canon: Canon }) {
   return (
     <div className="flex gap-3">
       <TypeMark type={type} />
@@ -72,9 +76,9 @@ export function EntrySummary({ title, type, summary, canon }: { title: string; t
 }
 
 export const EntryCard = ({ href, ...entry }: { href: string } & Parameters<typeof EntrySummary>[0]) => (
-  <a href={href} data-accent={entry.type.accent} className="accent-light block rounded-card border bg-panel p-4 shadow-lit transition hover:border-accent-line hover:bg-raised hover:shadow-glow active:translate-y-px">
+  <Link href={href} data-accent={entry.type.accent} className="accent-light block rounded-card border bg-panel p-4 shadow-lit transition hover:border-accent-line hover:bg-raised hover:shadow-glow active:translate-y-px">
     <EntrySummary {...entry} />
-  </a>
+  </Link>
 );
 
 export const InfoBox = ({ rows, label }: { rows: { label: string; value: ReactNode }[]; label: string }) => (

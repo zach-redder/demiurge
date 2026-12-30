@@ -87,6 +87,7 @@
   --container-dialog: 480px;
   --container-palette: 640px;
   --container-measure: 68ch;
+  --container-focus: 80ch;
   --container-page: 1120px;
 
   --breakpoint-md: 768px;
