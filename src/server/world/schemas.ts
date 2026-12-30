@@ -1,11 +1,13 @@
 import { z } from "zod";
 import type { Doc } from "@/lib/doc";
+import { cardFrames, workspaces, type CardFrame, type Workspace } from "@/lib/work";
 import { canons, credits, fieldKinds, flagKinds, flagPlaces, type FieldKind, type FlagKind, type CreditKind, type ViewFilters } from "@/lib/world";
 
 /** What the browser may send. Everything is checked here before it reaches the database. */
 export const id = z.uuid();
 export const accent = z.enum(["brass", "teal", "violet", "ember", "pale", "faint"]);
 const line = (max: number) => z.string().max(max);
+const keysOf = <K extends string>(o: Record<K, unknown>) => z.enum(Object.keys(o) as [K, ...K[]]);
 
 const MAX_DEPTH = 60;
 const okDoc = (n: unknown, depth = 0): n is Doc => {
@@ -26,24 +28,30 @@ export const calendar = z.strictObject({
 /** A real calendar day, such as 2031-06-14. */
 export const day = z.iso.date();
 
+export const work = z.strictObject({
+  frame: keysOf<CardFrame>(cardFrames), reading: z.enum(["ltr", "rtl"]), constraint: line(4000), workspace: keysOf<Workspace>(workspaces), mapView: line(80),
+  titles: z.array(z.strictObject({ id, text: line(500), chosen: z.boolean() })).max(200), checklist: z.array(z.strictObject({ id, text: line(500), done: z.boolean() })).max(200),
+  palette: z.array(z.strictObject({ id, name: line(120), hex: z.string().regex(/^#[0-9a-f]{6}$/i) })).max(60), cover: z.strictObject({ subtitle: line(500), byline: line(500) }),
+}).partial();
+
+
 export const patch = z.strictObject({
   title: line(500), aliases: z.array(line(300)).max(100), summary: line(4000), body: doc.nullable(), fields: z.record(id, z.union([line(50_000), z.number(), z.boolean(), z.null()])),
-  authorNotes: line(200_000), times, canon: z.enum(canons), typeId: id, accent: accent.nullable(), icon: line(40).nullable(), imageId: id.nullable(),
+  authorNotes: line(200_000), times, work, canon: z.enum(canons), typeId: id, accent: accent.nullable(), icon: line(40).nullable(), imageId: id.nullable(),
 }).partial();
-export const save = z.strictObject({ version: z.number().int().positive(), patch: patch.optional(), links: z.record(id, z.array(id).max(500)).optional() });
+export const save = z.strictObject({ version: z.number().int().positive(), patch: patch.optional(), links: z.record(id, z.array(id).max(500)).optional(), day: day.optional() });
 
 export const filters = z.object({
   q: line(300), type: z.array(id), tag: z.array(line(100)), canon: z.array(z.enum(canons)), linksTo: id, section: line(40), sort: z.enum(["recent", "title"]),
 }).partial() satisfies z.ZodType<ViewFilters>;
 
-const keysOf = <K extends string>(o: Record<K, unknown>) => z.enum(Object.keys(o) as [K, ...K[]]);
 export const flagKind = keysOf<FlagKind>(flagKinds);
 export const flag = z.strictObject({ id: id.optional(), entryId: id, kind: flagKind, note: line(2000), place: z.enum(flagPlaces), fieldId: id.optional(), quote: line(2000).optional() });
 export const creditPatch = z.strictObject({ credit: keysOf<CreditKind>(credits), creatorId: id.nullable(), tool: line(200), prompt: line(20_000), license: line(2000), madeOn: line(40) }).partial();
 export const type = z.strictObject({ name: line(80).trim().min(1), plural: line(80).trim().min(1), section: line(40), group: line(40), icon: line(40), accent, face: z.enum(["display", "reading"]) });
 export const field = z.strictObject({
   label: line(80).trim().min(1), kind: keysOf<FieldKind>(fieldKinds), secret: z.boolean(),
-  options: z.strictObject({ choices: z.array(line(120)).max(100), typeIds: z.array(id), relationTypeId: id, inverse: z.boolean() }).partial(),
+  options: z.strictObject({ choices: z.array(line(120)).max(100), typeIds: z.array(id), relationTypeId: id, inverse: z.boolean(), workspaces: z.record(line(120), keysOf<Workspace>(workspaces)) }).partial(),
 });
 export const relation = z.strictObject({ name: line(80).trim().min(1), inverse: line(80).trim().min(1) });
 

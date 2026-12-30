@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/icon";
 import { HitRow } from "@/components/world/page-picker";
 import { useWorld } from "@/components/world/context";
 import { call, toParams } from "@/lib/api";
+import { standsAlone } from "@/lib/work";
 import { createPage } from "@/server/actions/entries";
 import type { Hit } from "@/server/world/search";
 import { useTools, type Tools } from "./tools";
@@ -64,7 +65,7 @@ function LinkList({ items, query, command, ref }: LinkProps) {
   const rows = useMemo<Row[]>(() => {
     if (naming) {
       const make = async (typeId: string) => { try { remember(typeId); setFailed(false); command(await createPage({ typeId, title: name, stub: true })); } catch { setFailed(true); } };
-      return types.filter((t) => t.key !== "asset" && t.name.toLowerCase().includes(naming.filter.toLowerCase())).sort((a, b) => Number(b.id === lastType) - Number(a.id === lastType))
+      return types.filter((t) => standsAlone(t) && t.name.toLowerCase().includes(naming.filter.toLowerCase())).sort((a, b) => Number(b.id === lastType) - Number(a.id === lastType))
         .map((t) => ({ key: t.id, run: () => void make(t.id), node: <><span data-accent={t.accent} className="text-accent"><Icon name={t.icon} /></span>{t.name}</> }));
     }
     const hits = found?.hits ?? [], same = hits.some((h) => h.title.toLowerCase() === name.toLowerCase());

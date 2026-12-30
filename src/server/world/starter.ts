@@ -1,6 +1,7 @@
 import type { Accent } from "@/components/ui/cx";
 import type { Look, PathLook } from "@/lib/map";
 import { titleStyles } from "@/lib/story";
+import { PART, starterWorkspaces } from "@/lib/work";
 import type { FieldKind } from "@/lib/world";
 
 /** What a new universe starts with. After that it is data the owner edits; none of this is read again. */
@@ -41,10 +42,15 @@ export const starterRelations: [key: string, name: string, inverse: string][] = 
   ["travels", "travels on", "undertaken by"],
   ["calls_at", "calls at", "visited by"],
   ["serves", "serves", "served by"],
+  ["gathers", "gathers", "gathered in"],
+  ["seen_through", "seen through", "point of view of"],
+  ["hidden_in", "hidden in", "hides"],
+  ["unlocks", "unlocks", "unlocked by"],
+  ["uses", "uses", "used by"],
 ];
 
 /** Goes up when something is added below. Universes that already exist are then offered what is marked with a newer number, once. */
-export const STARTER_VERSION = 3;
+export const STARTER_VERSION = 4;
 
 export type StarterField = { /** For facts the timelines read */ key?: string; since?: number; label: string; kind: FieldKind; choices?: string[]; to?: string[]; relation?: string; inverse?: boolean; secret?: boolean };
 export type StarterType = {
@@ -57,9 +63,12 @@ const one = (label: string, relation: string, to: string[]): StarterField => ({ 
 const many = (label: string, relation: string, to: string[], inverse?: boolean): StarterField => ({ label, kind: "links", relation, to, inverse });
 const pick = (label: string, ...choices: string[]): StarterField => ({ label, kind: "choice", choices });
 
+const number = (label: string): StarterField => ({ label, kind: "number" });
+
 const keyed = (key: string, f: StarterField, since?: number): StarterField => ({ ...f, key, since });
 const style = keyed("title_style", pick("Title style", ...titleStyles), 2);
 
+const part = (key: string, name: string, icon: string, accent: Accent, fields: StarterField[] = [], plural?: string): StarterType => ({ since: 4, key, name, plural, group: "Inside a piece", section: "", icon, accent, face: "reading", layout: PART, fields });
 const worldSections = ["Overview", "Geography", "Peoples and cultures", "History", "Politics", "Economy", "Places of note", "In the stories"];
 const settled = [text("Climate"), text("Day length"), text("Population"), many("Rulers", "leads", ["faction", "house", "character"], true), text("Resources")];
 const places = ["region", "system", "world", "moon", "station"];
@@ -110,11 +119,12 @@ export const starterTypes: StarterType[] = [
   { key: "era", name: "Era", group: "Lore", section: "lore", icon: "hourglass", accent: "brass" },
   // Story
   { key: "piece", name: "Content piece", group: "Story", section: "stories", icon: "book", accent: "brass", face: "reading", layout: "piece", fields: [
-    keyed("medium", pick("Medium", "Novel", "Novella", "Short story", "Film", "Short film", "TV show", "YouTube video", "Comic", "Card game", "Board game", "Video game", "Song", "Score", "Poem", "ARG", "Map", "Art print", "Handbook", "Website")),
+    keyed("medium", pick("Medium", ...Object.keys(starterWorkspaces))),
     keyed("status", pick("Stage", "Idea", "Outline", "Drafting", "Revising", "Done", "Released"), 2),
     keyed("release", { label: "Release date", kind: "when" }, 2), keyed("phase", one("Phase", "part_of", ["phase"]), 2),
     keyed("series", one("Series", "part_of", ["series"])), keyed("settings", many("Settings", "set_in", places)), keyed("cast", many("Cast", "appears_in", ["character"], true)), keyed("sequel", one("Sequel to", "sequel_to", ["piece"])),
     keyed("logline", long("Logline")), keyed("pitch", long("Pitch"), 2), keyed("headliner", { label: "Headliner", kind: "boolean" }, 2), style, keyed("research", many("Research", "related", ["research"]), 2),
+    keyed("word_target", number("Word target"), 4), keyed("daily_target", number("Words a day"), 4), keyed("deadline", { label: "Finish by", kind: "date" }, 4),
   ] },
   { key: "series", name: "Series", plural: "Series", group: "Story", section: "stories", icon: "books", accent: "brass", face: "reading", fields: [style] },
   { key: "phase", name: "Phase", group: "Story", section: "stories", icon: "stack", accent: "violet", face: "reading", fields: [keyed("opens", { label: "Opens", kind: "when" }, 2), keyed("closes", { label: "Closes", kind: "when" }, 2)] },
@@ -122,7 +132,28 @@ export const starterTypes: StarterType[] = [
   { key: "thread", name: "Plot thread", group: "Story", section: "stories", icon: "path", accent: "teal", face: "reading" },
   { key: "reveal", name: "Reveal", group: "Story", section: "stories", icon: "eye", accent: "ember", face: "reading" },
   { key: "scene_idea", name: "Scene idea", group: "Story", section: "stories", icon: "film", accent: "pale", face: "reading", fields: [one("Might belong to", "part_of", ["piece"])] },
+  { since: 4, key: "motif", name: "Motif", group: "Story", section: "stories", icon: "music", accent: "violet", face: "reading", fields: [many("Stands for", "related", [])] },
+  // Inside a piece. Kept out of the section lists, because each belongs to something.
+  part("chapter", "Chapter", "book", "brass", [keyed("word_target", number("Word target"))]),
+  part("scene", "Scene", "feather", "pale", [keyed("pov", one("Point of view", "seen_through", ["character"])), keyed("place", one("Place", "set_in", places)), keyed("goal", long("Goal")), keyed("word_target", number("Word target"))]),
+  part("draft", "Draft", "scroll", "brass"),
+  part("season", "Season", "stack", "violet"),
+  part("episode", "Episode", "film", "pale", [keyed("logline", long("Logline"))]),
+  part("beat_card", "Beat card", "note", "teal", [keyed("act", pick("Act", "Act one", "Act two", "Act three"))]),
+  part("shot", "Shot", "camera", "pale", [keyed("scene", text("Scene")), keyed("size", pick("Size", "Extreme wide", "Wide", "Full", "Medium", "Close-up", "Extreme close-up", "Insert")), keyed("angle", pick("Angle", "Eye level", "Low", "High", "Overhead", "Dutch", "Point of view")), keyed("move", pick("Movement", "Still", "Pan", "Tilt", "Push in", "Pull out", "Tracking", "Handheld", "Crane")), keyed("seconds", number("Seconds")), keyed("sound", text("Sound"))]),
+  part("card", "Card", "stack", "violet", [keyed("cost", text("Cost")), keyed("kind", pick("Kind", "Character", "Place", "Item", "Event", "Action")), keyed("rules", long("Rules text")), keyed("flavor", long("Flavor text")), keyed("rarity", pick("Rarity", "Common", "Uncommon", "Rare", "Mythic")), keyed("number", text("Set number")), keyed("copies", number("Copies")), keyed("keywords", many("Keywords", "uses", ["keyword"])), keyed("shows", many("Shows", "shows", [])), keyed("balance", long("Balance notes"))]),
+  part("keyword", "Keyword", "tag", "teal", [keyed("rules", long("What it does"))]),
+  part("component", "Component", "cube", "ember", [keyed("quantity", number("Quantity")), keyed("kind", pick("Kind", "Board", "Cards", "Tokens", "Dice", "Pieces", "Tiles", "Rulebook", "Box")), keyed("size", text("Size and material"))]),
+  part("playtest", "Playtest", "gamepad", "pale", [keyed("date", { label: "Played on", kind: "date" }), keyed("players", text("Players")), keyed("result", long("Result")), keyed("changes", long("What to change"))]),
+  part("section", "Section", "scroll", "faint"),
+  part("mechanic", "Mechanic", "gear", "teal", [keyed("purpose", long("What it’s for"))]),
+  part("area", "Area or level", "map", "pale", [keyed("place", one("In the world", "set_in", places)), keyed("goal", long("What the player does"))], "Areas and levels"),
+  part("quest", "Quest", "flag", "ember", [keyed("giver", one("Given by", "related", ["character"])), keyed("where", many("Where", "set_in", ["area", ...places])), keyed("goal", long("Goal")), keyed("reward", text("Reward"))]),
+  part("clue", "Clue", "puzzle", "ember", [keyed("hidden_in", many("Hidden in", "hidden_in", [])), keyed("spot", text("Exactly where")), keyed("solution", { label: "Solution", kind: "long", secret: true }), keyed("unlocks", many("Unlocks", "unlocks", ["clue"])), keyed("reveal", one("Leads to", "reveals", ["reveal"]))]),
+  part("web_page", "Web page", "globe", "pale", [keyed("path", text("Address")), keyed("shows", many("Shows", "shows", []))]),
+  part("reference_sheet", "Reference sheet", "palette", "teal", [keyed("features", long("Distinguishing features")), keyed("prompt", long("Prompt wording")), keyed("avoid", long("What to avoid"))]),
   // Workshop
+  { since: 4, key: "style_guide", name: "Style guide", group: "Workshop", section: "workshop", icon: "palette", accent: "brass", face: "reading", layout: "style", fields: [keyed("mood", long("Mood")), keyed("lighting", long("Lighting")), keyed("prompt", long("Prompt wording")), keyed("avoid", long("What to avoid"))] },
   { key: "brainstorm", name: "Brainstorm", group: "Workshop", section: "workshop", icon: "lightbulb", accent: "violet", face: "reading" },
   { key: "inbox", name: "Inbox note", group: "Workshop", section: "workshop", icon: "tray", accent: "faint", face: "reading" },
   { key: "research", name: "Research note", group: "Workshop", section: "workshop", icon: "archive", accent: "faint", face: "reading", fields: [text("Source")] },

@@ -12,7 +12,7 @@ export const exportedTables = {
   universes: schema.universes, entryTypes: schema.entryTypes, typeFields: schema.typeFields, relationTypes: schema.relationTypes, entries: schema.entries, links: schema.links,
   tags: schema.tags, entryTags: schema.entryTags, revisions: schema.revisions, assets: schema.assets, assetUses: schema.assetUses, flags: schema.flags,
   savedViews: schema.savedViews, importBatches: schema.importBatches, tasks: schema.tasks, commissions: schema.commissions, appSettings: schema.appSettings,
-  mapObjects: schema.mapObjects, mapStyles: schema.mapStyles, mapLayers: schema.mapLayers, mapViews: schema.mapViews,
+  mapObjects: schema.mapObjects, mapStyles: schema.mapStyles, mapLayers: schema.mapLayers, mapViews: schema.mapViews, writingDays: schema.writingDays,
 };
 export const privateTables = ["users", "sessions", "accounts", "verifications", "rate_limits"];
 
@@ -39,7 +39,7 @@ export async function exportFiles(db: Database): Promise<ExportFile[]> {
       universes: await read(e.universes), entryTypes: await read(e.entryTypes), typeFields: await read(e.typeFields), relationTypes: await read(e.relationTypes), entries: await read(e.entries), links: await read(e.links),
       tags: await read(e.tags), entryTags: await read(e.entryTags), revisions: await read(e.revisions), assets: await read(e.assets), assetUses: await read(e.assetUses), flags: await read(e.flags),
       savedViews: await read(e.savedViews), importBatches: await read(e.importBatches), tasks: await read(e.tasks), commissions: await read(e.commissions), appSettings: await read(e.appSettings),
-      mapObjects: await read(e.mapObjects), mapStyles: await read(e.mapStyles), mapLayers: await read(e.mapLayers), mapViews: await read(e.mapViews),
+      mapObjects: await read(e.mapObjects), mapStyles: await read(e.mapStyles), mapLayers: await read(e.mapLayers), mapViews: await read(e.mapViews), writingDays: await read(e.writingDays),
     } satisfies { [K in keyof typeof e]: unknown };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
 
@@ -59,6 +59,7 @@ export async function exportFiles(db: Database): Promise<ExportFile[]> {
 
   const types = new Map(t.entryTypes.map((x) => [x.id, x])), relations = new Map(t.relationTypes.map((r) => [r.id, r])), tagNames = new Map(t.tags.map((x) => [x.id, x.name]));
   const bySource = Map.groupBy(t.links.filter((l) => !l.deletedAt && pageNames.has(l.targetId)).sort((a, b) => a.position - b.position), (l) => l.sourceId), tagsBy = Map.groupBy(t.entryTags, (x) => x.entryId), assetBy = new Map(t.assets.map((a) => [a.entryId, a]));
+  const inside = Map.groupBy(t.links.filter((l) => l.origin === "part" && !l.deletedAt && pageNames.has(l.sourceId)).sort((a, b) => a.position - b.position), (l) => l.targetId);
   const wiki = (id: string) => `[[${pageNames.get(id)}]]`;
   for (const e of live) {
     const type = types.get(e.typeId), name = pageNames.get(e.id)!, own = bySource.get(e.id) ?? [], asset = assetBy.get(e.id), lines: string[] = [];
@@ -70,6 +71,8 @@ export async function exportFiles(db: Database): Promise<ExportFile[]> {
       else { const v = e.fields[f.id]; if (v !== undefined && v !== null) put(f.label, f.kind === "image" ? fileNames.get(String(v)) : String(v)); }
     }
     put("links", own.filter((l) => l.origin === "manual").map((l) => `${relations.get(l.relationTypeId)?.name ?? "related to"}: ${wiki(l.targetId)}${l.note ? ` (${l.note})` : ""}`));
+    const home = own.find((l) => l.origin === "part"); put("part of", home && wiki(home.targetId)); put("contains", inside.get(e.id)?.map((l) => wiki(l.sourceId)));
+    for (const [slot, picks] of Map.groupBy(own.filter((l) => l.origin === "pick"), (l) => l.slot ?? "gallery")) put(`gathers ${slot}`, picks.map((l) => `${wiki(l.targetId)}${l.note ? ` (${l.note})` : ""}`));
     if (asset) { put("file", fileNames.has(asset.id) ? `../../files/${fileNames.get(asset.id)}` : asset.url); put("credit", asset.credit); put("tool", asset.tool); put("prompt", asset.prompt); put("license", asset.license); if (asset.creatorId && pageNames.has(asset.creatorId)) put("creator", wiki(asset.creatorId)); }
     put("notes", e.authorNotes);
     const body = toMarkdown(e.body, { titleOf: (id) => pageNames.get(id), assetName: (id) => (fileNames.has(id) ? `../../files/${fileNames.get(id)}` : "missing-file") });

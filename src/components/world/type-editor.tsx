@@ -16,6 +16,7 @@ import { Select } from "@/components/ui/pickers";
 import { useToast } from "@/components/ui/toast";
 import { messageOf } from "@/lib/api";
 import type { Doc } from "@/lib/doc";
+import { workspaces, type Workspace } from "@/lib/work";
 import { fieldKinds, isLinkKind, type FieldKind } from "@/lib/world";
 import { bringBackField, createField, deleteField, deleteType, reorderFields, updateField, updateTemplate, updateType } from "@/server/actions/settings";
 import { useWorld, type EntryType } from "./context";
@@ -45,11 +46,11 @@ function useQuietSave() {
 
 function FieldDialog({ typeId, field, onClose }: { typeId: string; field: FieldDef | null; onClose: () => void }) {
   const { types, relations } = useWorld(), related = relations.find((r) => r.key === "related")?.id ?? "";
-  const [label, setLabel] = useState(field?.label ?? ""), [kind, setKind] = useState<FieldKind>(field?.kind ?? "text"), [secret, setSecret] = useState(field?.secret ?? false), [choices, setChoices] = useState(field?.options.choices ?? []), [to, setTo] = useState(field?.options.typeIds ?? []);
+  const [label, setLabel] = useState(field?.label ?? ""), [kind, setKind] = useState<FieldKind>(field?.kind ?? "text"), [secret, setSecret] = useState(field?.secret ?? false), [choices, setChoices] = useState(field?.options.choices ?? []), [to, setTo] = useState(field?.options.typeIds ?? []), [spaces, setSpaces] = useState(field?.options.workspaces);
   const [relation, setRelation] = useState(`${field?.options.relationTypeId ?? related}${field?.options.inverse ? "<" : ">"}`), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
-    const options = kind === "choice" ? { choices } : isLinkKind(kind) ? { typeIds: to, relationTypeId: relation.slice(0, -1), inverse: relation.endsWith("<") } : {};
+    const options = kind === "choice" ? { choices, ...(spaces ? { workspaces: Object.fromEntries(Object.entries(spaces).filter(([k]) => choices.includes(k))) } : {}) } : isLinkKind(kind) ? { typeIds: to, relationTypeId: relation.slice(0, -1), inverse: relation.endsWith("<") } : {};
     try { if (field) await updateField(field.id, { label, secret, options }); else await createField(typeId, { label, kind, secret, options }); onClose(); } catch (e) { setError(messageOf(e)); setBusy(false); }
   };
   return (
@@ -58,6 +59,7 @@ function FieldDialog({ typeId, field, onClose }: { typeId: string; field: FieldD
         <Field label="Name" error={error || undefined}>{(c) => <Input {...c} autoFocus maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} />}</Field>
         <Field label="Holds" help={field ? "This can’t change once a fact exists, because saved answers depend on it." : undefined}>{(c) => <Select {...c} disabled={Boolean(field)} value={kind} onValueChange={(v) => setKind(v as FieldKind)} options={Object.entries(fieldKinds).map(([value, l]) => ({ value, label: l }))} />}</Field>
         {kind === "choice" && <div className="grid gap-2"><p className="text-ui-sm font-medium">Choices</p><TokenInput label="Choices" placeholder="Add a choice" comma={false} values={choices} onChange={setChoices} /></div>}
+        {spaces && <fieldset className="grid gap-2"><legend className="mb-2 text-ui-sm font-medium">Workspace for each</legend><ul className="grid max-h-menu gap-2 overflow-y-auto">{choices.map((c) => <li key={c} className="grid grid-cols-2 items-center gap-3 text-ui-sm"><span className="truncate">{c}</span><Select aria-label={`Workspace for ${c}`} value={spaces[c] ?? "none"} onValueChange={(v) => setSpaces(({ [c]: _, ...rest } = {}) => (v === "none" ? rest : { ...rest, [c]: v as Workspace }))} options={[{ value: "none", label: "None yet" }, ...Object.entries(workspaces).map(([value, label]) => ({ value, label }))]} /></li>)}</ul></fieldset>}
         {isLinkKind(kind) && <>
           <Field label="The linked page is, to this one">{(c) => <Select {...c} value={relation} onValueChange={setRelation} options={relations.filter((r) => r.key !== "mentions").flatMap((r) => [{ value: `${r.id}>`, label: `${r.name}` }, ...(r.inverse === r.name ? [] : [{ value: `${r.id}<`, label: r.inverse }])])} />}</Field>
           <div className="flex items-center gap-3"><p className="text-ui-sm font-medium">Offer only</p><MultiPick label="Types" options={types.filter((t) => t.key !== "inbox").map((t) => ({ value: t.id, label: t.name }))} values={to} onChange={setTo} /></div>

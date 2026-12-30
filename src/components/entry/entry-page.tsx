@@ -33,6 +33,7 @@ import { PieceList, PiecePlace } from "@/components/story/piece-lists";
 import { PieceTabs } from "@/components/story/piece-tabs";
 import { ProductionBoard } from "@/components/story/production";
 import { StageStrip } from "@/components/story/stage-strip";
+import { standsAlone } from "@/lib/work";
 import { AppearanceDialog } from "./appearance";
 import { AssetPanel } from "./asset-panel";
 import { Fields, type Linked } from "./fields";
@@ -274,7 +275,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
       <MediaPicker open={open === "image"} onOpenChange={(o) => setOpen(o ? "image" : null)} kind="image" onPick={([a]) => set({ imageId: a })} />
       <PagePicker open={open === "merge"} onOpenChange={(o) => setOpen(o ? "merge" : null)} title="Add this page’s text to the end of…" canCreate={false} exclude={[id]} onPick={(t) => void act(async () => { router.push(`/e/${t.id}`); await mergePage(id, t.id); toast({ title: `Merged into ${t.title}`, description: "The old page is in the trash." }); }, "The pages weren’t merged")} />
       <Dialog open={open === "type"} onOpenChange={(o) => setOpen(o ? "type" : null)} title="Change the type" description="The text, links and history stay. Facts the new type doesn’t have are hidden, not lost.">
-        <Combobox label="Type" placeholder="Choose a type" empty="No type has that name." value={data.entry.typeId} options={types.filter((t) => t.key !== "asset").map((t) => ({ value: t.id, label: t.name }))} onChange={(t) => { setOpen(null); void act(() => changeType(id, t), "The type wasn’t changed"); }} />
+        <Combobox label="Type" placeholder="Choose a type" empty="No type has that name." value={data.entry.typeId} options={types.filter((t) => standsAlone(t)).map((t) => ({ value: t.id, label: t.name }))} onChange={(t) => { setOpen(null); void act(() => changeType(id, t), "The type wasn’t changed"); }} />
       </Dialog>
       {open === "trash" && <TrashQuestion title={form.title} places={data.places} id={id} onClose={() => setOpen(null)} onTrash={trash} />}
       {flagging && <FlagDialog about={flagging.about} onClose={() => setFlagging(null)} onSave={flagging.save} />}

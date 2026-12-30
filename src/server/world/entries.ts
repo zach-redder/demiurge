@@ -1,18 +1,22 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { Database } from "@/server/db";
-import { assets, assetUses, commissions, entries, entryTags, entryTypes, flags, links, relationTypes, revisions, tags, tasks, typeFields } from "@/server/db/schema";
+import { assets, assetUses, commissions, entries, entryTags, entryTypes, flags, links, relationTypes, revisions, tags, tasks, typeFields, writingDays } from "@/server/db/schema";
 import type { Times, WorldDate } from "@/lib/calendar";
-import { assetsIn, docOf, flagsIn, mentionsIn, plainText, type Doc } from "@/lib/doc";
+import { assetsIn, countWords, docOf, flagsIn, mentionsIn, plainText, type Doc } from "@/lib/doc";
 import { isLinkKind, type Canon, type Snapshot } from "@/lib/world";
+import type { Work } from "@/lib/work";
 import type { Accent } from "@/components/ui/cx";
 import { changeMap, placesOf, purgeFromMap } from "./map";
+import { restoreFromTrash, trashEntries, within } from "./parts";
 import { NotFound, relationByKey, type Tx } from "./universe";
+
+export { restoreFromTrash, trashEntries };
 
 export const TRASH_DAYS = 30;
 const live = isNull(entries.deletedAt);
 
 export type EntryPatch = Partial<{
-  title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, unknown>; authorNotes: string; times: Times;
+  title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, unknown>; authorNotes: string; times: Times; work: Work;
   canon: Canon; typeId: string; accent: Accent | null; icon: string | null; imageId: string | null;
 }>;
 type Reason = typeof revisions.$inferSelect["reason"];
@@ -38,8 +42,8 @@ async function snapshotOf(tx: Tx, entry: typeof entries.$inferSelect): Promise<S
     .where(and(eq(links.sourceId, entry.id), eq(links.origin, "field"), isNull(links.deletedAt))).orderBy(asc(links.position));
   const byField: Record<string, string[]> = {};
   for (const r of rows) if (r.fieldId) (byField[r.fieldId] ??= []).push(r.targetId);
-  const { title, aliases, summary, body, fields, authorNotes, canon, typeId, times } = entry;
-  return { title, aliases, summary, body, fields, authorNotes, canon, typeId, times, links: byField };
+  const { title, aliases, summary, body, fields, authorNotes, canon, typeId, times, work } = entry;
+  return { title, aliases, summary, body, fields, authorNotes, canon, typeId, times, work, links: byField };
 }
 const writeRevision = async (tx: Tx, entry: typeof entries.$inferSelect, reason: Reason) => {
   await tx.insert(revisions).values({ entryId: entry.id, version: entry.version, snapshot: await snapshotOf(tx, entry), reason });
@@ -76,15 +80,15 @@ async function syncBody(tx: Tx, entry: typeof entries.$inferSelect) {
 }
 
 export async function createEntry(db: Database | Tx, input: {
-  universeId: string; typeId: string; title: string; importBatchId?: string; reason?: Reason; useTemplate?: boolean;
+  id?: string; universeId: string; typeId: string; title: string; importBatchId?: string; reason?: Reason; useTemplate?: boolean;
 } & Omit<EntryPatch, "typeId" | "title">) {
   const { universeId, typeId, title, importBatchId, reason = "created", useTemplate = true, ...rest } = input;
   return db.transaction(async (tx) => {
     const [type] = await tx.select().from(entryTypes).where(and(eq(entryTypes.id, typeId), isNull(entryTypes.deletedAt)));
     if (!type) throw new NotFound("That type");
-    const body = rest.body ?? (useTemplate ? type.template : null);
+    const body = rest.body ?? (useTemplate ? type.template : null), bodyText = plainText(body, await titlesFor(tx, body));
     const [entry] = await tx.insert(entries).values({
-      ...rest, universeId, typeId, importBatchId, title: title.trim() || "Untitled", body, bodyText: plainText(body, await titlesFor(tx, body)),
+      ...rest, universeId, typeId, importBatchId, title: title.trim() || "Untitled", body, bodyText, words: countWords(bodyText),
       canon: rest.canon ?? (type.group === "Workshop" ? "Brainstorm" : "Draft"),
     }).returning();
     await syncBody(tx, entry);
@@ -96,7 +100,7 @@ export async function createEntry(db: Database | Tx, input: {
 export type SaveResult = { ok: true; version: number; updatedAt: Date } | { ok: false; conflict: true; version: number };
 
 /** Refuses to save over a newer version, so two open tabs can't erase each other's work. */
-export async function saveEntry(db: Database | Tx, id: string, version: number, patch: EntryPatch, reason: Reason = "edit"): Promise<SaveResult> {
+export async function saveEntry(db: Database | Tx, id: string, version: number, patch: EntryPatch, reason: Reason = "edit", /** The owner's own date, for the daily word count */ day?: string): Promise<SaveResult> {
   return db.transaction(async (tx) => {
     const [now] = await tx.select().from(entries).where(and(eq(entries.id, id), live)).for("update");
     if (!now) throw new NotFound();
@@ -104,11 +108,13 @@ export async function saveEntry(db: Database | Tx, id: string, version: number, 
     const set: Partial<typeof entries.$inferInsert> = { ...patch, version: version + 1 };
     if (patch.title !== undefined) set.title = patch.title.trim() || "Untitled";
     if (patch.aliases) set.aliases = [...new Set(patch.aliases.map((a) => a.trim()).filter(Boolean))];
-    if (patch.body !== undefined) set.bodyText = plainText(patch.body, await titlesFor(tx, patch.body));
+    if (patch.body !== undefined) { set.bodyText = plainText(patch.body, await titlesFor(tx, patch.body)); set.words = countWords(set.bodyText); }
+    if (patch.work) set.work = { ...now.work, ...patch.work };
     // Field values are merged, so saving one never clears another.
     if (patch.fields) set.fields = Object.fromEntries(Object.entries({ ...now.fields, ...patch.fields }).filter(([, v]) => v !== null && v !== undefined && v !== ""));
     const [entry] = await tx.update(entries).set(set).where(eq(entries.id, id)).returning();
     if (patch.body !== undefined) await syncBody(tx, entry);
+    if (day && entry.words !== now.words) await tx.insert(writingDays).values({ universeId: entry.universeId, entryId: id, day, words: entry.words - now.words }).onConflictDoUpdate({ target: [writingDays.entryId, writingDays.day], set: { words: sql`${writingDays.words} + excluded.words` } });
     if (patch.imageId !== undefined) {
       await tx.delete(assetUses).where(and(eq(assetUses.entryId, id), eq(assetUses.place, "image")));
       if (patch.imageId) await tx.insert(assetUses).values({ assetId: patch.imageId, entryId: id, place: "image" });
@@ -202,22 +208,21 @@ export async function withCurrentTitles(db: Tx, doc: Doc | null): Promise<Doc | 
   return visit(doc);
 }
 
-export const trashEntries = (db: Tx, ids: string[]) => db.update(entries).set({ deletedAt: new Date(), pinnedAt: null }).where(and(inArray(entries.id, ids), live));
-export const restoreFromTrash = (db: Tx, id: string) => db.update(entries).set({ deletedAt: null }).where(eq(entries.id, id));
+/** What went along with something else isn't listed on its own. */
 export const listTrash = (db: Tx, universeId: string) =>
-  db.select({ ...briefColumns, deletedAt: entries.deletedAt }).from(entries).where(and(eq(entries.universeId, universeId), isNotNull(entries.deletedAt))).orderBy(desc(entries.deletedAt));
+  db.select({ ...briefColumns, deletedAt: entries.deletedAt }).from(entries).where(and(eq(entries.universeId, universeId), isNotNull(entries.deletedAt), sql`not exists (select 1 from ${links} l join ${entries} p on p.id = l.target_id where l.source_id = ${entries.id} and l.origin = 'part' and l.deleted_at is null and p.deleted_at = ${entries.deletedAt})`)).orderBy(desc(entries.deletedAt));
 
 /** Really deletes. Only ever touches entries already in the trash. Returns stored files that are no longer needed. */
 export async function purge(db: Database | Tx, which: { ids: string[] } | { olderThanDays: number }) {
   return db.transaction(async (tx) => {
-    const chosen = "ids" in which ? (which.ids.length ? inArray(entries.id, which.ids) : sql`false`) : lt(entries.deletedAt, new Date(Date.now() - which.olderThanDays * 86_400_000));
+    const chosen = "ids" in which ? (which.ids.length ? inArray(entries.id, await within(tx, which.ids)) : sql`false`) : lt(entries.deletedAt, new Date(Date.now() - which.olderThanDays * 86_400_000));
     const ids = (await tx.select({ id: entries.id }).from(entries).where(and(isNotNull(entries.deletedAt), chosen))).map((e) => e.id);
     if (!ids.length) return [];
     await purgeFromMap(tx, ids);
     const files = await tx.delete(assets).where(inArray(assets.entryId, ids)).returning({ id: assets.id, path: assets.path });
     if (files.length) await tx.delete(assetUses).where(inArray(assetUses.assetId, files.map((f) => f.id)));
     await tx.delete(links).where(or(inArray(links.sourceId, ids), inArray(links.targetId, ids)));
-    for (const t of [revisions, entryTags, flags, assetUses, tasks, commissions]) await tx.delete(t).where(inArray(t.entryId, ids));
+    for (const t of [revisions, entryTags, flags, assetUses, tasks, commissions, writingDays]) await tx.delete(t).where(inArray(t.entryId, ids));
     await tx.delete(entries).where(inArray(entries.id, ids));
     return files.flatMap((f) => (f.path ? [f.path] : []));
   });
@@ -237,8 +242,8 @@ export async function restoreRevision(db: Database | Tx, revisionId: string) {
     if (!revision) throw new NotFound("That version");
     const [entry] = await tx.select().from(entries).where(and(eq(entries.id, revision.entryId), live)).for("update");
     if (!entry) throw new NotFound();
-    const { links: byField, ...content } = revision.snapshot;
-    const [saved] = await tx.update(entries).set({ ...content, bodyText: plainText(content.body, await titlesFor(tx, content.body)), version: entry.version + 1 }).where(eq(entries.id, entry.id)).returning();
+    const { links: byField, ...content } = revision.snapshot, bodyText = plainText(content.body, await titlesFor(tx, content.body));
+    const [saved] = await tx.update(entries).set({ ...content, bodyText, words: countWords(bodyText), version: entry.version + 1 }).where(eq(entries.id, entry.id)).returning();
     const current = await snapshotOf(tx, saved);
     const known = new Set((await tx.select({ id: typeFields.id }).from(typeFields).where(isNull(typeFields.deletedAt))).map((f) => f.id));
     for (const fieldId of new Set([...Object.keys(current.links), ...Object.keys(byField)])) if (known.has(fieldId)) await writeLinkField(tx, saved, fieldId, byField[fieldId] ?? []);
@@ -254,12 +259,16 @@ export async function mergeInto(db: Database | Tx, sourceId: string, targetId: s
   return db.transaction(async (tx) => {
     const [source, target] = [await getEntry(tx, sourceId), await getEntry(tx, targetId)];
     if (!source || !target) throw new NotFound();
+    if ((await within(tx, [sourceId])).includes(targetId)) throw new Error("That page is inside this one, so they can’t be merged.");
     const added = source.body?.content?.length ? source.body.content : [{ type: "paragraph", content: [{ type: "text", text: source.title }] }];
     await saveEntry(tx, targetId, target.version, { body: docOf(...(target.body?.content ?? []), ...added) }, "merge");
     const names = async (id: string) => (await tagsOf(tx, [id])).map((t) => t.name);
     await setTags(tx, target.universeId, targetId, [...(await names(targetId)), ...(await names(sourceId))]);
     // Its place on the map goes along, unless the target already has one.
     if (!(await placesOf(tx, targetId)).length) for (const id of await placesOf(tx, sourceId)) await changeMap(tx, target.universeId, { op: "object.save", id, patch: { entryId: targetId } });
+    // So do its parts and what it gathers, after the ones already there.
+    await tx.update(links).set({ targetId, position: sql`${links.position} + 100000` }).where(and(eq(links.targetId, sourceId), eq(links.origin, "part"), isNull(links.deletedAt)));
+    await tx.update(links).set({ sourceId: targetId, position: sql`${links.position} + 100000` }).where(and(eq(links.sourceId, sourceId), eq(links.origin, "pick"), isNull(links.deletedAt)));
     await trashEntries(tx, [sourceId]);
     return target.id;
   });

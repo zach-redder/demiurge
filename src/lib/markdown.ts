@@ -28,6 +28,28 @@ function inlineOut(nodes: Doc[] = [], o: Out): string {
 }
 const indent = (text: string, by: string) => text.split("\n").map((l, i) => (i && l ? by + l : l)).join("\n");
 
+/** A script's lines keep their meaning in plain text: names in capitals, directions in brackets, verse as typed. */
+function lineOut(n: Doc, o: Out): string {
+  const text = inlineOut(n.content, o), kind = n.attrs?.kind;
+  if (kind === "text") return inlineOut(n.content, o).replace(/^ +| {2,}/g, (s) => "\u00a0".repeat(s.length));
+  if (!text.trim()) return "";
+  if (kind === "heading" || kind === "page") return `## ${kind === "heading" ? text.toUpperCase() : text}`;
+  if (kind === "section" || kind === "panel") return `### ${text}`;
+  if (kind === "character" || kind === "transition") return `**${text.toUpperCase()}**`;
+  if (kind === "parenthetical") return `*(${text.replace(/^\(|\)$/g, "")})*`;
+  if (kind === "caption" || kind === "sound") return `*${kind === "sound" ? "SFX" : "Caption"}: ${text}*`;
+  return text;
+}
+/** Lines that belong together have no gap between them: a name and what it says, a stanza, a two-column table. */
+function joinBlocks(nodes: Doc[], o: Out) {
+  return nodes.reduce((out, n, i) => {
+    const before = nodes[i - 1], text = blockOut(n, o); if (!i) return n.type === "cue" ? `| See | Hear |\n| --- | --- |\n${text}` : text;
+    if (n.type === "cue") return `${out}${before.type === "cue" ? "\n" : "\n\n| See | Hear |\n| --- | --- |\n"}${text}`;
+    const a = before.attrs?.kind, b = n.attrs?.kind, tied = n.type === "line" && before.type === "line" && ((a === "text" && b === "text") || (a === "lyric" && b === "lyric") || ((a === "character" || a === "parenthetical") && (b === "dialogue" || b === "parenthetical")));
+    return `${out}${tied ? (out.endsWith("\n") || !text ? "\n" : "  \n") : "\n\n"}${text}`;
+  }, "");
+}
+
 function blockOut(n: Doc, o: Out): string {
   const kids = (sep = "\n\n") => (n.content ?? []).map((c) => blockOut(c, o)).join(sep);
   const items = (mark: (i: number) => string) => (n.content ?? []).map((item, i) => mark(i) + indent(blockOut(item, o), " ".repeat(mark(i).length))).join("\n");
@@ -35,6 +57,8 @@ function blockOut(n: Doc, o: Out): string {
   switch (n.type) {
     case "heading": return `${"#".repeat(Number(n.attrs?.level ?? 1))} ${inlineOut(n.content, o)}`;
     case "paragraph": return inlineOut(n.content, o);
+    case "line": return lineOut(n, o);
+    case "cue": return `| ${(n.content ?? []).map((c) => inlineOut(c.content, o).replace(/\s*\n/g, "<br>").replace(/\|/g, "\\|")).join(" | ")} |`;
     case "bulletList": return items(() => "- ");
     case "orderedList": return items((i) => `${Number(n.attrs?.start ?? 1) + i}. `);
     case "listItem": return (n.content ?? []).map((c, i) => (i ? (/List$/.test(c.type) ? "\n" : "\n\n") : "") + blockOut(c, o)).join("");
@@ -61,7 +85,7 @@ function blockOut(n: Doc, o: Out): string {
     default: return kids();
   }
 }
-export const toMarkdown = (doc: Doc | null | undefined, o: Out = {}) => (doc?.content ?? []).map((n) => blockOut(n, o)).filter((s, i, all) => s || i < all.length - 1).join("\n\n").trim();
+export const toMarkdown = (doc: Doc | null | undefined, o: Out = {}) => (doc?.content?.some((n) => n.type === "line" || n.type === "cue") ? joinBlocks(doc.content, o) : (doc?.content ?? []).map((n) => blockOut(n, o)).filter((s, i, all) => s || i < all.length - 1).join("\n\n")).trim();
 
 // ---------------------------------------------------------------- reading
 

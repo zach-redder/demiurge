@@ -3,10 +3,14 @@ import type { Database } from "@/server/db";
 import { entries, entryTypes, mapStyles, relationTypes, typeFields, universes } from "@/server/db/schema";
 import { emptyCalendar, type Calendar, type FullCalendar } from "@/lib/calendar";
 import { docOf, type Doc } from "@/lib/doc";
+import { starterWorkspaces } from "@/lib/work";
 import { STARTER_VERSION, starterRelations, starterStyles, starterTypes, type StarterType } from "./starter";
 
 export type Tx = Database | Parameters<Parameters<Database["transaction"]>[0]>[0];
 export class NotFound extends Error { constructor(what = "That page") { super(`${what} doesn't exist or is in the trash.`); this.name = "NotFound"; } }
+
+/** What the Medium fact offered before workspaces. */
+const FIRST_MEDIUMS = ["Novel", "Novella", "Short story", "Film", "Short film", "TV show", "YouTube video", "Comic", "Card game", "Board game", "Video game", "Song", "Score", "Poem", "ARG", "Map", "Art print", "Handbook", "Website"];
 
 const template = (sections?: string[]): Doc | null =>
   sections ? docOf(...sections.flatMap((s) => [{ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: s }] }, { type: "paragraph" }])) : null;
@@ -37,6 +41,15 @@ async function addStarters(tx: Tx, universeId: string, from: number) {
     if (!(await tx.select({ id: mapStyles.id }).from(mapStyles).where(eq(mapStyles.universeId, universeId)).limit(1)).length) await tx.insert(mapStyles).values(starterStyles.map(({ name, ...look }, position) => ({ universeId, name, look, position })));
   }
 
+  if (fresh(4)) {
+    // The medium says how a piece is written. Choices the owner changed are kept; ones never touched gain the new mediums.
+    const id = (await known()).types.get("piece"), [medium] = id ? await tx.select().from(typeFields).where(and(eq(typeFields.typeId, id), eq(typeFields.key, "medium"), isNull(typeFields.deletedAt))) : [];
+    if (medium && !medium.options.workspaces) {
+      const have = medium.options.choices ?? [], untouched = have.join() === FIRST_MEDIUMS.join();
+      await tx.update(typeFields).set({ options: { ...medium.options, choices: untouched ? Object.keys(starterWorkspaces) : have, workspaces: starterWorkspaces } }).where(eq(typeFields.id, medium.id));
+    }
+  }
+
   const now = await known(), fields = await tx.select().from(typeFields).where(inArray(typeFields.typeId, [...now.types.values()]));
   const rows = [];
   for (const t of starterTypes) {
@@ -50,7 +63,7 @@ async function addStarters(tx: Tx, universeId: string, from: number) {
       if (old || !(isNew || fresh(f.since)) || (f.key && mine.some((m) => m.key === f.key))) continue;
       rows.push({
         typeId, key: f.key ?? null, label: f.label, kind: f.kind, secret: f.secret ?? false, position: next++,
-        options: { choices: f.choices, typeIds: f.to?.flatMap((k) => now.types.get(k) ?? []), relationTypeId: f.relation && now.relations.get(f.relation), inverse: f.inverse },
+        options: { choices: f.choices, typeIds: f.to?.flatMap((k) => now.types.get(k) ?? []), relationTypeId: f.relation && now.relations.get(f.relation), inverse: f.inverse, ...(f.key === "medium" ? { workspaces: starterWorkspaces } : {}) },
       });
     }
   }

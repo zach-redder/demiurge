@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/icon";
 import { dialogBox } from "@/components/ui/overlays";
 import { call, toParams } from "@/lib/api";
 import type { ViewFilters } from "@/lib/world";
+import { standsAlone } from "@/lib/work";
 import { createPage } from "@/server/actions/entries";
 import type { Hit } from "@/server/world/search";
 import { useWorld, type Brief } from "./context";
@@ -49,7 +50,7 @@ export function PagePicker({ open, onOpenChange, title, onPick, filters = {}, ex
   const shown = items.filter((i) => !exclude.includes(i.id)), exact = items.some((i) => i.title.toLowerCase() === name.toLowerCase());
   const done = (e: { id: string; title: string }) => { onOpenChange(false); setQ(""); setChoosing(false); onPick(e); };
   const create = async (typeId: string) => { try { setError(false); done(await createPage({ typeId, title: name, stub: true })); } catch { setError(true); } };
-  const options = createAs?.length ? types.filter((t) => createAs.includes(t.id)) : types.filter((t) => t.key !== "asset");
+  const options = createAs?.length ? types.filter((t) => createAs.includes(t.id) && standsAlone(t)) : types.filter((t) => standsAlone(t));
   return (
     <RDialog.Root open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) { setQ(""); setChoosing(false); } }}>
       <RDialog.Portal>
@@ -72,12 +73,12 @@ export function PagePicker({ open, onOpenChange, title, onPick, filters = {}, ex
               )) : (
                 <>
                   {shown.map((i) => <Command.Item key={i.id} value={i.id} className={row} onSelect={() => done(i)}><HitRow hit={i} /></Command.Item>)}
-                  {canCreate && name && !exact && !loading && (
+                  {canCreate && options.length > 0 && name && !exact && !loading && (
                     <Command.Item value="create" className={row} onSelect={() => (options.length === 1 ? void create(options[0].id) : setChoosing(true))}>
                       <PlusIcon aria-hidden className="size-icon text-brass" />Create “{name}”
                     </Command.Item>
                   )}
-                  {!shown.length && !loading && (!name || !canCreate) && <p className="p-3 text-ui-sm text-muted">{failed ? "The search didn’t go through. Check your connection." : name ? "Nothing has that name." : "Nothing here yet. Type a name to create a page."}</p>}
+                  {!shown.length && !loading && (!name || !canCreate || !options.length) && <p className="p-3 text-ui-sm text-muted">{failed ? "The search didn’t go through. Check your connection." : name ? "Nothing has that name." : "Nothing here yet. Type a name to create a page."}</p>}
                 </>
               )}
               {error && <p role="alert" className="p-3 text-ui-sm text-danger">That page wasn’t created. Try again.</p>}

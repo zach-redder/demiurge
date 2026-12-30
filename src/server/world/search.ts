@@ -20,6 +20,8 @@ export async function searchEntries(db: Tx, universeId: string, f: ViewFilters &
   const conditions: (SQL | undefined)[] = [eq(entries.universeId, universeId), isNull(entries.deletedAt), isNull(entryTypes.deletedAt)];
   // Files and inbox notes have their own pages; they appear here only when asked for.
   if (!f.type?.length) conditions.push(sql`${entryTypes.key} not in ('asset', 'inbox')`);
+  // Scenes, cards and other parts are found by name or words, but don't crowd the lists.
+  if (!f.type?.length && !q && !f.linksTo) conditions.push(sql`${entryTypes.layout} <> 'part'`);
   if (f.type?.length) conditions.push(inArray(entries.typeId, f.type));
   if (f.section) conditions.push(eq(entryTypes.section, f.section));
   if (f.canon?.length) conditions.push(inArray(entries.canon, f.canon));
@@ -80,7 +82,7 @@ export async function graph(db: Tx, universeId: string, center?: string, depth =
     ids = [...reached];
   }
   const nodes = await db.select({ id: entries.id, title: entries.title, typeId: entries.typeId, accent: entries.accent, canon: entries.canon }).from(entries).innerJoin(entryTypes, eq(entryTypes.id, entries.typeId))
-    .where(and(eq(entries.universeId, universeId), isNull(entries.deletedAt), ids ? inArray(entries.id, ids) : sql`${entryTypes.key} not in ('asset', 'inbox')`));
+    .where(and(eq(entries.universeId, universeId), isNull(entries.deletedAt), ids ? inArray(entries.id, ids) : sql`${entryTypes.key} not in ('asset', 'inbox') and ${entryTypes.layout} <> 'part'`));
   const there = new Set(nodes.map((n) => n.id));
   const rows = await db.select({ source: links.sourceId, target: links.targetId, relationId: links.relationTypeId }).from(links).where(and(eq(links.universeId, universeId), isNull(links.deletedAt), ids ? inArray(links.sourceId, ids) : undefined));
   const edges = [...new Map(rows.filter((r) => there.has(r.source) && there.has(r.target)).map((r) => [`${r.source}${r.target}${r.relationId}`, r])).values()];

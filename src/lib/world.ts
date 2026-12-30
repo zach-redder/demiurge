@@ -1,5 +1,6 @@
 import type { Times } from "./calendar";
 import type { Doc } from "./doc";
+import type { Work, Workspace } from "./work";
 
 export const canons = ["Brainstorm", "Draft", "Canon", "Retired"] as const;
 export type Canon = (typeof canons)[number];
@@ -10,14 +11,14 @@ export const fieldKinds = {
 } as const;
 export type FieldKind = keyof typeof fieldKinds;
 export const isLinkKind = (kind: FieldKind) => kind === "link" || kind === "links";
-export type FieldOptions = { choices?: string[]; typeIds?: string[]; relationTypeId?: string; inverse?: boolean };
+export type FieldOptions = { choices?: string[]; typeIds?: string[]; relationTypeId?: string; inverse?: boolean; /** For the medium: how each choice is written */ workspaces?: Record<string, Workspace> };
 
 export const flagKinds = { work: "Needs work", question: "Open question", check: "Check facts", idea: "Idea" } as const;
 export type FlagKind = keyof typeof flagKinds;
 export const flagPlaces = ["text", "field", "entry", "map"] as const;
 export type FlagPlace = (typeof flagPlaces)[number];
 
-export type LinkOrigin = "mention" | "field" | "manual" | "beat" | "stop";
+export type LinkOrigin = "mention" | "field" | "manual" | "beat" | "stop" | "part" | "pick";
 export const credits = { me: "Made by me", ai: "Made with an AI tool", creator: "Made by a creator" } as const;
 export type CreditKind = keyof typeof credits;
 
@@ -27,9 +28,11 @@ export type Snapshot = {
   authorNotes: string; canon: Canon; typeId: string; links: Record<string, string[]>;
   /** Missing from versions saved before pages had dates. */
   times?: Times;
+  /** Missing from versions saved before workspaces. */
+  work?: Work;
 };
 
 export type ViewFilters = { q?: string; type?: string[]; tag?: string[]; canon?: Canon[]; linksTo?: string; section?: string; sort?: "recent" | "title" };
 
 /** Relations the tool itself relies on. They can be renamed, but not removed. */
-export const FIXED_RELATIONS = ["mentions", "related", "part_of", "appears_in", "set_in", "sequel_to", "located_in", "orbits", "unfolds_in", "hinted_in", "revealed_in", "worked_on", "travels", "calls_at"];
+export const FIXED_RELATIONS = ["mentions", "related", "part_of", "appears_in", "set_in", "sequel_to", "located_in", "orbits", "unfolds_in", "hinted_in", "revealed_in", "worked_on", "travels", "calls_at", "gathers"];

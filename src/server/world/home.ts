@@ -11,7 +11,7 @@ export async function homeData(db: Tx, universeId: string) {
     db.select({ n: sql<number>`count(*)::int` }).from(flags).innerJoin(entries, eq(entries.id, flags.entryId)).where(and(eq(entries.universeId, universeId), isNull(entries.deletedAt), isNull(flags.deletedAt))),
     // Something worth rediscovering: at random, from what hasn't been touched for the longest
     db.select({ id: entries.id }).from(entries).innerJoin(entryTypes, eq(entryTypes.id, entries.typeId))
-      .where(and(eq(entries.universeId, universeId), isNull(entries.deletedAt), sql`${entryTypes.key} not in ('asset', 'inbox')`, sql`${entries.updatedAt} < now() - interval '14 days'`)).orderBy(sql`random()`).limit(1),
+      .where(and(eq(entries.universeId, universeId), isNull(entries.deletedAt), sql`${entryTypes.key} not in ('asset', 'inbox') and ${entryTypes.layout} <> 'part'`, sql`${entries.updatedAt} < now() - interval '14 days'`)).orderBy(sql`random()`).limit(1),
   ]);
   return { recent: recent.items, total: recent.total, inbox, flags: open.n, rediscover: forgotten?.id ?? null };
 }

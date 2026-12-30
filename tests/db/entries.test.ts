@@ -4,6 +4,7 @@ import { docOf, paragraph, type Doc } from "@/lib/doc";
 import { entries, links, revisions } from "@/server/db/schema";
 import { addLink, createEntry, getEntry, linksOf, listRevisions, mergeInto, purge, removeLink, restoreFromTrash, restoreRevision, saveEntry, setLinkField, setTags, tagsOf, trashEntries, withCurrentTitles } from "@/server/world/entries";
 import { getRelations, getTypes, getUniverse, type EntryType } from "@/server/world/universe";
+import { starterTypes } from "@/server/world/starter";
 import { freshDatabase } from "../helpers/database";
 
 let t: Awaited<ReturnType<typeof freshDatabase>>, universeId: string, types: EntryType[];
@@ -27,10 +28,11 @@ const save = async (id: string, patch: Parameters<typeof saveEntry>[3]) => saveE
 describe("starting types", () => {
   it("come with fields that point at real types and relations", async () => {
     const relations = new Set((await getRelations(t.db, universeId)).map((r) => r.id)), ids = new Set(types.map((x) => x.id));
-    expect(types).toHaveLength(42);
-    for (const f of types.flatMap((x) => x.fields).filter((x) => x.kind === "link" || x.kind === "links")) {
+    expect(types).toHaveLength(62);
+    const defined = new Map(starterTypes.flatMap((x) => (x.fields ?? []).map((f) => [`${x.key} ${f.label}`, f.to?.length])));
+    for (const [type, f] of types.flatMap((x) => x.fields.map((f) => [x.key, f] as const)).filter(([, x]) => x.kind === "link" || x.kind === "links")) {
       expect(relations.has(f.options.relationTypeId!), f.label).toBe(true);
-      expect(f.options.typeIds!.length && f.options.typeIds!.every((i) => ids.has(i)), f.label).toBe(true);
+      expect(f.options.typeIds!.every((i) => ids.has(i)), f.label).toBe(true); expect(f.options.typeIds!.length, `${type} ${f.label}`).toBe(defined.get(`${type} ${f.label}`)); // None means any page
     }
   });
 });

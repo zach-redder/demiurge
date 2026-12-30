@@ -13,6 +13,7 @@ import { Picture } from "@/components/ui/picture";
 import { useToast } from "@/components/ui/toast";
 import { When } from "@/components/ui/when";
 import { messageOf } from "@/lib/api";
+import { standsAlone } from "@/lib/work";
 import { changeType, mergePage, restorePages, trashPages } from "@/server/actions/entries";
 import { useShell, useWorld } from "./context";
 import { PagePicker } from "./page-picker";
@@ -46,7 +47,7 @@ export function InboxList({ notes }: { notes: Note[] }) {
         ))}
       </ul>
       <Dialog open={Boolean(turning)} onOpenChange={(o) => { if (!o) setTurning(null); }} title="Turn this into…" description={turning?.title}>
-        <Combobox label="Type" placeholder="Choose a type" empty="No type has that name." value="" options={types.filter((t) => t.key !== "asset" && t.key !== "inbox").map((t) => ({ value: t.id, label: t.name }))}
+        <Combobox label="Type" placeholder="Choose a type" empty="No type has that name." value="" options={types.filter((t) => standsAlone(t) && t.key !== "inbox").map((t) => ({ value: t.id, label: t.name }))}
           onChange={(typeId) => { const n = turning; setTurning(null); if (n) void act(n, () => changeType(n.id, typeId), `Now a ${types.find((t) => t.id === typeId)?.name.toLowerCase()}`, visit(n.id)); }} />
       </Dialog>
       <PagePicker open={Boolean(merging)} onOpenChange={(o) => { if (!o) setMerging(null); }} title="Add this note to the end of…" canCreate={false} exclude={merging ? [merging.id] : []} onPick={(t) => { if (merging) void act(merging, () => mergePage(merging.id, t.id), `Added to ${t.title}`, visit(t.id)); }} />

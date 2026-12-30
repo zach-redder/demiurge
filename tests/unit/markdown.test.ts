@@ -58,3 +58,17 @@ it("makes safe file names", () => {
   expect(safeName('a/b\\c: "d"?')).toBe("a b c d");
   expect(safeName("...")).toBe("Untitled");
 });
+
+describe("scripts and verse", () => {
+  const line = (kind: string, text: string) => ({ type: "line", attrs: { kind }, ...(text ? { content: [{ type: "text", text }] } : {}) });
+  it("keeps names with what they say, and headings apart", () => {
+    expect(toMarkdown(docOf(line("heading", "int. dock"), line("action", "Rain."), line("character", "Mara"), line("parenthetical", "(low)"), line("dialogue", "Go.")))).toBe("## INT. DOCK\n\nRain.\n\n**MARA**  \n*(low)*  \nGo.");
+  });
+  it("keeps verse exactly: indents, gaps and stanza breaks", () => {
+    expect(toMarkdown(docOf(line("text", "one"), line("text", "    two  gap"), line("text", ""), line("text", "three")))).toBe("one  \n\u00a0\u00a0\u00a0\u00a0two\u00a0\u00a0gap\n\nthree");
+  });
+  it("writes two columns as a table", () => {
+    const cue = (a: string, b: string) => ({ type: "cue", content: [{ type: "seen", content: [{ type: "text", text: a }] }, { type: "heard", content: [{ type: "text", text: b }] }] });
+    expect(toMarkdown(docOf(cue("Map", "Hello"), cue("Face", "Bye")))).toBe("| See | Hear |\n| --- | --- |\n| Map | Hello |\n| Face | Bye |");
+  });
+});

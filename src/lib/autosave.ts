@@ -1,15 +1,16 @@
 import type { Times } from "./calendar";
 import type { Doc } from "./doc";
+import type { Work } from "./work";
 
 export type Patch = Partial<{
-  title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, string | number | boolean | null>; authorNotes: string; times: Times; canon: string; accent: string | null; icon: string | null; imageId: string | null;
+  title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, string | number | boolean | null>; authorNotes: string; times: Times; canon: string; accent: string | null; icon: string | null; imageId: string | null; work: Work;
 }>;
 export type Change = { patch: Patch; links: Record<string, string[]> };
 export type SaveStatus = "saved" | "saving" | "offline" | "conflict" | "gone" | "refused";
 export type Draft = Change & { version: number; at: number };
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 type Options = {
-  id: string; version: number; store: Store; send?: typeof fetch; delay?: number; retry?: number;
+  id: string; version: number; store: Store; send?: (url: string, init: RequestInit) => Promise<Response>; /** Counts the words written that day */ countDays?: boolean; delay?: number; retry?: number;
   onStatus: (status: SaveStatus) => void; onSaved?: (change: Change) => void;
 };
 
@@ -18,7 +19,9 @@ export function readDraft(store: Store, id: string): Draft | null {
   try { const d = JSON.parse(store.getItem(draftKey(id)) ?? "null") as Draft | null; return d && typeof d.version === "number" && d.patch && d.links ? d : null; } catch { return null; }
 }
 export const dropDraft = (store: Store, id: string) => store.removeItem(draftKey(id));
-const merge = (a: Change, b: Change): Change => ({ patch: { ...a.patch, ...b.patch, ...(a.patch.fields || b.patch.fields ? { fields: { ...a.patch.fields, ...b.patch.fields } } : {}) }, links: { ...a.links, ...b.links } });
+const merge = (a: Change, b: Change): Change => ({ patch: { ...a.patch, ...b.patch, ...(a.patch.fields || b.patch.fields ? { fields: { ...a.patch.fields, ...b.patch.fields } } : {}), ...(a.patch.work || b.patch.work ? { work: { ...a.patch.work, ...b.patch.work } } : {}) }, links: { ...a.links, ...b.links } });
+/** Today by the owner's clock, not by the server's. */
+export const localDay = (at = new Date()) => `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
 const isEmpty = (c: Change) => !Object.keys(c.patch).length && !Object.keys(c.links).length;
 
 /**
@@ -64,7 +67,7 @@ export class Autosaver {
     this.sending = this.waiting;
     this.waiting = { patch: {}, links: {} };
     if (this.status !== "offline") this.set("saving");
-    const text = JSON.stringify({ version: this.version, patch: this.sending.patch, links: this.sending.links });
+    const text = JSON.stringify({ version: this.version, patch: this.sending.patch, links: this.sending.links, ...(this.o.countDays && this.sending.patch.body !== undefined ? { day: localDay() } : {}) });
     let response: Response;
     try {
       // Browsers refuse a closing request over 64 KB; the kept copy covers that.

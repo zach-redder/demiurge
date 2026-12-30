@@ -19,9 +19,9 @@ export const GET = ownerRoute(async (request: Request, { params }: Context) => {
 
 /** Autosave. A plain request, so saves never wait behind anything else and can finish while the page closes. */
 export const POST = ownerRoute(async (request: Request, { params }: Context) => {
-  const db = getDb(), entryId = id.parse((await params).id), { version, patch, links } = save.parse(await request.json());
+  const db = getDb(), entryId = id.parse((await params).id), { version, patch, links, day } = save.parse(await request.json());
   const result = await db.transaction(async (tx) => {
-    let last: SaveResult | null = patch && Object.keys(patch).length ? await saveEntry(tx, entryId, version, patch) : null;
+    let last: SaveResult | null = patch && Object.keys(patch).length ? await saveEntry(tx, entryId, version, patch, "edit", day) : null;
     for (const [fieldId, ids] of Object.entries(links ?? {})) {
       if (last && !last.ok) return last;
       last = await setLinkField(tx, entryId, last?.version ?? version, fieldId, ids);

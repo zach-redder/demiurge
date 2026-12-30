@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/pickers";
 import { useToast } from "@/components/ui/toast";
 import { When } from "@/components/ui/when";
 import { call, messageOf } from "@/lib/api";
+import { standsAlone } from "@/lib/work";
 import { undoImportBatch } from "@/server/actions/entries";
 import type { Choices, Preview } from "@/server/world/import";
 import { useWorld } from "./context";
@@ -23,7 +24,7 @@ export function ImportTool({ past }: { past: Past[] }) {
   const { types, key } = useWorld(), router = useRouter(), toast = useToast(), one = useRef<HTMLInputElement>(null), folder = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]), [split, setSplit] = useState<Split>("auto"), [preview, setPreview] = useState<Preview | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const [typeId, setType] = useState(key("brainstorm")?.id ?? types[0]?.id ?? ""), [skip, setSkip] = useState<Set<string>>(new Set()), [own, setOwn] = useState<Record<string, string>>({}), [stubs, setStubs] = useState(true);
-  const options = types.filter((t) => t.key !== "asset").map((t) => ({ value: t.id, label: t.name }));
+  const options = types.filter((t) => standsAlone(t)).map((t) => ({ value: t.id, label: t.name }));
   const form = (list: File[], how: Split) => { const f = new FormData(); for (const x of list) { f.append("file", x); f.append("path", pathOf(x)); } f.append("split", how); return f; };
   const look = async (list: File[], how: Split) => {
     const chosen = list.filter((f) => !pathOf(f).split("/").some((p) => p.startsWith(".")));

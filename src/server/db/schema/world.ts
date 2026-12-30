@@ -5,6 +5,7 @@ import type { Canon, CreditKind, FieldKind, FieldOptions, FlagKind, FlagPlace, L
 import type { Calendar, Times, WorldDate } from "@/lib/calendar";
 import type { Doc } from "@/lib/doc";
 import type { Look, MapSettings, Orbit, PathLook, PathPoint, RegionShape, Shape, StateLook, Vec, ViewData } from "@/lib/map";
+import type { Slot, Work } from "@/lib/work";
 import type { BeatKind, CommissionStatus, TaskStatus } from "@/lib/story";
 
 const id = () => uuid().primaryKey().default(sql`uuid_generate_v4()`);
@@ -68,6 +69,9 @@ export const entries = pgTable("entries", {
   /** When it exists inside the world, and how it changes. */
   times: jsonb().$type<Times>().notNull().default({}),
   canon: text().$type<Canon>().notNull().default("Draft"),
+  /** What its workspace is set to, such as a card frame or a checklist. */
+  work: jsonb().$type<Work>().notNull().default({}),
+  words: integer().notNull().default(0),
   accent: text().$type<Accent>(),
   icon: text(),
   imageId: uuid(),
@@ -109,6 +113,8 @@ export const links = pgTable("links", {
   /** For beats: what a thread or reveal does in a piece, and where in it. */
   kind: text().$type<BeatKind>(),
   spot: text().notNull().default(""),
+  /** For gathered pages: which of the page's lists this is in. */
+  slot: text().$type<Slot>(),
   starts: jsonb().$type<WorldDate>(),
   ends: jsonb().$type<WorldDate>(),
   position: integer().notNull().default(0),
@@ -118,6 +124,8 @@ export const links = pgTable("links", {
   index("idx_links_target_id").on(t.targetId).where(live(t)),
   uniqueIndex("idx_links_mention_unique").on(t.sourceId, t.targetId).where(sql`${t.origin} = 'mention' and ${t.deletedAt} is null`),
   uniqueIndex("idx_links_field_unique").on(t.sourceId, t.fieldId, t.targetId).where(sql`${t.origin} = 'field' and ${t.deletedAt} is null`),
+  // Part of one thing at a time.
+  uniqueIndex("idx_links_part_unique").on(t.sourceId).where(sql`${t.origin} = 'part' and ${t.deletedAt} is null`),
   uniqueIndex("idx_links_manual_unique").on(t.sourceId, t.relationTypeId, t.targetId).where(sql`${t.origin} = 'manual' and ${t.deletedAt} is null`),
 ]);
 
@@ -136,6 +144,11 @@ export const revisions = pgTable("revisions", {
   reason: text().$type<"created" | "edit" | "restore" | "merge" | "import">().notNull(),
   createdAt: time().notNull().defaultNow(),
 }, (t) => [index("idx_revisions_entry_id").on(t.entryId, t.version.desc())]);
+
+/** How many words were added or cut on a page in a day, by the owner's own clock. */
+export const writingDays = pgTable("writing_days", { id: id(), universeId: uuid().notNull(), entryId: uuid().notNull(), day: date({ mode: "string" }).notNull(), words: integer().notNull().default(0), createdAt: time().notNull().defaultNow() }, (t) => [
+  uniqueIndex("idx_writing_days_unique").on(t.entryId, t.day), index("idx_writing_days_day").on(t.universeId, t.day),
+]);
 
 export const assets = pgTable("assets", {
   id: id(),

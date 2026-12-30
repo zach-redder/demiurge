@@ -4,12 +4,13 @@ import { isWhen } from "@/lib/release";
 import { beatRelation, titleStyles, type BeatKind, type TitleStyle } from "@/lib/story";
 import { entries, entryTypes, links, relationTypes, typeFields } from "@/server/db/schema";
 import { briefs, createEntry, saveEntry, setLinkField, type Brief } from "./entries";
+import { rootsOf } from "./parts";
 import { getCalendar, getTypes, NotFound, relationByKey, type Tx } from "./universe";
 
 /** Types with a part in the timelines. */
 const STORY = ["piece", "series", "phase", "convergence", "thread", "reveal"];
 
-export type Beat = { id: string; kind: BeatKind; pieceId: string; spot: string; note: string; position: number };
+export type Beat = { id: string; kind: BeatKind; /** The scene or episode it happens in, when it's known that closely */ partId: string | null; partTitle: string | null; pieceId: string; spot: string; note: string; position: number };
 type Dated = Brief & { times: typeof entries.$inferSelect["times"] };
 export type Piece = Dated & {
   version: number; medium: string; stage: string; release: string | null; headliner: boolean; style: TitleStyle | null; logline: string;
@@ -23,14 +24,19 @@ const columns = {
   updatedAt: entries.updatedAt, pinnedAt: entries.pinnedAt, times: entries.times,
 };
 
+/** Of several drafts of one thing, only the last counts. */
+const onlyLatest = sql`(${entryTypes.key} <> 'draft' or not exists (select 1 from ${links} a join ${links} b on b.target_id = a.target_id and b.origin = 'part' and b.deleted_at is null and b.position > a.position join ${entries} e on e.id = b.source_id and e.type_id = ${entries.typeId} and e.deleted_at is null where a.source_id = ${entries.id} and a.origin = 'part' and a.deleted_at is null))`;
+
 /** Everything the timelines draw, read once. Pages in the trash and their links are left out. */
 export async function storyData(db: Tx, universeId: string) {
   const [rows, fields, calendar] = await Promise.all([
-    db.select({ ...columns, key: entryTypes.key, fields: entries.fields, version: entries.version, words: sql<number>`coalesce(array_length(regexp_split_to_array(nullif(trim(${entries.bodyText}), ''), '\\s+'), 1), 0)` })
+    db.select({ ...columns, key: entryTypes.key, fields: entries.fields, version: entries.version, words: entries.words })
       .from(entries).innerJoin(entryTypes, eq(entryTypes.id, entries.typeId)).where(and(eq(entries.universeId, universeId), isNull(entries.deletedAt), inArray(entryTypes.key, STORY))).orderBy(asc(entries.createdAt)),
     db.select({ id: typeFields.id, key: typeFields.key, type: entryTypes.key, options: typeFields.options }).from(typeFields).innerJoin(entryTypes, eq(entryTypes.id, typeFields.typeId)).where(and(eq(entryTypes.universeId, universeId), sql`${typeFields.key} is not null`)),
     getCalendar(db, universeId),
-  ]);
+  ]), rootOf = await rootsOf(db, universeId);
+  const partWords = new Map<string, number>();
+  for (const p of await db.select({ id: entries.id, words: entries.words }).from(entries).innerJoin(entryTypes, eq(entryTypes.id, entries.typeId)).where(and(eq(entries.universeId, universeId), isNull(entries.deletedAt), eq(entryTypes.layout, "part"), sql`${entries.words} > 0`, onlyLatest))) { const root = rootOf(p.id); partWords.set(root, (partWords.get(root) ?? 0) + p.words); }
   const ids = rows.map((r) => r.id), typeOf = new Map(rows.map((r) => [r.id, r.key]));
   const linked = ids.length ? await db.select({ id: links.id, source: links.sourceId, target: links.targetId, relation: relationTypes.key, origin: links.origin, kind: links.kind, spot: links.spot, note: links.note, position: links.position })
     .from(links).innerJoin(relationTypes, eq(relationTypes.id, links.relationTypeId)).where(and(isNull(links.deletedAt), or(inArray(links.sourceId, ids), inArray(links.targetId, ids))))
@@ -47,12 +53,12 @@ export async function storyData(db: Tx, universeId: string) {
   const near = (id: string, relation: string, type?: string) => [...new Set((byEntry.get(id) ?? []).filter((l) => l.relation === relation && (!type || typeOf.get(l.other) === type)).map((l) => l.other))];
   const of = (key: string) => rows.filter((r) => r.key === key);
   const brief = (r: (typeof rows)[number]): Dated => ({ id: r.id, title: r.title, summary: r.summary, canon: r.canon, accent: r.accent, icon: r.icon, imageId: r.imageId, typeId: r.typeId, updatedAt: r.updatedAt, pinnedAt: r.pinnedAt, times: r.times });
-  const beats = (id: string): Beat[] => linked.filter((l) => l.origin === "beat" && l.source === id && l.kind && typeOf.get(l.target) === "piece").map((l) => ({ id: l.id, kind: l.kind!, pieceId: l.target, spot: l.spot, note: l.note, position: l.position }));
+  const beats = (id: string): Beat[] => linked.filter((l) => l.origin === "beat" && l.source === id && l.kind && others.has(l.target) && typeOf.get(rootOf(l.target)) === "piece").map((l) => ({ id: l.id, kind: l.kind!, pieceId: rootOf(l.target), partId: rootOf(l.target) === l.target ? null : l.target, partTitle: rootOf(l.target) === l.target ? null : others.get(l.target)!.title, spot: l.spot, note: l.note, position: l.position }));
 
   const pieces: Piece[] = of("piece").map((r) => ({
     ...brief(r), version: r.version, medium: text(value(r, "medium")), stage: text(value(r, "status")), release: when(value(r, "release")), headliner: value(r, "headliner") === true, style: styleOf(value(r, "title_style")), logline: text(value(r, "logline")),
     phaseId: near(r.id, "part_of", "phase")[0] ?? null, seriesIds: near(r.id, "part_of", "series"), cast: near(r.id, "appears_in"), settings: near(r.id, "set_in"),
-    sequelTo: (byEntry.get(r.id) ?? []).filter((l) => l.relation === "sequel_to" && l.outgoing).map((l) => l.other), words: r.words,
+    sequelTo: (byEntry.get(r.id) ?? []).filter((l) => l.relation === "sequel_to" && l.outgoing).map((l) => l.other), words: partWords.get(r.id) ?? r.words,
   }));
   const used = new Set(pieces.flatMap((p) => [...p.cast, ...p.settings]));
   return {

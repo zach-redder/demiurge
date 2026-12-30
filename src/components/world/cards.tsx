@@ -4,6 +4,7 @@ import { PlusIcon } from "@phosphor-icons/react/dist/ssr";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { EntryCard } from "@/components/ui/entry";
+import { standsAlone } from "@/lib/work";
 import type { Hit } from "@/server/world/search";
 import { useShell, useWorld, type Brief } from "./context";
 
@@ -24,7 +25,7 @@ export function Cards({ items }: { items: (Brief | Hit)[] }) {
 }
 /** One button for each kind of page that belongs here. */
 export function NewButtons({ section }: { section: string }) {
-  const { types } = useWorld(), { newPage } = useShell(), mine = types.filter((t) => t.section === section && t.key !== "asset" && t.key !== "inbox");
+  const { types } = useWorld(), { newPage } = useShell(), mine = types.filter((t) => t.section === section && standsAlone(t) && t.key !== "inbox");
   const [first] = mine;
   if (!first) return null;
   return <Button look="primary" className="font-ui" onClick={() => newPage({ typeId: first.id })}><PlusIcon aria-hidden className="size-4" />{mine.length === 1 ? `New ${first.name.toLowerCase()}` : "New page"}</Button>;
