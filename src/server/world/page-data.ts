@@ -19,6 +19,6 @@ export async function entryData(id: string): Promise<EntryData | null> {
   const type = (await typesHere()).find((t) => t.id === entry.typeId);
   const work = type?.layout === "part" ? around(db, id).then((up) => (up.length ? `/e/${up.at(-1)}/work?part=${id}` : null)) : Promise.resolve(type?.key === "piece" || type?.layout === "style" ? `/e/${id}/work` : null);
   const [body, links, tags, flags, asset, story, map, places, workspace, look] = await Promise.all([withCurrentTitles(db, entry.body), linksOf(db, id), tagsOf(db, [id]), flagsOf(db, id), assetOfEntry(db, id), storyView(db, entry.universeId, id, type?.key ?? ""), miniMap(db, entry.universeId, id), placesOf(db, id), work, type && hasLook(type) && type.layout !== "style" ? lookOf(db, entry.universeId, id) : null]);
-  const { typeId, title, aliases, summary, fields, authorNotes, times, canon, accent, icon, imageId, version, pinnedAt, createdAt, updatedAt } = entry;
-  return { entry: { id, typeId, title, aliases, summary, body, fields, authorNotes, times, canon, accent, icon, imageId, version, pinned: Boolean(pinnedAt), createdAt, updatedAt }, links, tags: tags.map((t) => t.name), flags, asset, story, map, places, workspace, look, part: type?.layout === "part" };
+  const { typeId, title, aliases, summary, fields, authorNotes, times, canon, accent, icon, imageId, drawing, version, pinnedAt, createdAt, updatedAt } = entry;
+  return { entry: { id, typeId, title, aliases, summary, body, fields, authorNotes, times, canon, accent, icon, imageId, ...(drawing ? { drawing } : {}), version, pinned: Boolean(pinnedAt), createdAt, updatedAt }, links, tags: tags.map((t) => t.name), flags, asset, story, map, places, workspace, look, part: type?.layout === "part" };
 }

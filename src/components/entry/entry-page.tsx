@@ -1,16 +1,17 @@
 "use client";
 
-import { ArrowsInIcon, ArrowsMergeIcon, ArrowsOutIcon, ClockCounterClockwiseIcon, DotsThreeIcon, DownloadSimpleIcon, EyeSlashIcon, FlagIcon, ImageIcon, PaletteIcon, PenNibIcon, PushPinIcon, PushPinSlashIcon, SwapIcon, TrashIcon } from "@phosphor-icons/react/dist/ssr";
+import { ArrowsInIcon, ArrowsMergeIcon, ArrowsOutIcon, ClockCounterClockwiseIcon, DotsThreeIcon, DownloadSimpleIcon, EyeSlashIcon, FlagIcon, ImageIcon, PaletteIcon, PencilSimpleIcon, PenNibIcon, PushPinIcon, PushPinSlashIcon, SwapIcon, TrashIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { ChartViewer } from "@/components/chart/viewer";
 import { RichText, type Editor } from "@/components/editor/rich-text";
 import { Button, IconButton } from "@/components/ui/button";
 import { Callout } from "@/components/ui/content";
 import { cx, type Accent } from "@/components/ui/cx";
 import { CanonBadge, TypeMark } from "@/components/ui/entry";
-import { SaveIndicator, type SaveState } from "@/components/ui/feedback";
+import { EmptyState, SaveIndicator, type SaveState } from "@/components/ui/feedback";
 import { Dialog, Menu, Tooltip } from "@/components/ui/overlays";
 import { Combobox, Select } from "@/components/ui/pickers";
 import { Picture } from "@/components/ui/picture";
@@ -138,7 +139,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
   const act = async (what: () => Promise<unknown>, failed: string) => { try { await saver.flush(); await what(); return true; } catch (e) { toast({ title: failed, description: messageOf(e), error: true }); return false; } };
 
   const look = lookOf({ typeId: data.entry.typeId, accent: form.accent, icon: form.icon });
-  const incoming = useMemo(() => data.links.filter((l) => !l.outgoing), [data.links]), outgoing = useMemo(() => data.links.filter((l) => l.outgoing), [data.links]);
+  const pinnedPages = useMemo(() => data.links.filter((l) => l.outgoing && l.origin === "pin").map((l) => l.entry), [data.links]), incoming = useMemo(() => data.links.filter((l) => !l.outgoing), [data.links]), outgoing = useMemo(() => data.links.filter((l) => l.outgoing), [data.links]);
 
   /* Flags */
   const unmark = useCallback((flagId: string) => {
@@ -256,6 +257,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
           )}
           <div className={cx("min-w-0", !focus && "@split:col-span-2")}>
             {data.asset && !focus && <div className="mb-8"><AssetPanel asset={data.asset} title={form.title} /></div>}
+            {!focus && (type?.layout === "chart" || data.entry.drawing) && <div className="mb-8">{data.entry.drawing ? <ChartViewer id={id} d={data.entry.drawing} pages={pinnedPages} title={form.title} /> : <EmptyState icon="map" title="Nothing drawn yet" action={<Button asChild look="primary"><Link href={`/e/${id}/draw`}><PencilSimpleIcon aria-hidden className="size-icon" />Start drawing</Link></Button>}>Draw coasts, roads and towns, or put your own picture underneath and pin pages on it.</EmptyState>}</div>}
             {!focus && type?.key === "journey" && <JourneyStops id={id} links={data.links} />}
             {!focus && story?.kind === "beats" && <Beats id={id} view={story} />}
             {!focus && story?.kind === "pieces" && <PieceList view={story} />}

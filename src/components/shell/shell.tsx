@@ -13,6 +13,7 @@ import { CaptureDialog } from "@/components/world/capture";
 import { ShellContext, useWorld, type AsideTab } from "@/components/world/context";
 import { NewPageDialog } from "@/components/world/new-page";
 import { Palette } from "@/components/world/palette";
+import { wide } from "@/components/ui/wide";
 import { toParams } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { PANELS_COOKIE, writePanels, type Panels } from "@/lib/panels";
@@ -39,7 +40,6 @@ const watchConnection = (notify: () => void) => {
 };
 const useOnline = () => useSyncExternalStore(watchConnection, () => navigator.onLine, () => true);
 
-const wide = (breakpoint: string) => window.matchMedia(`(min-width: ${getComputedStyle(document.documentElement).getPropertyValue(breakpoint)})`).matches;
 
 function PinnedPages({ path, onNavigate }: { path: string; onNavigate?: () => void }) {
   const { pages, views } = useWorld().pinned;
