@@ -4,13 +4,14 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import type { Calendar } from "@/lib/calendar";
 import { currencies } from "@/lib/money";
+import { isWhen } from "@/lib/release";
 import { beatKinds, commissionStatuses, taskStatuses, type BeatKind, type TaskStatus } from "@/lib/story";
 import { ownerAction } from "@/server/guard";
 import { here } from "@/server/world/context";
 import { createEntry } from "@/server/world/entries";
 import * as p from "@/server/world/production";
 import * as s from "@/server/world/schemas";
-import { addBeat, removeBeat, restoreBeat, saveBeat } from "@/server/world/stories";
+import { addBeat, addPiece, removeBeat, restoreBeat, saveBeat } from "@/server/world/stories";
 import { getCalendar, saveCalendar, typeByKey } from "@/server/world/universe";
 
 const beat = z.object({ pieceId: s.id, kind: z.enum(Object.keys(beatKinds) as [BeatKind, ...BeatKind[]]), spot: z.string().max(300), note: z.string().max(4000) });
@@ -29,6 +30,12 @@ export const createEra = ownerAction(async (title: string) => {
   refresh();
 });
 
+export const createPiece = ownerAction(async (input: { title: string; release: string | null; phaseId: string | null; medium: string | null }) => {
+  const { db, universeId } = await here();
+  const id = await addPiece(db, universeId, z.object({ title: z.string().trim().min(1).max(500), release: z.string().refine(isWhen, "Not a date").nullable(), phaseId: s.id.nullable(), medium: z.string().max(120).nullable() }).parse(input));
+  refresh();
+  return id;
+});
 export const createBeat = ownerAction(async (sourceId: string, input: z.infer<typeof beat>) => { const { db, universeId } = await here(), id = await addBeat(db, universeId, { sourceId: s.id.parse(sourceId), ...beat.parse(input) }); refresh(); return id; });
 export const updateBeat = ownerAction(async (id: string, input: z.infer<typeof beat>) => { const { db, universeId } = await here(); await saveBeat(db, universeId, s.id.parse(id), beat.parse(input)); refresh(); });
 export const deleteBeat = ownerAction(async (id: string) => { const { db } = await here(); await removeBeat(db, s.id.parse(id)); refresh(); });

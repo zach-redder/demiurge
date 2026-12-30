@@ -3,8 +3,8 @@ import type { WorldDate } from "@/lib/calendar";
 import { isWhen } from "@/lib/release";
 import { beatRelation, titleStyles, type BeatKind, type TitleStyle } from "@/lib/story";
 import { entries, entryTypes, links, relationTypes, typeFields } from "@/server/db/schema";
-import { briefs, type Brief } from "./entries";
-import { getCalendar, NotFound, relationByKey, type Tx } from "./universe";
+import { briefs, createEntry, saveEntry, setLinkField, type Brief } from "./entries";
+import { getCalendar, getTypes, NotFound, relationByKey, type Tx } from "./universe";
 
 /** Types with a part in the timelines. */
 const STORY = ["piece", "series", "phase", "convergence", "thread", "reveal"];
@@ -68,6 +68,19 @@ export async function storyData(db: Tx, universeId: string) {
     /** Which fact holds what, for editing from a timeline */
     fieldIds: Object.fromEntries(fields.filter((f) => f.type === "piece").map((f) => [f.key!, f.id])) as Record<string, string>,
   };
+}
+
+/** A new piece, placed on the slate as it's made. */
+export async function addPiece(db: Tx, universeId: string, input: { title: string; release: string | null; phaseId: string | null; medium: string | null }) {
+  return db.transaction(async (tx) => {
+    const type = (await getTypes(tx, universeId)).find((t) => t.key === "piece")!, field = (key: string) => type.fields.find((f) => f.key === key)!.id;
+    const made = await createEntry(tx, { universeId, typeId: type.id, title: input.title });
+    const values = { ...(input.release ? { [field("release")]: input.release } : {}), ...(input.medium ? { [field("medium")]: input.medium } : {}) };
+    let version = made.version;
+    if (Object.keys(values).length) { const saved = await saveEntry(tx, made.id, version, { fields: values }); if (saved.ok) version = saved.version; }
+    if (input.phaseId) await setLinkField(tx, made.id, version, field("phase"), [input.phaseId]);
+    return made.id;
+  });
 }
 
 /** Adds what a thread or reveal does in a piece. The same piece can hold several. */

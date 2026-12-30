@@ -77,7 +77,7 @@ function CommissionDialog({ entryId, commission: c, who, onClose }: { entryId: s
 export function Totals({ list }: { list: Commission[] }) {
   const sums = totals(list);
   if (!sums.length) return null;
-  return <dl className="flex flex-wrap gap-x-8 gap-y-3">{sums.map((t) => <div key={t.currency} className="flex gap-6"><div><dt className="text-ui-xs text-muted">Owed</dt><dd className="font-reading text-title-sm">{formatMoney(t.owed, t.currency)}</dd></div><div><dt className="text-ui-xs text-muted">Paid</dt><dd className="font-reading text-title-sm">{formatMoney(t.paid, t.currency)}</dd></div></div>)}</dl>;
+  return <div className="flex flex-wrap gap-x-12 gap-y-3">{sums.map((t) => <dl key={t.currency} className="flex gap-6"><div><dt className="text-ui-xs text-muted">Owed</dt><dd className="font-reading text-title-sm">{formatMoney(t.owed, t.currency)}</dd></div><div><dt className="text-ui-xs text-muted">Paid</dt><dd className="font-reading text-title-sm">{formatMoney(t.paid, t.currency)}</dd></div></dl>)}</div>;
 }
 
 /** Tasks and commissions: for one piece when `entryId` is given, otherwise everything that's open. */

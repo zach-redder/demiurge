@@ -37,3 +37,12 @@ Record every significant decision: date, decision, why. Newest first.
 | 2026-12-30 | Errors are logged without the values that caused them | Database errors quote what was being saved, which is the owner's writing |
 | 2026-12-30 | Uploads go through the site for now; large files need direct uploads to Blob once hosted | Vercel refuses requests over 4.5 MB; locally there is no such limit |
 | 2026-12-30 | Browser tests use their own database, emptied before each run and filled with the invented world | Every run starts the same, and no other data can be touched |
+| 2026-12-30 | World dates are stored on the page itself, as part of its content | Autosave, history and restore cover them without extra work |
+| 2026-12-30 | A beat is a link from a thread or reveal to a piece, not a table of its own | Backlinks and the graph know about it, and there is one model for connections |
+| 2026-12-30 | Each era is an Era page; the calendar only holds order, length and how years count | Eras can be written about and linked. Changing a length moves every later date |
+| 2026-12-30 | Facts the timelines read (medium, stage, release date, phase) have a fixed handle; they can be renamed but not removed | Renaming a fact must not break a timeline |
+| 2026-12-30 | New starting types and facts are added to an existing universe once, by version | Existing universes gain them without undoing the owner’s changes |
+| 2026-12-30 | Release dates can be a year, season, month or day; rough ones are ordered by their middle | Plans are vague at first, and a card should stand where its date is |
+| 2026-12-30 | Slate titles use treatments built from the existing fonts and accents | The look of a poster without new fonts or uploaded logos |
+| 2026-12-30 | The crossing between phases when presenting takes 1200 ms, outside the 150 to 250 ms rule | It is a show, not a control. It never blocks a key press and is off with reduced motion |
+| 2026-12-30 | Printing swaps the color tokens for dark ink on white | Briefs get printed; a dark page wastes ink and reads badly |

@@ -38,8 +38,8 @@ export function WhenInput({ label, value, onChange, quiet }: { label: string; va
     <div role="group" aria-label={label} className="grid grid-cols-2 gap-2">
       <input aria-label={`${label}: year`} type="number" min={1000} max={9999} placeholder="Year" key={year || "none"} defaultValue={year} className={`${controlClass} h-8 px-2 max-md:h-touch ${quiet ? "text-ui-sm" : ""}`}
         onChange={(e) => { const y = e.target.value; if (/^\d{4}$/.test(y) && y !== year) say(y, rest, day); }} onBlur={(e) => { if (e.target.value === "" && value) onChange(null); else e.target.value = year; }} />
-      {good && <Select aria-label={`${label}: season or month`} value={rest || WHOLE} onValueChange={(v) => say(year, v === WHOLE ? "" : v)} options={[{ value: WHOLE, label: "Any time" }, ...seasons.map((s, i) => ({ value: `S${i + 1}`, label: s })), ...months.map((m, i) => ({ value: String(i + 1).padStart(2, "0"), label: m }))]} />}
       {good && /^\d/.test(rest) && <input aria-label={`${label}: day`} type="number" min={1} max={31} placeholder="Any day" value={day.replace(/^0/, "")} className={`${controlClass} h-8 px-2 max-md:h-touch ${quiet ? "text-ui-sm" : ""}`} onChange={(e) => say(year, rest, e.target.value.slice(0, 2))} />}
+      {good && <div className="col-span-2"><Select aria-label={`${label}: season or month`} value={rest || WHOLE} onValueChange={(v) => say(year, v === WHOLE ? "" : v)} options={[{ value: WHOLE, label: "Any time" }, ...seasons.map((s, i) => ({ value: `S${i + 1}`, label: s })), ...months.map((m, i) => ({ value: String(i + 1).padStart(2, "0"), label: m }))]} /></div>}
     </div>
   );
 }

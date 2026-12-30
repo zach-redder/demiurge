@@ -513,14 +513,14 @@ Entries, links, the editor, search and capture: the site becomes a usable connec
 
 The shared shell for every piece, series and phases, the custom calendar, and both timelines.
 
-- [ ] Content piece shell with status pipeline, links and credits; series and phases
-- [ ] Custom calendar with eras; existence ranges and state changes on entries
-- [ ] Release slate view (phase panels, staggered title cards, headliners, convergences, filters, zoom, edit in place, presentation mode)
-- [ ] Story chronology view with lanes and pieces as brackets
-- [ ] Plot threads with beats; reveals with hints and the “what the audience knows” view
+- [x] Content piece shell with status pipeline, links and credits; series and phases
+- [x] Custom calendar with eras; existence ranges and state changes on entries
+- [x] Release slate view (phase panels, staggered title cards, headliners, convergences, filters, zoom, edit in place, presentation mode)
+- [x] Story chronology view with lanes and pieces as brackets
+- [x] Plot threads with beats; reveals with hints and the “what the audience knows” view
 
-* [ ] Production tab with tasks, commissions and briefs; the Production page
-* [ ] Coverage view
+* [x] Production tab with tasks, commissions and briefs; the Production page
+* [x] Coverage view
 
 ### Milestone 3: The 3D universe map
 

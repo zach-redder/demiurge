@@ -12,7 +12,7 @@ import { sections, tools } from "@/lib/sections";
 type Props = { params: Promise<{ section: string }>; searchParams: Search };
 const find = async (params: Props["params"]) => { const { section } = await params; return sections.find((s) => s.slug === section); };
 
-export const generateStaticParams = () => sections.map((s) => ({ section: s.slug }));
+export const generateStaticParams = () => sections.filter((s) => s.slug !== "timeline").map((s) => ({ section: s.slug }));
 export const generateMetadata = async ({ params }: Props): Promise<Metadata> => ({ title: (await find(params))?.label ?? "Not found" });
 
 const Tools = () => (

@@ -9,12 +9,14 @@ export const sections: Section[] = [
   { slug: "peoples", label: "Peoples and cultures", icon: "users", about: "Species, cultures, factions, faiths and languages.", lists: true },
   { slug: "lore", label: "Lore", icon: "scroll", about: "Myths, events, artifacts and everything half remembered.", lists: true },
   { slug: "stories", label: "Stories and media", icon: "book", about: "Every novel, script, comic, album and game, from first idea to release.", lists: true },
-  { slug: "timeline", label: "Timeline", icon: "hourglass", about: "What happened when, in your own calendar.", lists: false, next: "The release slate and the story chronology are being built next." },
+  { slug: "timeline", label: "Timeline", icon: "hourglass", about: "When each story comes out, and when it happens.", lists: false },
   { slug: "workshop", label: "Workshop", icon: "wrench", about: "Templates, checks, media and settings.", lists: true },
 ];
 
 /** Pages that work on the world as a whole. They're reached from the Workshop and the palette. */
 export const tools: { href: string; label: string; icon: string; about: string; words: string[] }[] = [
+  { href: "/production", label: "Production", icon: "handshake", about: "Open tasks and commissions across every piece, and what you owe.", words: ["tasks", "commissions", "budget", "money", "deadlines"] },
+  { href: "/coverage", label: "Coverage", icon: "compass", about: "Where your stories don’t go yet, and who has been missing.", words: ["gaps", "appearances", "unused"] },
   { href: "/library", label: "Media library", icon: "image", about: "Every picture, sound and video, with who made it and where it’s used.", words: ["images", "audio", "assets", "credits"] },
   { href: "/flags", label: "Flags", icon: "flag", about: "Every spot you marked to come back to.", words: ["questions", "todo"] },
   { href: "/graph", label: "Graph", icon: "graph", about: "The whole web of pages and links.", words: ["links", "web"] },

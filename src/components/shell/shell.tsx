@@ -140,7 +140,7 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
     <ShellContext value={shell}>
     <div className="flex min-h-dvh">
       <a href="#main" className="sr-only z-50 rounded-control bg-overlay px-4 py-2 focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Skip to the page</a>
-      <aside aria-label="Sidebar" className={`sticky top-0 flex h-dvh shrink-0 flex-col border-r bg-panel max-md:hidden ${focus ? "hidden" : ""} ${panels.sidebar ? "w-sidebar" : "w-rail"}`}>
+      <aside aria-label="Sidebar" className={`print:hidden sticky top-0 flex h-dvh shrink-0 flex-col border-r bg-panel max-md:hidden ${focus ? "hidden" : ""} ${panels.sidebar ? "w-sidebar" : "w-rail"}`}>
         <div className={`flex h-12 shrink-0 items-center ${panels.sidebar ? "justify-between pl-6 pr-2" : "justify-center"}`}>
           {panels.sidebar && <span className="font-display text-section font-semibold">Demiurge</span>}
           <Tooltip label={panels.sidebar ? "Collapse" : "Expand"} keys="Ctrl \" side="right">
@@ -155,7 +155,7 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
 
       <div className="flex min-w-0 grow flex-col">
         {!online && <OfflineBanner />}
-        <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-1 border-b bg-canvas px-2 md:pl-6">
+        <header className="print:hidden sticky top-0 z-20 flex h-12 shrink-0 items-center gap-1 border-b bg-canvas px-2 md:pl-6">
           <IconButton label="Open the menu" className="md:hidden" onClick={() => setOpen("menu")}><ListIcon /></IconButton>
           <p className="min-w-0 grow truncate text-ui-sm text-muted">{here}</p>
           <div ref={setSlot} className="px-2" />
@@ -169,7 +169,7 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
       </div>
 
       {panels.aside && !focus && (
-        <aside aria-label="Side panel" className="sticky top-0 h-dvh w-aside shrink-0 animate-fade-in overflow-y-auto border-l bg-panel pt-2 max-lg:hidden">{side}</aside>
+        <aside aria-label="Side panel" className="print:hidden sticky top-0 h-dvh w-aside shrink-0 animate-fade-in overflow-y-auto border-l bg-panel pt-2 max-lg:hidden">{side}</aside>
       )}
 
       <Drawer side="left" title="Demiurge" open={open === "menu"} onOpenChange={show("menu")}>

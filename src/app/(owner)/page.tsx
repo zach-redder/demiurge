@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Opening } from "@/components/shell/opening";
 import { EngravedRule } from "@/components/ui/atmosphere";
 import { Icon } from "@/components/ui/icon";
+import { StoryNews } from "@/components/story/news";
 import { Cards } from "@/components/world/cards";
 import { PageSkeleton } from "@/components/world/page-skeleton";
 import { sections } from "@/lib/sections";
@@ -11,6 +12,7 @@ import { deleteFile } from "@/server/storage";
 import { here } from "@/server/world/context";
 import { briefs, purge, TRASH_DAYS } from "@/server/world/entries";
 import { homeData } from "@/server/world/home";
+import { storyNews } from "@/server/world/insights";
 
 const Heading = ({ children }: { children: string }) => <h2 className="mb-4 font-display text-section font-semibold">{children}</h2>;
 const Count = ({ href, icon, n, one, many }: { href: string; icon: string; n: number; one: string; many: string }) => (
@@ -18,7 +20,7 @@ const Count = ({ href, icon, n, one, many }: { href: string; icon: string; n: nu
 );
 
 async function World() {
-  const { db, universeId } = await here(), home = await homeData(db, universeId), rediscover = await briefs(db, home.rediscover ? [home.rediscover] : []);
+  const { db, universeId } = await here(), [home, story] = await Promise.all([homeData(db, universeId), storyNews(db, universeId)]), rediscover = await briefs(db, home.rediscover ? [home.rediscover] : []);
   after(async () => { await Promise.allSettled((await purge(db, { olderThanDays: TRASH_DAYS })).map(deleteFile)); });
   return (
     <div className="grid gap-12">
@@ -26,6 +28,7 @@ async function World() {
         {home.inbox > 0 && <Count href="/inbox" icon="tray" n={home.inbox} one="1 idea to sort" many="# ideas to sort" />}
         {home.flags > 0 && <Count href="/flags" icon="flag" n={home.flags} one="1 open flag" many="# open flags" />}
       </div>}
+      <StoryNews news={story} />
       {home.recent.length > 0 && <section><Heading>Recently edited</Heading><Cards items={home.recent} /></section>}
       {rediscover.length > 0 && <section><Heading>Remember this?</Heading><Cards items={rediscover} /></section>}
       <section>

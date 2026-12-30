@@ -1,13 +1,22 @@
+import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import type { Accent } from "@/components/ui/cx";
+import type { Times } from "@/lib/calendar";
+import type { BeatKind } from "@/lib/story";
+import { entries } from "@/server/db/schema";
+import { addCommission, addTask } from "@/server/world/production";
+import { addBeat } from "@/server/world/stories";
 import type { Database } from "@/server/db";
 import { docOf, type Doc } from "@/lib/doc";
 import { sampleById } from "@/lib/sample-world";
 import type { Canon } from "@/lib/world";
 import { addLink, createEntry, saveEntry, setLinkField, setTags } from "@/server/world/entries";
 import { addFlag } from "@/server/world/flags";
-import { getRelations, getTypes, getUniverse } from "@/server/world/universe";
+import { getCalendar, getRelations, getTypes, getUniverse, saveCalendar } from "@/server/world/universe";
 
 /** Text is written with [[Page]] for links, "# " for headings, "> " for quotes and "- " for lists. */
-type Page = { type: string; title: string; summary?: string; canon?: Canon; tags?: string[]; aliases?: string[]; facts?: Record<string, string>; to?: Record<string, string[]>; text?: string[] };
+type Page = { type: string; title: string; summary?: string; canon?: Canon; tags?: string[]; aliases?: string[]; facts?: Record<string, string | boolean>; to?: Record<string, string[]>; text?: string[]; /** [era, year] when it began and ended, and what changed */ from?: At; until?: At; changes?: [At, string][]; accent?: Accent };
+type At = [era: string, year: number, part?: number];
 const known = (id: string) => { const { title, summary, canon, tags } = sampleById(id); return { title, summary, canon, tags }; };
 
 /** An invented world. None of it comes from the owner's. */
@@ -20,9 +29,9 @@ const pages: Page[] = [
     text: ["# Overview", "The ice on Harrowmere is never quiet. Peat burns under it all year, so the marsh creaks, settles and lets out steam where nobody expects it. Towns are built around a kiln because a kiln is the one fire you can see coming.", "The oldest of them is [[Cinderwick]], where [[Ilse Varnholt]] keeps the great kiln lit.", "# Places of note", "- [[Cinderwick]], the oldest kiln town", "- [[The Causeway]], open eleven weeks a year", "# Birds", "[[Ash Heron|The herons]] arrive with the first smoke.", "> A cold chimney is a grave with a door.", "# History", "It was settled for the sand. Everything else about the place was an accident, as told in [[The Winter the Kilns Went Out]]."] },
   { type: "station", title: "Cinderwick", summary: "A town of four thousand, wrapped around one fire.", canon: "Canon", facts: { Population: "4,000" }, to: { Location: ["Harrowmere"] }, text: ["Every street in Cinderwick runs downhill to the kiln, so that anything dropped finds its way there."] },
   { type: "path", title: "The Causeway", summary: "Forty miles of raised peat road between the kiln towns.", canon: "Draft", to: { Joins: ["Cinderwick", "Harrowmere"] } },
-  { type: "character", ...known("ilse"), aliases: ["The Young Warden"], facts: { Pronouns: "she/her", Occupation: "Kiln warden", Voice: "Short sentences. Answers the question before the one you asked.", Secret: "She let the fire go out on purpose." }, to: { Homeworld: ["Harrowmere"], "Species or people": ["Marshfolk"], "Member of": ["The Kiln Wardens"] },
+  { type: "character", from: ["The Kiln Years", 139], changes: [[["The Kiln Years", 158], "Becomes warden of Cinderwick"]], ...known("ilse"), aliases: ["The Young Warden"], facts: { Pronouns: "she/her", Occupation: "Kiln warden", Voice: "Short sentences. Answers the question before the one you asked.", Secret: "She let the fire go out on purpose." }, to: { Homeworld: ["Harrowmere"], "Species or people": ["Marshfolk"], "Member of": ["The Kiln Wardens"] },
     text: ["# Overview", "Ilse took the post at nineteen, when nobody older wanted it. She learned the work from [[Tamsin Orrel]] and disagrees with her about nearly all of it.", "# Arc", "In [[The Winter the Kilns Went Out]] she lets the great kiln die and has to say so."] },
-  { type: "character", title: "Tamsin Orrel", summary: "Retired warden, unretired opinions.", canon: "Canon", facts: { Occupation: "Kiln warden, retired" }, to: { Homeworld: ["Harrowmere"], "Species or people": ["Marshfolk"] } },
+  { type: "character", from: ["The Kiln Years", 95], title: "Tamsin Orrel", summary: "Retired warden, unretired opinions.", canon: "Canon", facts: { Occupation: "Kiln warden, retired" }, to: { Homeworld: ["Harrowmere"], "Species or people": ["Marshfolk"] } },
   { type: "character", title: "Corin Vale", summary: "Buys sand for the Glaziers and never says from whom.", canon: "Draft", to: { Homeworld: ["Ostrava Deep"], "Member of": ["The Glaziers"] } },
   { type: "species", title: "Marshfolk", summary: "People who read ice the way others read weather.", canon: "Canon", to: { Homeworlds: ["Harrowmere"] } },
   { type: "order", title: "The Kiln Wardens", summary: "One warden to a kiln, sworn to a fire rather than a town.", canon: "Canon", facts: { Training: "Seven winters", Tools: "Long iron, wet wool, a bell" } },
@@ -32,11 +41,45 @@ const pages: Page[] = [
   { type: "ability", title: "Ice-listening", summary: "Hearing where the ice will open before it does.", canon: "Draft", facts: {}, text: ["Common among [[Marshfolk]]. [[Tamsin Orrel]] says it is only patience."] },
   { type: "item", title: "Longlight Lamp", summary: "A glass lamp that holds one evening for about a year.", canon: "Draft", tags: ["glassmaking"], to: { "Made by": ["The Glaziers"] } },
   { type: "ship", title: "The Patient Margin", summary: "A sand hauler that has been late for forty years.", canon: "Draft", to: { "Home port": ["Cinderwick"], Owner: ["The Glaziers"] } },
-  { type: "event", title: "The Eleven Cold Days", summary: "The great kiln goes out and nobody says why.", canon: "Canon", to: { Where: ["Cinderwick"] } },
+  { type: "event", from: ["The Kiln Years", 160, 3], title: "The Eleven Cold Days", summary: "The great kiln goes out and nobody says why.", canon: "Canon", to: { Where: ["Cinderwick"] } },
   { type: "rule", title: "Fire remembers", summary: "A fire relit from its own ashes is the same fire.", canon: "Canon", facts: { Subject: "Kilns", Consequences: "Wardens keep ash in their coats." } },
-  { type: "piece", ...known("winter"), facts: { Medium: "Short story", Logline: "A warden lets her town’s only fire go out, and has eleven days to explain." }, to: { Settings: ["Harrowmere"], Cast: ["Ilse Varnholt", "Tamsin Orrel"] }, text: ["On the first day nobody noticed, because nobody looks at a thing that has always been there."] },
+  { type: "piece", ...known("winter"), from: ["The Kiln Years", 160, 3], facts: { Medium: "Short story", Stage: "Revising", "Release date": "2031-S4", Pitch: "Told by the town, one house at a time.", Logline: "A warden lets her town’s only fire go out, and has eleven days to explain." }, to: { Phase: ["First Sparks"], Settings: ["Harrowmere"], Cast: ["Ilse Varnholt", "Tamsin Orrel"] }, text: ["On the first day nobody noticed, because nobody looks at a thing that has always been there."] },
   { type: "brainstorm", title: "What if the sand is alive?", canon: "Brainstorm", text: ["It would explain why [[The Glaziers]] never let anyone weigh it twice."] },
   { type: "station", title: "Old Salt Road", summary: known("salt").summary, canon: "Retired" },
+  { type: "era", title: "The Long Kindling", summary: "Before the first kiln, when fires were only ever found.", canon: "Canon", accent: "violet" },
+  { type: "era", title: "The Kiln Years", summary: "Towns, bells and sand by the shipload.", canon: "Canon", accent: "ember" },
+  { type: "era", title: "The Thaw", summary: "The marsh is opening, and nobody agrees whose fault it is.", canon: "Draft", accent: "pale" },
+  { type: "event", title: "The first kiln is lit", summary: "Nobody wrote down who by.", canon: "Canon", from: ["The Kiln Years", 1], to: { Where: ["Cinderwick"] } },
+  { type: "event", title: "The Sand Quarrel", summary: "Nine years of not quite a war.", canon: "Canon", from: ["The Kiln Years", 118], until: ["The Kiln Years", 127], to: { Where: ["Harrowmere"] }, text: ["[[The Glaziers]] called it a pricing dispute."] },
+  { type: "event", title: "The Causeway sinks", summary: "Eleven miles of it, overnight.", canon: "Draft", from: ["The Thaw", 6], to: { Where: ["Harrowmere"] } },
+  { type: "phase", title: "First Sparks", summary: "Small stories, to see what catches.", canon: "Canon", accent: "teal", facts: { Opens: "2031", Closes: "2032" } },
+  { type: "phase", title: "The Great Kiln", summary: "The first long book, and everything that leans on it.", canon: "Draft", accent: "ember", facts: { Opens: "2033", Closes: "2035" } },
+  { type: "phase", title: "Open Water", summary: "The marsh lets go.", canon: "Brainstorm", accent: "pale", facts: { Opens: "2036", Closes: "2037" } },
+  { type: "series", title: "Kiln Songs", summary: "Records made in rooms with one fire in them.", canon: "Draft", facts: { "Title style": "Neon" } },
+  { type: "series", title: "Marshlight Radio", summary: "A station with one listener, who writes back.", canon: "Draft", facts: { "Title style": "Broadcast" } },
+  ...(([
+    ["Peat", "Poem", "Released", "2031-02", "First Sparks", "", ["Tamsin Orrel"], ["The Kiln Years", 151], ""],
+    ["Marshlight Radio One", "YouTube video", "Done", "2031-S2", "First Sparks", "Marshlight Radio", ["Corin Vale"], ["The Thaw", 2], ""],
+    ["Nine Days Down", "Short story", "Revising", "2031-S3", "First Sparks", "", ["Ilse Varnholt"], ["The Thaw", 1], "Storybook"],
+    ["Ember Room", "Score", "Drafting", "2032-S1", "First Sparks", "Kiln Songs", [], undefined, ""],
+    ["What the Heron Saw", "Comic", "Drafting", "2032-S2", "First Sparks", "", ["Ilse Varnholt", "Tamsin Orrel"], ["The Kiln Years", 158], "Wide"],
+    ["Marshlight Radio Two", "YouTube video", "Outline", "2032-S4", "First Sparks", "Marshlight Radio", ["Corin Vale"], ["The Thaw", 3], ""],
+    ["The Warden of Cinderwick", "Novel", "Outline", "2033-10-07", "The Great Kiln", "", ["Ilse Varnholt", "Corin Vale", "Tamsin Orrel"], ["The Kiln Years", 160], "Engraved"],
+    ["Bellwater", "Score", "Idea", "2033-10-09", "The Great Kiln", "Kiln Songs", [], undefined, ""],
+    ["Sand Table", "Board game", "Idea", "2034-S2", "The Great Kiln", "", ["Corin Vale"], ["The Kiln Years", 118], "Wide"],
+    ["The Quarrel at Low Marsh", "Novel", "Idea", "2035", "The Great Kiln", "", ["Tamsin Orrel"], ["The Kiln Years", 119], ""],
+    ["Raft Season", "Film", "Idea", "2036-S3", "Open Water", "", ["Ilse Varnholt"], ["The Thaw", 8], "Engraved"],
+    ["A Letter to the Tide", "Short story", "Idea", "", "", "", [], undefined, ""],
+  ] as [string, string, string, string, string, string, string[], At | undefined, string][]).map(([title, medium, stage, release, phase, series, cast, from, look]): Page => ({
+    type: "piece", title, canon: "Draft", from, facts: { Medium: medium, Stage: stage, ...(release ? { "Release date": release } : {}), ...(look ? { "Title style": look } : {}), ...(["The Warden of Cinderwick", "Raft Season"].includes(title) ? { Headliner: true } : {}) },
+    to: { ...(phase ? { Phase: [phase] } : {}), ...(series ? { Series: [series] } : {}), ...(cast.length ? { Cast: cast } : {}), Settings: [title === "Raft Season" ? "Ostrava Deep" : "Harrowmere"] },
+  }))),
+  { type: "convergence", title: "Bell Week", summary: "The novel and the record land two days apart and finish each other’s sentences.", canon: "Draft", to: { Pieces: ["The Warden of Cinderwick", "Bellwater"] } },
+  { type: "thread", title: "The bell under the ice", summary: "Something rings when the kiln burns low.", canon: "Draft" },
+  { type: "thread", title: "Who sells the sand", summary: "Corin Vale’s supplier, never named.", canon: "Draft" },
+  { type: "reveal", title: "Ilse let the fire go out", summary: "It was never an accident.", canon: "Canon" },
+  { type: "reveal", title: "The sand is alive", summary: "It has been listening the whole time.", canon: "Brainstorm" },
+  { type: "creator", title: "Juniper Vantz", summary: "Paints covers. Answers email on Tuesdays.", facts: { Role: "Illustrator" } },
   { type: "inbox", title: "A bell that only rings underwater", tags: ["ocean"], text: ["A bell that only rings underwater", "Maybe the raft cities use it to call the nets home?"] },
   { type: "inbox", title: "Someone who collects broken promises", text: ["Someone who collects broken promises"] },
 ];
@@ -60,6 +103,27 @@ export async function insertSampleWorld(db: Database) {
       for (const [label, titles] of Object.entries(page.to ?? {})) next(await setLinkField(tx, m.id, version, field(label), titles.map(idOf)));
       if (page.tags?.length) await setTags(tx, universeId, m.id, page.tags);
     }
+    const era = (title: string) => idOf(title), date = ([e, year, part]: At) => ({ era: era(e), year, ...(part === undefined ? {} : { part }) });
+    const calendar = await getCalendar(tx, universeId);
+    await saveCalendar(tx, universeId, { ...calendar, eras: [{ id: era("The Long Kindling"), years: 60, countsDown: true }, { id: era("The Kiln Years"), years: 161 }, { id: era("The Thaw"), years: null }] });
+    for (const page of pages) {
+      const times: Times = { ...(page.from ? { from: date(page.from) } : {}), ...(page.until ? { to: date(page.until) } : {}), ...(page.changes ? { states: page.changes.map(([at, label]) => ({ id: randomUUID(), at: date(at), label })) } : {}) };
+      if (!Object.keys(times).length && !page.accent) continue;
+      const id = idOf(page.title), [{ version }] = await tx.select({ version: entries.version }).from(entries).where(eq(entries.id, id));
+      await saveEntry(tx, id, version, { times, ...(page.accent ? { accent: page.accent } : {}) });
+    }
+    const beats: [string, BeatKind, string, string, string][] = [
+      ["The bell under the ice", "setup", "Peat", "Last line", "Tamsin hears it and says nothing."], ["The bell under the ice", "development", "What the Heron Saw", "Page 14", "The heron looks down, not up."], ["The bell under the ice", "payoff", "The Warden of Cinderwick", "Chapter 30", ""],
+      ["Who sells the sand", "setup", "Marshlight Radio One", "Minute 12", "A caller hangs up at the question."],
+      ["Ilse let the fire go out", "hint", "Nine Days Down", "", "She is not surprised by the cold."], ["Ilse let the fire go out", "hint", "What the Heron Saw", "Page 20", ""], ["Ilse let the fire go out", "reveal", "The Warden of Cinderwick", "Chapter 22", ""],
+      ["The sand is alive", "hint", "Sand Table", "Rulebook, back cover", ""],
+    ];
+    for (const [source, kind, piece, spot, note] of beats) await addBeat(tx, universeId, { sourceId: idOf(source), pieceId: idOf(piece), kind, spot, note });
+    const warden = idOf("The Warden of Cinderwick"), painter = idOf("Juniper Vantz");
+    await addTask(tx, universeId, warden, { title: "Outline the last third", dueOn: "2031-05-01", creatorId: null, status: "doing" });
+    await addTask(tx, universeId, warden, { title: "Ask about foreign rights", dueOn: null, creatorId: null, status: "todo" });
+    await addCommission(tx, universeId, warden, { ask: "Cover painting, front and spine", creatorId: painter, amount: 180000, currency: "USD", status: "In progress", dueOn: "2033-04-01", note: "Layered file, 600 dpi" });
+    await addCommission(tx, universeId, idOf("What the Heron Saw"), { ask: "Three trial pages", creatorId: painter, amount: 45000, currency: "USD", status: "Paid", dueOn: null, note: "" });
     await addLink(tx, { universeId, sourceId: idOf("Tamsin Orrel"), targetId: idOf("Ilse Varnholt"), relationTypeId: relations.find((r) => r.key === "ally_of")!.id, note: "Taught her the work" });
     await addFlag(tx, { entryId: idOf("The Causeway"), kind: "question", note: "Who pays for the peat?", place: "entry" });
     return made.size;

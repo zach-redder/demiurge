@@ -85,6 +85,13 @@
   --spacing-menu: 224px;
   --spacing-list: 320px;
   --spacing-graph: 78dvh;
+  /* The release slate: title cards standing along a line */
+  --spacing-titlecard: 208px;
+  --spacing-headliner: 288px;
+  --spacing-poster: 144px;
+  --spacing-slate: 720px;
+  --spacing-slate-low: 560px;
+  --spacing-lane: 160px;
   --container-dialog: 480px;
   --container-palette: 640px;
   --container-measure: 68ch;
@@ -108,6 +115,13 @@
   --background-image-brass-plate: linear-gradient(#ebca7c, #d9b25c);
   --shadow-focus: 0 0 16px color-mix(in srgb, #d9b25c 32%, transparent);
 
+  /* Title treatments on the slate */
+  --text-shadow-engraved: 0 1px 0 color-mix(in srgb, #02030a 80%, transparent), 0 0 24px color-mix(in srgb, #d9b25c 40%, transparent);
+  --text-shadow-split: -2px 0 color-mix(in srgb, #ff6b6b 80%, transparent), 2px 0 color-mix(in srgb, #5fd3b3 80%, transparent);
+  --text-shadow-lift: 0 2px 12px color-mix(in srgb, #02030a 80%, transparent);
+  --tracking-broadcast: 0.16em;
+  --tracking-wide: 0.32em;
+
   /* Motion */
   --ease-settle: cubic-bezier(0.2, 0, 0, 1);
   --default-transition-duration: var(--t-quick);
@@ -119,6 +133,7 @@
   --animate-left-out: left-out var(--t-page) var(--ease-settle);
   --animate-right-in: right-in var(--t-page) var(--ease-settle);
   --animate-right-out: right-out var(--t-page) var(--ease-settle);
+  --animate-crossing: crossing var(--t-cinema) var(--ease-settle);
   --animate-turn: turn 1000ms linear infinite;
 }
 
@@ -126,6 +141,8 @@
   --t-quick: 150ms;
   --t-panel: 200ms;
   --t-page: 250ms;
+  /* Only between phases while presenting. It never holds up a key press. */
+  --t-cinema: 1200ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -133,6 +150,7 @@
     --t-quick: 0ms;
     --t-panel: 0ms;
     --t-page: 0ms;
+    --t-cinema: 0ms;
   }
 }
 
@@ -141,6 +159,7 @@
   --color-accent: var(--accent);
   --color-accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
   --color-accent-line: color-mix(in srgb, var(--accent) 40%, transparent);
+  --text-shadow-neon: 0 0 4px color-mix(in srgb, var(--accent) 64%, transparent), 0 0 24px color-mix(in srgb, var(--accent) 64%, transparent);
   --shadow-glow: inset 0 1px 0 color-mix(in srgb, var(--accent) 32%, transparent), 0 8px 32px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
@@ -160,4 +179,19 @@
 @keyframes left-out { to { translate: -100% 0; } }
 @keyframes right-in { from { translate: 100% 0; } }
 @keyframes right-out { to { translate: 100% 0; } }
+@keyframes crossing { from { opacity: 0; scale: 1.04; filter: blur(8px); } }
 @keyframes turn { to { rotate: 360deg; } }
+
+/* On paper: dark ink, no light sources. */
+@media print {
+  :root {
+    --color-canvas: #ffffff;
+    --color-panel: #ffffff;
+    --color-raised: #ffffff;
+    --color-line: #c8ccd8;
+    --color-text: #12141c;
+    --color-muted: #41465a;
+    --color-faint: #5a6076;
+    --color-brass: #6b5113;
+  }
+}
