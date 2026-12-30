@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Made while testing, and may vanish mid-run
+    "test-results/**", "playwright-report/**", ".local/**", ".screens/**",
   ]),
 ]);
 

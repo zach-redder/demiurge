@@ -496,18 +496,18 @@ Repository, hosting, database, sign-in, the visual language and the empty app sh
 
 Entries, links, the editor, search and capture: the site becomes a usable connected wiki.
 
-- [ ] Entry types and fields editable in settings; starting types from the data model
-- [ ] Entry pages with infobox, body editor, backlinks grouped by relation
-- [ ] `[[` linking with create-as-stub; typed link fields; relation types
-- [ ] Slash menu, embeds (images, galleries, video links, entry cards), focus mode
-- [ ] Cmd/Ctrl+K palette and full search with filters; saved views
-- [ ] Quick capture and Inbox, including on a phone
-- [ ] Home page, revisions with restore, trash, canon status, tags
-- [ ] Media library with credits (basic)
-- [ ] Optional import tools for documents, Markdown folders and images, with a preview step, tested on made-up sample files only; full export
-- [ ] Local graph on entry pages and a full graph view
+- [x] Entry types and fields editable in settings; starting types from the data model
+- [x] Entry pages with infobox, body editor, backlinks grouped by relation
+- [x] `[[` linking with create-as-stub; typed link fields; relation types
+- [x] Slash menu, embeds (images, galleries, video links, entry cards), focus mode
+- [x] Cmd/Ctrl+K palette and full search with filters; saved views
+- [x] Quick capture and Inbox, including on a phone
+- [x] Home page, revisions with restore, trash, canon status, tags
+- [x] Media library with credits (basic)
+- [x] Optional import tools for documents, Markdown folders and images, with a preview step, tested on made-up sample files only; full export
+- [x] Local graph on entry pages and a full graph view
 
-* [ ] Flags on text, fields and map objects, and the Flags page
+* [x] Flags on text, fields and map objects, and the Flags page (map objects follow with the map in Milestone 3)
 
 ### Milestone 2: Content pieces and timelines
 

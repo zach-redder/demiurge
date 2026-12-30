@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { png } from "../helpers/png";
 
 const editor = (page: Page) => page.getByRole("textbox", { name: "Text", exact: true }), title = (page: Page) => page.getByRole("textbox", { name: "Title" });
 const saved = (page: Page) => expect(page.getByRole("banner").getByText("Saved", { exact: true })).toBeVisible();
@@ -107,9 +108,10 @@ test("capture, then turn the note into a page", async ({ page }) => {
   await page.mouse.wheel(0, 250);
   await expect(page.getByRole("option", { name: "Creature" })).toBeInViewport();
   await page.getByRole("option", { name: "Creature" }).click();
+  await expect(page.getByText("Now a creature", { exact: true })).toBeVisible();
   await expect(note).toBeHidden();
   await page.goto("/peoples?q=lamplight");
-  await page.getByRole("link", { name: /Test moths/ }).click();
+  await page.getByRole("link", { name: /Test moths/ }).first().click();
   await expect(editor(page)).toContainText("They come at dusk.");
 });
 
@@ -176,4 +178,121 @@ test("focus hides everything but the text, and going elsewhere brings it back", 
   await expect(editor(page)).toBeVisible();
   await page.getByRole("button", { name: "Leave focus" }).click();
   await expect(page.getByRole("complementary", { name: "Sidebar" })).toBeVisible();
+});
+
+const slash = async (page: Page, words: string, name: string) => { await page.keyboard.type(`/${words}`); await expect(page.getByRole("listbox", { name: "Blocks" }).getByRole("option", { name, exact: true })).toBeVisible(); await page.getByRole("listbox", { name: "Blocks" }).getByRole("option", { name, exact: true }).click(); };
+
+test("the block menu adds headings, tables, pictures, videos and page cards that survive a reload", async ({ page }) => {
+  await page.route(/youtube|instagram|tiktok/, (r) => r.abort());
+  await make(page, "term", "Test Embeds");
+  await editor(page).click();
+  await slash(page, "head", "Heading");
+  await page.keyboard.type("Parts");
+  await page.keyboard.press("Enter");
+  await slash(page, "pic", "Picture");
+  await page.getByRole("dialog").locator("input[type=file]").setInputFiles({ name: "Test swatch.png", mimeType: "image/png", buffer: Buffer.from(png(40, 30)) });
+  await expect(editor(page).locator("figure img")).toBeVisible();
+  await page.keyboard.press("Control+End");
+  await slash(page, "vid", "Video");
+  await page.getByRole("dialog").getByRole("textbox").first().fill("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  await page.getByRole("dialog").getByRole("button", { name: /add/i }).click();
+  await expect(editor(page).locator("iframe")).toHaveAttribute("src", /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
+  await page.keyboard.press("Control+End");
+  await slash(page, "card", "Page card");
+  await page.getByRole("combobox").fill("Cinderwick");
+  await page.getByRole("option", { name: /^Cinderwick/ }).click();
+  await expect(editor(page).locator("[data-card]")).toContainText("A town of four thousand");
+  await page.keyboard.press("Control+End");
+  await saves(page, () => slash(page, "table", "Table"));
+  await page.reload();
+  for (const part of ["h2", "figure img", "iframe", "[data-card]", "table"]) await expect(editor(page).locator(part), part).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Links from here" }).getByRole("link", { name: "Cinderwick" })).toBeVisible();
+});
+
+test("a name that doesn't exist yet becomes a stub without leaving the page", async ({ page }) => {
+  await make(page, "term", "Test Stub Source");
+  await saves(page, async () => {
+    await editor(page).click();
+    await page.keyboard.type("See [[Test Unwritten");
+    await page.getByRole("listbox", { name: "Pages" }).getByRole("option", { name: /Test Unwritten/ }).click();
+    await page.getByRole("listbox", { name: "Types" }).getByRole("option", { name: "Creature" }).click();
+  });
+  await editor(page).getByRole("link", { name: "Test Unwritten" }).click();
+  await expect(title(page)).toHaveValue("Test Unwritten");
+  await expect(page.getByRole("combobox", { name: "Canon status" })).toHaveText("Brainstorm");
+  await expect(page.getByRole("region", { name: "Links here" }).getByRole("link", { name: "Test Stub Source" })).toBeVisible();
+});
+
+test("a link fact shows on both pages, under its relation", async ({ page }) => {
+  await make(page, "character", "Test Lodger");
+  await page.getByRole("button", { name: "Choose Homeworld" }).click();
+  await page.getByRole("combobox").fill("Ostrava");
+  await saves(page, () => page.getByRole("option", { name: /^Ostrava Deep/ }).click());
+  await open(page, "Ostrava Deep");
+  const here = page.getByRole("region", { name: "Links here" });
+  await expect(here.getByText("Homeworld of")).toBeVisible();
+  await expect(here.getByRole("link", { name: "Test Lodger" })).toBeVisible();
+});
+
+test("merging keeps both texts and moves the links", async ({ page }) => {
+  await make(page, "term", "Test Merge Target");
+  await saves(page, async () => { await editor(page).click(); await page.keyboard.type("Kept text."); });
+  await make(page, "term", "Test Merge Source");
+  await saves(page, async () => { await editor(page).click(); await page.keyboard.type("Moved text."); });
+  await page.getByRole("button", { name: "Page menu" }).click();
+  await page.getByRole("menuitem", { name: "Merge into another page" }).click();
+  await page.getByRole("combobox").fill("Test Merge Target");
+  await page.getByRole("option", { name: /^Test Merge Target/ }).click();
+  await expect(title(page)).toHaveValue("Test Merge Target");
+  await expect(editor(page)).toContainText("Kept text.");
+  await expect(editor(page)).toContainText("Moved text.");
+});
+
+test("on a phone, a photo and a thought reach the Inbox", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Capture an idea" }).click();
+  await page.getByRole("textbox", { name: "Your idea" }).fill("Test photo of a door");
+  await page.getByRole("dialog").locator("input[type=file]").setInputFiles({ name: "Test door.png", mimeType: "image/png", buffer: Buffer.from(png(30, 40)) });
+  await expect(page.getByRole("img", { name: "Photo 1" })).toBeVisible();
+  await page.getByRole("button", { name: "Save to Inbox" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.goto("/inbox");
+  await expect(page.getByRole("listitem").filter({ hasText: "Test photo of a door" }).locator("img")).toBeVisible();
+});
+
+test("an interrupted capture is still there next time", async ({ page }) => {
+  await page.goto("/lore");
+  await page.getByRole("button", { name: "Capture an idea" }).click();
+  await page.getByRole("textbox", { name: "Your idea" }).fill("Half a th");
+  await page.reload();
+  await page.getByRole("button", { name: "Capture an idea" }).click();
+  await expect(page.getByRole("textbox", { name: "Your idea" })).toHaveValue("Half a th");
+});
+
+test("the import screen previews, imports and undoes", async ({ page }) => {
+  await page.goto("/import");
+  // The button only opens the file window once the page is live.
+  await expect(async () => {
+    const chooser = page.waitForEvent("filechooser", { timeout: 1000 });
+    await page.getByRole("button", { name: "Choose files" }).click();
+    await (await chooser).setFiles([{ name: "Test Orchard.md", mimeType: "text/markdown", buffer: Buffer.from("# Test Orchard\n\nRows of glass trees.") }]);
+  }).toPass();
+  await expect(page.getByRole("checkbox", { name: "Test Orchard" })).toBeChecked();
+  await page.getByRole("button", { name: "Import 1 item" }).click();
+  await expect(title(page)).toHaveValue("Test Orchard");
+  await expect(editor(page)).toContainText("Rows of glass trees.");
+  await page.goto("/import");
+  await page.getByRole("listitem").filter({ hasText: "Test Orchard.md" }).getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("1 page moved to the trash", { exact: true })).toBeVisible();
+  await page.goto("/trash");
+  await expect(page.getByRole("listitem").filter({ hasText: "Test Orchard" })).toBeVisible();
+});
+
+test("a second page can be read beside the first", async ({ page }) => {
+  await open(page, "Harrowmere");
+  await page.getByRole("region", { name: "Links from here" }).getByRole("link", { name: "Ilse Varnholt" }).hover();
+  await page.getByRole("button", { name: "Open beside" }).click();
+  await expect(page.getByRole("region", { name: "Second page" })).toContainText("Ilse took the post at nineteen");
+  await expect(title(page)).toHaveValue("Harrowmere");
 });

@@ -30,3 +30,10 @@ Record every significant decision: date, decision, why. Newest first.
 | 2026-12-30 | Sign-in links always go to the address in the settings, never to the one typed, and are sent after the response | Nothing typed on the page can redirect a link, and response time gives nothing away |
 | 2026-12-30 | Milestones 1 to 5 are built without approval stops: plan, build, test, then the next. Milestone 6 waits | The owner's instruction |
 | 2026-12-30 | Hosting (Vercel, Neon, Blob, Google, Resend) is connected later | It needs the owner's accounts and secrets; nothing in Milestones 1 to 5 depends on it |
+| 2026-12-30 | Autosave goes through a plain route with a version number, not a server action | Actions run one at a time and can't finish while a page closes; the version stops two tabs from overwriting each other |
+| 2026-12-30 | Unsaved work is also kept in the browser until the server accepts it | A dropped connection or closed tab shouldn't cost a sentence. This is a safety net, not offline editing |
+| 2026-12-30 | The full export leaves out the sign-in tables | They hold sessions, not the world, and would be a risk in a file that gets copied around |
+| 2026-12-30 | No underline in the editor | Links are underlined; two meanings for one mark is confusing |
+| 2026-12-30 | Errors are logged without the values that caused them | Database errors quote what was being saved, which is the owner's writing |
+| 2026-12-30 | Uploads go through the site for now; large files need direct uploads to Blob once hosted | Vercel refuses requests over 4.5 MB; locally there is no such limit |
+| 2026-12-30 | Browser tests use their own database, emptied before each run and filled with the invented world | Every run starts the same, and no other data can be touched |
