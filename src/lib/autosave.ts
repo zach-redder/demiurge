@@ -25,6 +25,13 @@ const merge = (a: Change, b: Change): Change => ({ patch: { ...a.patch, ...b.pat
 export const localDay = (at = new Date()) => `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
 const isEmpty = (c: Change) => !Object.keys(c.patch).length && !Object.keys(c.links).length;
 
+const busy = new Set<Autosaver>();
+/** Saves whatever is still waiting on any page. False when something couldn't be saved. */
+export async function saveEverything() {
+  for (let i = 0; i < 20 && busy.size; i++) { await Promise.all([...busy].map((s) => s.flush())); if (busy.size) await new Promise((r) => setTimeout(r, 100)); }
+  return !busy.size;
+}
+
 /**
  * Saves changes shortly after they're made, one request at a time. Until the server confirms,
  * a copy stays in the browser, so a crash, a closed tab or a lost connection loses nothing.
@@ -42,11 +49,14 @@ export class Autosaver {
   get unsaved() { return Boolean(this.body || this.sending) || !isEmpty(this.waiting); }
   private set(status: SaveStatus) { if (status !== this.status) { this.status = status; this.o.onStatus(status); } }
 
-  change(patch: Patch, links: Record<string, string[]> = {}) { this.waiting = merge(this.waiting, { patch, links }); this.schedule(); }
+  /** Read while presenting: the server made it unsavable, so nothing is tried or kept. */
+  get readOnly() { return this.version < 0; }
+  change(patch: Patch, links: Record<string, string[]> = {}) { if (this.readOnly) return; this.waiting = merge(this.waiting, { patch, links }); this.schedule(); }
   /** The text is read only when it's time to save, because turning a long manuscript into JSON on every key press would be felt. */
-  bodyChanged(read: () => Doc) { this.body = read; this.schedule(); }
+  bodyChanged(read: () => Doc) { if (this.readOnly) return; this.body = read; this.schedule(); }
 
   private schedule(delay = this.o.delay ?? 700) {
+    busy.add(this);
     if (this.status === "conflict" || this.status === "gone") return this.keep();
     if (this.status !== "offline") this.set("saving");
     clearTimeout(this.timer);
@@ -83,7 +93,7 @@ export class Autosaver {
     this.sending = null;
     dropDraft(this.o.store, this.o.id);
     this.o.onSaved?.(saved);
-    if (this.unsaved) { this.keep(); this.set("saving"); this.schedule(0); } else this.set("saved");
+    if (this.unsaved) { this.keep(); this.set("saving"); this.schedule(0); } else { busy.delete(this); this.set("saved"); }
   }
   private failed(status: SaveStatus) {
     this.waiting = merge(this.sending!, this.waiting);
@@ -96,7 +106,7 @@ export class Autosaver {
   /** After a conflict: save this page's text on top of the newer version, which stays in the history. Also tries again once a trashed page is back. */
   keepMine() { if (this.newest) this.version = this.newest; this.status = "saving"; this.o.onStatus("saving"); return this.flush(); }
   /** After a conflict, or when the server has something newer: forget what's here. */
-  reset(version: number) { clearTimeout(this.timer); this.waiting = { patch: {}, links: {} }; this.body = null; this.version = version; dropDraft(this.o.store, this.o.id); this.set("saved"); }
+  reset(version: number) { clearTimeout(this.timer); this.waiting = { patch: {}, links: {} }; this.body = null; this.version = version; dropDraft(this.o.store, this.o.id); busy.delete(this); this.set("saved"); }
   /** Leaving the page: save what's left. */
-  close() { clearTimeout(this.timer); if (this.unsaved) void this.flush(true); }
+  close() { clearTimeout(this.timer); if (this.status === "conflict" || this.status === "gone" || this.status === "refused") busy.delete(this); if (this.unsaved) void this.flush(true); }
 }

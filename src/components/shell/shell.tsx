@@ -1,6 +1,6 @@
 "use client";
 
-import { FeatherIcon, PencilLineIcon, SparkleIcon, ListIcon, MagnifyingGlassIcon, SidebarIcon, SidebarSimpleIcon, SignOutIcon } from "@phosphor-icons/react/dist/ssr";
+import { EyeSlashIcon, FeatherIcon, PencilLineIcon, SparkleIcon, ListIcon, MagnifyingGlassIcon, SidebarIcon, SidebarSimpleIcon, SignOutIcon } from "@phosphor-icons/react/dist/ssr";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AssistantPanel, type AssistantTab } from "@/components/assistant/panel";
@@ -15,6 +15,8 @@ import { CaptureDialog } from "@/components/world/capture";
 import { ShellContext, useWorld, type AsideTab } from "@/components/world/context";
 import { NewPageDialog } from "@/components/world/new-page";
 import { Palette } from "@/components/world/palette";
+import { followPresenting, present, usePresenting } from "@/components/world/presenting";
+import { useToast } from "@/components/ui/toast";
 import { wide } from "@/components/ui/wide";
 import { toParams } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
@@ -92,7 +94,7 @@ const noPage: AsideTab[] = [
 ];
 
 export function Shell({ panels: initial, children }: { panels: Panels; children: ReactNode }) {
-  const path = usePathname(), router = useRouter(), online = useOnline();
+  const path = usePathname(), router = useRouter(), online = useOnline(), presenting = usePresenting(), toast = useToast();
   const [panels, setPanels] = useState(initial);
   const [open, setOpen] = useState<"palette" | "menu" | "aside" | "capture" | null>(null), [fresh, setFresh] = useState<{ typeId?: string; title?: string } | null>(null);
   const [tabs, setAside] = useState<AsideTab[] | null>(null), [beside, setBeside] = useState<string | null>(null), [focusOn, setFocusOn] = useState<string | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -110,6 +112,8 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
   const openBeside = useCallback((id: string) => { setBeside(id); if (wide("--breakpoint-lg")) setPanels((p) => ({ ...p, aside: true })); else setOpen("aside"); }, []);
   const openAssistant = useCallback((tab: AssistantTab) => { setBeside(null); setAssist(tab); if (wide("--breakpoint-lg")) setPanels((p) => ({ ...p, aside: true })); else setOpen("aside"); }, []);
   const setMode = useCallback((on: boolean) => { desk.setEditing(on); if (on && wide("--breakpoint-lg")) openAssistant("notes"); }, [desk, openAssistant]);
+  const setPresenting = useCallback((on: boolean) => void present(on).then((done) => { if (!done) toast({ title: "Something isn’t saved yet", description: "Wait until the page says it’s saved, then try again.", error: true }); }), [toast]);
+  useEffect(followPresenting, []);
   const shell = useMemo(() => ({ newPage, capture, openBeside, setAside, focus, setFocus: (on: boolean) => setFocusOn(on ? path : null), slot }), [newPage, capture, openBeside, focus, path, slot]);
 
   useEffect(() => {
@@ -118,8 +122,8 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === "KeyN") { e.preventDefault(); if (e.shiftKey) newPage(); else capture(); }
-      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === "KeyE") { e.preventDefault(); setMode(!desk.state.editing); }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === "KeyN" && !presenting) { e.preventDefault(); if (e.shiftKey) newPage(); else capture(); }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === "KeyE" && !presenting) { e.preventDefault(); setMode(!desk.state.editing); }
       if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === "KeyA") { e.preventDefault(); openAssistant("ask"); }
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       if (e.key.toLowerCase() === "k" && !e.shiftKey) { e.preventDefault(); setOpen((o) => (o === "palette" ? null : "palette")); }
@@ -128,27 +132,30 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggle, capture, newPage, path, desk, setMode, openAssistant]);
+  }, [toggle, capture, newPage, path, desk, setMode, openAssistant, presenting]);
 
   const actions = useMemo<PaletteAction[]>(() => [
     ...places.map((p) => ({ group: "Go to", label: p.label, icon: p.icon, run: () => router.push(p.href) })),
     ...tools.map((t) => ({ group: "Go to", label: t.label, icon: t.icon, words: t.words, onlyWhenTyped: true, run: () => router.push(t.href) })),
+    ...(presenting ? [] : [
     { group: "Create", label: "Capture an idea", icon: "feather", keys: "Alt N", words: ["new", "note", "inbox"], run: capture },
     { group: "Create", label: "New page", icon: "note", keys: "Alt Shift N", words: ["create", "entry"], run: () => newPage() },
     { group: "Assistant", label: editing ? "Switch to Writing" : "Switch to Editing", icon: "feather", keys: "Alt E", words: ["mode", "grammar", "spelling", "editor", "proofread"], run: () => setMode(!editing) },
+    ]),
+    { group: "View", label: presenting ? "Stop presenting" : "Present your world", icon: "eye", words: ["presentation", "secrets", "hide", "show", "audience", "share"], run: () => setPresenting(!presenting) },
     { group: "Assistant", label: "Ask your world", icon: "sparkle", keys: "Alt A", words: ["question", "claude", "assistant", "chat"], run: () => openAssistant("ask") },
-    { group: "Assistant", label: "Find ideas for this page", icon: "lightbulb", words: ["openings", "question", "assistant"], onlyWhenTyped: true, run: () => openAssistant("ideas") },
+    ...(presenting ? [] : [{ group: "Assistant", label: "Find ideas for this page", icon: "lightbulb", words: ["openings", "question", "assistant"], onlyWhenTyped: true, run: () => openAssistant("ideas") }]),
     { group: "View", label: "Show or hide the sidebar", icon: "compass", keys: "Ctrl \\", run: () => toggle("sidebar") },
     { group: "View", label: "Show or hide the side panel", icon: "compass", keys: "Ctrl Shift \\", words: ["backlinks", "links", "outline"], run: () => toggle("aside") },
     { group: "View", label: "Component sheet", icon: "palette", words: ["design", "tokens"], run: () => router.push("/design") },
     { group: "Account", label: "Sign out", icon: "shield", run: signOut },
-  ], [router, toggle, capture, newPage, editing, setMode, openAssistant]);
+  ], [router, toggle, capture, newPage, editing, setMode, openAssistant, presenting, setPresenting]);
 
   const here = places.find((p) => isAt(path, p.href))?.label ?? tools.find((t) => isAt(path, t.href))?.label;
   const side = beside ? <Beside id={beside} onClose={() => setBeside(null)} /> : assist ? <AssistantPanel tab={assist} onTab={setAssist} onClose={() => setAssist(null)} /> : <Tabs label="About this page" tabs={tabs ?? noPage} />;
   return (
     <ShellContext value={shell}>
-    <div className="flex min-h-dvh">
+    <div data-presenting={presenting || undefined} className="flex min-h-dvh">
       <a href="#main" className="sr-only z-50 rounded-control bg-overlay px-4 py-2 focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Skip to the page</a>
       <aside aria-label="Sidebar" className={`print:hidden sticky top-0 flex h-dvh shrink-0 flex-col border-r bg-panel max-md:hidden ${focus ? "hidden" : ""} ${panels.sidebar ? "w-sidebar" : "w-rail"}`}>
         <div className={`flex h-12 shrink-0 items-center ${panels.sidebar ? "justify-between pl-6 pr-2" : "justify-center"}`}>
@@ -169,11 +176,11 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
           <IconButton label="Open the menu" className="md:hidden" onClick={() => setOpen("menu")}><ListIcon /></IconButton>
           <p className="min-w-0 grow truncate text-ui-sm text-muted">{here}</p>
           <div ref={setSlot} className="px-2" />
-          <Tooltip label={editing ? "Notes are on. Back to Writing" : "Turn the editor’s notes on"} keys="Alt E">
+          {presenting ? <Button size="sm" onClick={() => setPresenting(false)} className="border-brass text-brass"><EyeSlashIcon aria-hidden className="size-icon" />Stop presenting</Button> : <Tooltip label={editing ? "Notes are on. Back to Writing" : "Turn the editor’s notes on"} keys="Alt E">
             <Button size="sm" look="quiet" data-editing={editing} onClick={() => setMode(!editing)} className="data-[editing=true]:bg-raised data-[editing=true]:text-brass max-md:px-2"><PencilLineIcon aria-hidden className="size-icon" /><span className="max-md:sr-only">{editing ? "Editing" : "Writing"}</span>{editing && found > 0 && <span className="relative tabular-nums"> {found}<span className="sr-only"> {found === 1 ? "note" : "notes"}</span></span>}</Button>
-          </Tooltip>
+          </Tooltip>}
           <Tooltip label="Assistant" keys="Alt A"><IconButton label="Assistant" aria-pressed={Boolean(assist) && !beside && panels.aside} onClick={() => (assist && !beside && panels.aside && wide("--breakpoint-lg") ? setAssist(null) : openAssistant(editing ? "notes" : "ask"))}><SparkleIcon className={job ? "animate-pulse motion-reduce:animate-none" : undefined} /></IconButton></Tooltip>
-          <Tooltip label="Capture an idea" keys="Alt N"><IconButton label="Capture an idea" onClick={capture}><FeatherIcon /></IconButton></Tooltip>
+          {!presenting && <Tooltip label="Capture an idea" keys="Alt N"><IconButton label="Capture an idea" onClick={capture}><FeatherIcon /></IconButton></Tooltip>}
           <IconButton label="Search" className="md:hidden" onClick={() => setOpen("palette")}><MagnifyingGlassIcon /></IconButton>
           <Tooltip label="Side panel" keys="Ctrl Shift \">
             <IconButton label="Side panel" aria-pressed={panels.aside} onClick={() => toggle("aside")}><SidebarIcon className="-scale-x-100" /></IconButton>

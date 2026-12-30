@@ -50,10 +50,11 @@ export const starterRelations: [key: string, name: string, inverse: string][] = 
   ["map_of", "map of", "mapped in"],
   ["comes_from", "comes from", "root of"],
   ["heir_to", "heir to", "has heir"],
+  ["hides", "hides", "hidden by"],
 ];
 
 /** Goes up when something is added below. Universes that already exist are then offered what is marked with a newer number, once. */
-export const STARTER_VERSION = 5;
+export const STARTER_VERSION = 6;
 
 export type StarterField = { /** For facts the timelines read */ key?: string; since?: number; label: string; kind: FieldKind; choices?: string[]; to?: string[]; relation?: string; inverse?: boolean; secret?: boolean };
 export type StarterType = {
@@ -137,7 +138,7 @@ export const starterTypes: StarterType[] = [
   { key: "phase", name: "Phase", group: "Story", section: "stories", icon: "stack", accent: "violet", face: "reading", fields: [keyed("opens", { label: "Opens", kind: "when" }, 2), keyed("closes", { label: "Closes", kind: "when" }, 2)] },
   { since: 2, key: "convergence", name: "Convergence", group: "Story", section: "stories", icon: "sparkle", accent: "ember", face: "reading", fields: [keyed("pieces", many("Pieces", "part_of", ["piece"], true))] },
   { key: "thread", name: "Plot thread", group: "Story", section: "stories", icon: "path", accent: "teal", face: "reading" },
-  { key: "reveal", name: "Reveal", group: "Story", section: "stories", icon: "eye", accent: "ember", face: "reading" },
+  { key: "reveal", name: "Reveal", group: "Story", section: "stories", icon: "eye", accent: "ember", face: "reading", fields: [keyed("hides", many("Hides until it’s out", "hides", []), 6)] },
   { key: "scene_idea", name: "Scene idea", group: "Story", section: "stories", icon: "film", accent: "pale", face: "reading", fields: [one("Might belong to", "part_of", ["piece"])] },
   { since: 4, key: "motif", name: "Motif", group: "Story", section: "stories", icon: "music", accent: "violet", face: "reading", fields: [many("Stands for", "related", [])] },
   // Inside a piece. Kept out of the section lists, because each belongs to something.

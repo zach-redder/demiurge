@@ -17,7 +17,7 @@ export async function freshDatabase(extra = "") {
   } finally { await admin.end(); }
   own.pathname = `/${name}`;
   const pool = new Pool({ connectionString: own.href, max: 6 });
-  await pool.query("drop schema if exists public cascade; drop schema if exists drizzle cascade; create schema public");
+  await pool.query("drop schema if exists public cascade; drop schema if exists drizzle cascade; drop schema if exists presenting cascade; create schema public");
   const db = drizzle(pool, { schema, casing: "snake_case" });
   await migrate(db, { migrationsFolder: "drizzle" });
   return { db, pool };

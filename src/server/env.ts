@@ -8,6 +8,8 @@ function need(name: string) {
 
 export const env = {
   get databaseUrl() { return need("DATABASE_URL"); },
+  /** Neon's pooled address drops connection settings, and presentation mode depends on them. */
+  get directDatabaseUrl() { return process.env.DATABASE_URL_UNPOOLED || need("DATABASE_URL"); },
   get authSecret() { return need("BETTER_AUTH_SECRET"); },
   get ownerEmail() { return need("OWNER_EMAIL"); },
   /** Production uses its stable address; each preview uses its own. */

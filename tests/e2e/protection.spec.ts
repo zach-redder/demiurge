@@ -12,7 +12,7 @@ test("signed out, page data is refused too", async ({ request }) => {
   const r = await request.get("/worlds", { headers: { rsc: "1" }, maxRedirects: 0 });
   expect(r.status()).toBe(307);
 });
-for (const path of ["/api/files/a.png", "/api/no-such-route", "/api/files", "/api/search", "/api/graph", "/api/map", "/api/library", "/api/import", "/api/export", "/api/export/00000000-0000-4000-8000-000000000000", "/api/entries/00000000-0000-4000-8000-000000000000", "/api/work/00000000-0000-4000-8000-000000000000", "/api/chart/00000000-0000-4000-8000-000000000000", "/api/print/00000000-0000-4000-8000-000000000000", "/api/prompt/00000000-0000-4000-8000-000000000000"]) {
+for (const path of ["/api/files/a.png", "/api/no-such-route", "/api/files", "/api/search", "/api/graph", "/api/map", "/api/library", "/api/import", "/api/export", "/api/export/00000000-0000-4000-8000-000000000000", "/api/entries/00000000-0000-4000-8000-000000000000", "/api/work/00000000-0000-4000-8000-000000000000", "/api/chart/00000000-0000-4000-8000-000000000000", "/api/print/00000000-0000-4000-8000-000000000000", "/api/prompt/00000000-0000-4000-8000-000000000000", "/api/names", "/api/pair", "/api/assistant/status", "/api/assistant/ask", "/api/backups", "/api/backups/2026-01-01-080000.zip", "/api/scheduled/backup"]) {
   test(`signed out, ${path} is refused`, async ({ request }) => {
     for (const r of [await request.get(path), await request.post(path)]) {
       expect(r.status()).toBe(401);

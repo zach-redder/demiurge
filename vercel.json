@@ -1,1 +1,19 @@
-{ "buildCommand": "npm run db:migrate && npm run build" }
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run db:migrate && npm run build",
+  "functions": {
+    "src/app/api/scheduled/backup/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "backup": {
+      "schedule": "0 8 * * *",
+      "function": "api/scheduled/backup"
+    }
+  }
+}

@@ -64,4 +64,4 @@ export const POST = ownerRoute(async (request: Request, { params }: Ask) => {
     }
     default: throw new NotFound("That");
   }
-});
+}, (path) => /\/(ask|summary)$/.test(path));

@@ -6,7 +6,7 @@ import type { Change } from "@/server/world/map-schemas";
 
 type Step = { does: Change[]; undoes: Change[]; subject: string | null; at: number };
 type Reply = { ok: boolean; status: number; json: () => Promise<unknown> };
-type Tools = { fetch: (url: string, init?: RequestInit) => Promise<Reply>; store: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null; now: () => number; wait: (fn: () => void, ms: number) => unknown; typeLook: (id: string) => Partial<Look> | null; refused: (message: string) => void };
+type Tools = { fetch: (url: string, init?: RequestInit) => Promise<Reply>; store: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null; now: () => number; wait: (fn: () => void, ms: number) => unknown; typeLook: (id: string) => Partial<Look> | null; refused: (message: string) => void; readOnly?: boolean };
 const KEPT = "demiurge:map-changes", TOGETHER = 1200, RETRY = [1000, 3000, 8000, 20_000];
 
 /** Holds the map, shows every change at once, and sends them one after another until the server has them all. */
@@ -26,6 +26,7 @@ export class MapStore {
 
   /** Makes changes that belong together, so undo takes them back together. */
   do(...changes: Change[]) {
+    if (this.tools.readOnly) return this.tools.refused("You’re presenting, so nothing can be changed.");
     const undoes: Change[] = [];
     for (const c of changes) { const back = undoOf(this.state, c, this.tools.typeLook); if (back) undoes.unshift(back); this.state = apply(this.state, c); }
     const subject = changes.length === 1 ? subjectOf(changes[0]) : null, last = this.past.at(-1), now = this.tools.now();

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { Database } from "@/server/db";
-import { assets, assetUses, commissions, entries, entryTags, entryTypes, flags, links, relationTypes, revisions, tags, tasks, typeFields, writingDays } from "@/server/db/schema";
+import { assets, assetUses, commissions, editorNotes, entries, entryReads, entryTags, entryTypes, flags, links, relationTypes, revisions, tags, tasks, typeFields, writingDays } from "@/server/db/schema";
 import type { Times, WorldDate } from "@/lib/calendar";
 import { filesIn, pinsIn, type Drawing } from "@/lib/chart";
 import { assetsIn, countWords, docOf, flagsIn, mentionsIn, plainText, type Doc } from "@/lib/doc";
@@ -182,7 +182,7 @@ export const describeLink = (db: Tx, id: string, about: { note: string; starts: 
 export async function linksOf(db: Tx, id: string) {
   const rows = await db.select({
     id: links.id, sourceId: links.sourceId, targetId: links.targetId, origin: links.origin, fieldId: links.fieldId, contexts: links.contexts, note: links.note, position: links.position, kind: links.kind, spot: links.spot, starts: links.starts, ends: links.ends,
-    relationId: relationTypes.id, name: relationTypes.name, inverse: relationTypes.inverse, order: relationTypes.position, fieldInverse: typeFields.options,
+    relationId: relationTypes.id, name: relationTypes.name, inverse: relationTypes.inverse, order: relationTypes.position, fieldInverse: typeFields.options, /** From a fact only the owner should see */ secret: sql<boolean>`coalesce(${typeFields.secret}, false)`,
   }).from(links).innerJoin(relationTypes, eq(relationTypes.id, links.relationTypeId)).leftJoin(typeFields, eq(typeFields.id, links.fieldId))
     .where(and(or(eq(links.sourceId, id), eq(links.targetId, id)), isNull(links.deletedAt))).orderBy(asc(relationTypes.position), asc(links.position), asc(links.createdAt));
   const others = new Map((await briefs(db, rows.map((r) => (r.sourceId === id ? r.targetId : r.sourceId)))).map((e) => [e.id, e]));
@@ -239,7 +239,7 @@ export async function purge(db: Database | Tx, which: { ids: string[] } | { olde
     const files = await tx.delete(assets).where(inArray(assets.entryId, ids)).returning({ id: assets.id, path: assets.path });
     if (files.length) await tx.delete(assetUses).where(inArray(assetUses.assetId, files.map((f) => f.id)));
     await tx.delete(links).where(or(inArray(links.sourceId, ids), inArray(links.targetId, ids)));
-    for (const t of [revisions, entryTags, flags, assetUses, tasks, commissions, writingDays]) await tx.delete(t).where(inArray(t.entryId, ids));
+    for (const t of [revisions, entryTags, flags, assetUses, tasks, commissions, writingDays, editorNotes, entryReads]) await tx.delete(t).where(inArray(t.entryId, ids));
     await tx.delete(entries).where(inArray(entries.id, ids));
     return files.flatMap((f) => (f.path ? [f.path] : []));
   });

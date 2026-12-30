@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowsInIcon, ArrowsMergeIcon, ArrowsOutIcon, ClockCounterClockwiseIcon, DotsThreeIcon, DownloadSimpleIcon, EyeSlashIcon, FlagIcon, ImageIcon, PaletteIcon, PencilSimpleIcon, PenNibIcon, PushPinIcon, PushPinSlashIcon, SwapIcon, TrashIcon } from "@phosphor-icons/react/dist/ssr";
+import { usePresenting } from "@/components/world/presenting";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
@@ -76,7 +77,7 @@ function adds(d: Draft, { entry, ...data }: EntryData) {
  * (a restored version, a change from another tab) and nothing here is unsaved, the form starts again from that.
  */
 export function EntryPage({ data }: { data: EntryData }) {
-  const id = data.entry.id;
+  const id = data.entry.id, presenting = usePresenting();
   const [base, setBase] = useState({ data, round: 0, pending: null as Draft | null, linked: linkedOf(data) }), [live, setLive] = useState<Live>({ version: data.entry.version, status: "saved" });
   const [draft, setDraft] = useState<Draft | null>(null);
   if (data.entry.version > live.version && live.status === "saved") {
@@ -84,7 +85,7 @@ export function EntryPage({ data }: { data: EntryData }) {
     setLive({ version: data.entry.version, status: "saved" });
   }
   const lookForDraft = useEffectEvent(() => {
-    if (live.status !== "saved") return;
+    if (live.status !== "saved" || presenting) return;
     const found = readDraft(browserStore, id);
     if (found && adds(found, data)) queueMicrotask(() => setDraft(found)); else if (found) dropDraft(browserStore, id);
   });
@@ -113,7 +114,7 @@ export function EntryPage({ data }: { data: EntryData }) {
 const indicator: Record<SaveStatus, SaveState> = { saved: "saved", saving: "saving", offline: "offline", conflict: "stopped", gone: "stopped", refused: "stopped" };
 
 function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base: EntryData; linkedAtStart: Record<string, Linked[]>; pending: Draft | null; data: EntryData; live: Live; setLive: (f: (l: Live) => Live) => void }) {
-  const { entry } = base, id = entry.id, router = useRouter(), toast = useToast(), { typeOf, lookOf, tags: allTags, types } = useWorld(), { focus, setFocus, slot } = useShell();
+  const { entry } = base, id = entry.id, router = useRouter(), toast = useToast(), { typeOf, lookOf, tags: allTags, types } = useWorld(), { focus, setFocus, slot } = useShell(), presenting = usePresenting();
   const type = typeOf(data.entry.typeId), story = data.story, stage = type?.fields.find((f) => f.key === "status"), releaseId = type?.fields.find((f) => f.key === "release")?.id;
   const [form, setForm] = useState({ title: entry.title, summary: entry.summary, aliases: entry.aliases, canon: entry.canon, accent: entry.accent, icon: entry.icon, imageId: entry.imageId, authorNotes: entry.authorNotes, times: entry.times, fields: entry.fields });
   const [linked, setLinked] = useState(linkedAtStart), [tags, setTags] = useState(base.tags), [editor, setEditor] = useState<Editor | null>(null);
@@ -192,7 +193,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
   const status = live.status, face = titleFace(form.title, look.face), pinned = data.entry.pinned;
   return (
     <main data-accent={look.accent} className="@container pb-24">
-      {slot && createPortal(<SaveIndicator state={indicator[status]} />, slot)}
+      {slot && !presenting && createPortal(<SaveIndicator state={indicator[status]} />, slot)}
       <h1 className="sr-only">{form.title || "Untitled"}</h1>
       <div className={cx("mx-auto px-4 pt-8 md:px-12", focus ? "max-w-focus" : "max-w-page")}>
         {status === "conflict" && (
@@ -214,11 +215,11 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
           <div className="min-w-0 grow">
             <QuietText aria-label="Title" placeholder="Untitled" value={form.title} onChange={(e) => set({ title: e.target.value })} maxLength={500}
               className={cx("font-semibold", face === "display" ? "font-display text-display-sm md:text-display" : "font-reading text-title-sm md:text-title", form.canon === "Retired" && "text-muted line-through decoration-faint")} />
-            {!focus && <QuietText aria-label="Summary" placeholder="One or two sentences that say what this is" value={form.summary} onChange={(e) => set({ summary: e.target.value })} maxLength={4000} className="mt-1 max-w-measure font-reading text-prose text-muted" />}
+            {!focus && (!presenting || form.summary) && <QuietText aria-label="Summary" placeholder="One or two sentences that say what this is" value={form.summary} onChange={(e) => set({ summary: e.target.value })} maxLength={4000} className="mt-1 max-w-measure font-reading text-prose text-muted" />}
           </div>
           <div className="flex shrink-0">
             <Tooltip label={focus ? "Leave focus" : "Focus"} keys="Ctrl Shift F"><IconButton label={focus ? "Leave focus" : "Focus on the text"} aria-pressed={focus} onClick={() => setFocus(!focus)}>{focus ? <ArrowsInIcon /> : <ArrowsOutIcon />}</IconButton></Tooltip>
-            {!focus && <Menu align="end" trigger={<IconButton label="Page menu"><DotsThreeIcon weight="bold" /></IconButton>} list={[
+            {!focus && !presenting && <Menu align="end" trigger={<IconButton label="Page menu"><DotsThreeIcon weight="bold" /></IconButton>} list={[
               { label: pinned ? "Unpin" : "Pin to the sidebar", icon: pinned ? <PushPinSlashIcon /> : <PushPinIcon />, onSelect: () => void act(() => pinPage(id, !pinned), "That didn’t work") },
               { label: "Flag this page", icon: <FlagIcon />, onSelect: () => setFlagging({ about: form.title || "Untitled", save: async (kind, note) => { await flagSpot({ entryId: id, kind, note, place: "entry" }); } }) },
               { label: form.imageId ? "Change the image" : "Add an image", icon: <ImageIcon />, onSelect: () => setOpen("image") },
@@ -237,15 +238,15 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
 
         {!focus && (
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 md:pl-16">
-            <div className="w-36"><Select aria-label="Canon status" value={form.canon} onValueChange={(v) => set({ canon: v as Canon })} options={canons.map((c) => ({ value: c, label: c, look: <CanonBadge status={c} /> }))} /></div>
+            <div className="w-36 in-data-presenting:w-auto">{presenting ? <CanonBadge status={form.canon} /> : <Select aria-label="Canon status" value={form.canon} onValueChange={(v) => set({ canon: v as Canon })} options={canons.map((c) => ({ value: c, label: c, look: <CanonBadge status={c} /> }))} />}</div>
             <div className="min-w-0 grow"><TokenInput label="Tags" placeholder="Add a tag" values={tags} suggestions={allTags} onChange={(v) => { const before = tags; setTags(v); savePageTags(id, v).catch((e) => { setTags(before); toast({ title: "The tags weren’t saved", description: messageOf(e), error: true }); }); }} /></div>
           </div>
         )}
 
         {open === "export" && <ExportDialog open onOpenChange={() => setOpen(null)} id={id} what="page" secrets before={async () => { await saver.flush(); if (saver.unsaved) throw new Error("Your last changes haven’t been saved yet, so the file would miss them. Try again in a moment."); }} />}
-        {!focus && data.workspace && <div className="mt-4 md:pl-16"><Button asChild look={data.part ? "secondary" : "primary"}><Link href={data.workspace}><PenNibIcon aria-hidden className="size-icon" />Open in the workspace</Link></Button></div>}
+        {!focus && data.workspace && !presenting && <div className="mt-4 md:pl-16"><Button asChild look={data.part ? "secondary" : "primary"}><Link href={data.workspace}><PenNibIcon aria-hidden className="size-icon" />Open in the workspace</Link></Button></div>}
 
-        {!focus && stage && <div className="mt-4 md:pl-16"><StageStrip stages={stage.options.choices ?? []} value={String(form.fields[stage.id] ?? "")} onChange={(v) => { setForm((x) => ({ ...x, fields: { ...x.fields, [stage.id]: v } })); saver.change({ fields: { [stage.id]: v } }); }} /></div>}
+        {!focus && stage && !presenting && <div className="mt-4 md:pl-16"><StageStrip stages={stage.options.choices ?? []} value={String(form.fields[stage.id] ?? "")} onChange={(v) => { setForm((x) => ({ ...x, fields: { ...x.fields, [stage.id]: v } })); saver.change({ fields: { [stage.id]: v } }); }} /></div>}
 
         <div className={cx("mt-8 grid gap-8", !focus && "@split:grid-cols-3")}>
           {!focus && (
@@ -255,18 +256,18 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
                 onValue={(f, v) => { setForm((x) => ({ ...x, fields: { ...x.fields, [f]: v } })); saver.change({ fields: { [f]: v } }); }}
                 onLinks={(f, v) => { setLinked((x) => ({ ...x, [f]: v })); saver.change({}, { [f]: v.map((l) => l.id) }); }}
                 onFlag={(f) => setFlagging({ about: f.label, save: async (kind, note) => { await flagSpot({ entryId: id, kind, note, place: "field", fieldId: f.id }); } })} />}
-              {!["inbox", "asset", "creator"].includes(type?.key ?? "") && <TimesCard value={form.times} typeKey={type?.key} onChange={(times) => set({ times })} />}
+              {!presenting && !["inbox", "asset", "creator"].includes(type?.key ?? "") && <TimesCard value={form.times} typeKey={type?.key} onChange={(times) => set({ times })} />}
               {data.language && <LanguageCard id={id} language={data.language} />}
               {data.look && <LookCard id={id} title={form.title} summary={form.summary} look={data.look} />}
               {data.place && <PlaceCard place={data.place} />}
               {data.map && <MiniMap data={data.map} id={id} title={form.title} />}
               <FlagList flags={data.flags} labelOf={labelOf} onGo={go} onResolve={resolve} />
-              <div className="rounded-card border bg-panel px-4 py-3 text-ui-sm shadow-lit"><p className="mb-1 text-muted">Other names</p><TokenInput label="Other names" placeholder="Add a name" comma={false} values={form.aliases} onChange={(v) => set({ aliases: v })} /></div>
-              <details className="rounded-card border bg-panel px-4 py-3 text-ui-sm shadow-lit" open={Boolean(entry.authorNotes)}>
+              {(!presenting || form.aliases.length > 0) && <div className="rounded-card border bg-panel px-4 py-3 text-ui-sm shadow-lit"><p className="mb-1 text-muted">Other names</p><TokenInput label="Other names" placeholder="Add a name" comma={false} values={form.aliases} onChange={(v) => set({ aliases: v })} /></div>}
+              {!presenting && <details className="rounded-card border bg-panel px-4 py-3 text-ui-sm shadow-lit" open={Boolean(entry.authorNotes)}>
                 <summary className="flex cursor-pointer items-center gap-2 text-muted"><EyeSlashIcon aria-hidden className="size-4" />Author notes</summary>
                 <QuietText lines aria-label="Author notes" placeholder="Only ever for you: plans, doubts, secrets" value={form.authorNotes} onChange={(e) => set({ authorNotes: e.target.value })} className="mt-2" />
-              </details>
-              <p className="px-4 text-ui-xs text-faint">Made <When date={entry.createdAt} />. <Link href={`/e/${id}/history`} className="underline underline-offset-4 transition-colors hover:text-text">History</Link></p>
+              </details>}
+              <p data-edits className="px-4 text-ui-xs text-faint">Made <When date={entry.createdAt} />. <Link href={`/e/${id}/history`} className="underline underline-offset-4 transition-colors hover:text-text">History</Link></p>
             </div>
           )}
           <div className={cx("min-w-0", !focus && "@split:col-span-2")}>
@@ -290,7 +291,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
             {data.gallery && (data.gallery.length > 0 || type?.layout === "world" || type?.key === "character") && <Gallery id={id} title={form.title} shots={data.gallery} />}
             <div className="grid gap-8 @split:grid-cols-2">
               <section aria-labelledby="incoming"><h2 id="incoming" className="mb-4 font-display text-section font-semibold">Links here</h2><LinkGroups links={incoming} empty="Nothing links here yet. Type [[ on any page and choose this one." /></section>
-              <section aria-labelledby="outgoing"><div className="mb-4 flex items-center justify-between gap-3"><h2 id="outgoing" className="font-display text-section font-semibold">Links from here</h2><AddLink self={{ id, title: form.title || "This page" }} /></div><LinkGroups links={outgoing} empty="Fill in a fact, type [[ in the text, or add a link." /></section>
+              <section aria-labelledby="outgoing"><div className="mb-4 flex items-center justify-between gap-3"><h2 id="outgoing" className="font-display text-section font-semibold">Links from here</h2>{!presenting && <AddLink self={{ id, title: form.title || "This page" }} />}</div><LinkGroups links={outgoing} empty="Fill in a fact, type [[ in the text, or add a link." /></section>
             </div>
             {data.links.length > 0 && <LocalGraph id={id} title={form.title} stamp={data.links.map((l) => l.id).join()} />}
           </div>

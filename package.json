@@ -16,6 +16,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "tsx --conditions=react-server scripts/seed.ts",
+    "backup": "tsx --conditions=react-server scripts/backup.ts",
+    "restore": "npm run -s db:migrate && tsx --conditions=react-server scripts/backup.ts restore",
     "predev": "npm run -s db:start && npm run -s db:migrate",
     "pretest:db": "npm run -s db:start"
   },
@@ -33,6 +35,7 @@
     "@tiptap/starter-kit": "^3.35.3",
     "@tiptap/suggestion": "^3.35.3",
     "@vercel/blob": "^3.0.1",
+    "@vercel/schedules": "^0.1.0",
     "better-auth": "^1.7.32",
     "camera-controls": "^3.1.2",
     "clsx": "^2.1.1",

@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
 import { Resend } from "resend";
-import { getDb } from "@/server/db";
+import { getWholeDb } from "@/server/db";
 import { env } from "@/server/env";
 import { createAuth } from "./auth-config";
 
@@ -27,7 +27,7 @@ async function deliver({ email, url }: { email: string; url: string }) {
 }
 
 const build = () => createAuth({
-  db: getDb(), owner: env.ownerEmail, baseURL: env.baseUrl, secret: env.authSecret, google: env.google,
+  db: getWholeDb(), owner: env.ownerEmail, baseURL: env.baseUrl, secret: env.authSecret, google: env.google,
   // Sent after the response, so its timing can't reveal whose address was right.
   sendLink: async (link) => { after(() => deliver(link).catch((e) => console.error(safeError(e)))); },
   plugins: [nextCookies()],

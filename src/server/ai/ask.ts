@@ -111,10 +111,9 @@ export async function namesLike(w: World, o: { like: string[]; words: { title: s
 }
 
 const promptShape = z.object({ prompt: z.string() });
-const PICTURE = `You describe a page of an author's world so an artist or image tool could draw it. Use only what the page and the style notes say about how it looks; where they say nothing, leave it out instead of inventing. What the picture shows comes first, then details, then mood and light. One paragraph, under 120 words, plain visual words, no names of living artists. Never include anything from author_only. ${MATERIAL}`;
+const PICTURE = `You describe a page of an author's world so an artist or image tool could draw it. Use only what the page and the style notes say about how it looks; where they say nothing, leave it out instead of inventing. What the picture shows comes first, then details, then mood and light. One paragraph, under 120 words, plain visual words, no names of living artists. ${MATERIAL}`;
 export async function pictureOf(w: World, id: string, signal?: AbortSignal) {
-  const own = await pageText(w, id, 6000), look = await lookUp(w, "style guide", 1); if (!own) throw new NotFound();
-  const visible = own.replace(/\n?<author_only>[\s\S]*?<\/author_only>/g, "");
-  const { data, cost } = await shaped(w.db, "ideas", promptShape, { system: PICTURE, text: [visible, look[0] && (await pageText(w, look[0].id, 2000))].filter(Boolean).join("\n\n") }, { effort: "low", signal });
+  const own = await pageText(w, id, 6000, true), look = await lookUp(w, "style guide", 1); if (!own) throw new NotFound();
+  const { data, cost } = await shaped(w.db, "ideas", promptShape, { system: PICTURE, text: [own, look[0] && (await pageText(w, look[0].id, 2000, true))].filter(Boolean).join("\n\n") }, { effort: "low", signal });
   return { prompt: data.prompt.slice(0, 4000), cost };
 }

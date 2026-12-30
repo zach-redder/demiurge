@@ -130,7 +130,7 @@ export function Question({ make, links, onKept }: { make: (seed: number) => stri
   const toast = useToast(), [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e6)), [text, setText] = useState(""), [busy, setBusy] = useState(false), question = make(seed);
   const save = async () => { setBusy(true); try { await capture({ text: `${question}\n${text.trim()}`, tags: [], linkIds: links, imageIds: [] }); setText(""); setSeed((x) => x + 1); toast({ title: "It’s in your Inbox" }); onKept?.(); } catch (e) { toast({ title: "That wasn’t saved", description: messageOf(e), error: true }); } finally { setBusy(false); } };
   return (
-    <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+    <form className="grid content-start gap-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <p aria-live="polite" className="font-reading text-prose">{question}</p>
       <Textarea aria-label="Your answer" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Whatever comes first" />
       <div className="flex flex-wrap gap-2"><Button size="sm" type="submit" look="primary" loading={busy} disabled={!text.trim()}>Keep in the Inbox</Button><Button size="sm" look="quiet" onClick={() => setSeed((x) => x + 1)}><ArrowClockwiseIcon aria-hidden className="size-4" />Another question</Button></div>

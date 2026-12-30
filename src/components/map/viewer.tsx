@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowClockwiseIcon, ArrowCounterClockwiseIcon, ArrowsOutIcon, CompassIcon, CubeIcon, DownloadSimpleIcon, EyeIcon, HammerIcon, ListBulletsIcon, MinusIcon, PauseIcon, PlayIcon, PlusIcon, PrinterIcon, SquareIcon, StackIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
+import { keptWork, usePresenting } from "@/components/world/presenting";
 import { useCallback, useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Button, IconButton } from "@/components/ui/button";
@@ -38,8 +39,8 @@ const chooseTool: Tool = { kind: "choose" };
 const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable], [role=dialog], [role=menu], [role=listbox]") !== null;
 
 export function MapViewer({ data, goTo: first, view: asked }: { data: MapData; goTo: string | null; /** A saved view named in the address */ view: string | null }) {
-  const toast = useToast(), { types, calendar, lookOf } = useWorld(), { slot } = useShell(), [start] = useState(remembered);
-  const [store] = useState(() => new MapStore(data, { fetch: (u, i) => fetch(u, i), store: localStorage, now: () => Date.now(), wait: (f, ms) => setTimeout(f, ms), typeLook: (id) => types.find((t) => t.id === id)?.mapLook ?? null, refused: (m) => toast({ title: "That change to the map wasn’t kept", description: m, error: true }) }));
+  const presenting = usePresenting(), toast = useToast(), { types, calendar, lookOf } = useWorld(), { slot } = useShell(), [start] = useState(remembered);
+  const [store] = useState(() => new MapStore(data, { fetch: (u, i) => fetch(u, i), store: keptWork(presenting), readOnly: presenting, now: () => Date.now(), wait: (f, ms) => setTimeout(f, ms), typeLook: (id) => types.find((t) => t.id === id)?.mapLook ?? null, refused: (m) => toast({ title: "That change to the map wasn’t kept", description: m, error: true }) }));
   const s = useSyncExternalStore(store.subscribe, store.snapshot), kinds = useMemo<Kinds>(() => new Map(types.map((t) => [t.id, { key: t.key ?? "", mapLook: t.id in s.looks ? s.looks[t.id] : t.mapLook, accent: t.accent }])), [types, s.looks]);
   const [scene, setScene] = useState<MapScene | null>(null), [failed, setFailed] = useState(false), [flat, setFlat] = useState(Boolean(start.flat)), [still, setStill] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [loose, setLoose] = useState<ViewData>({ ...wholeMap, ...start.view }), [viewId, setViewId] = useState<string | null>(data.views.some((v) => v.id === asked) ? asked : start.viewId ?? null), saved = s.views.find((v) => v.id === viewId), view = saved?.data ?? loose, liveView = saved ? viewId : null;
@@ -173,7 +174,7 @@ export function MapViewer({ data, goTo: first, view: asked }: { data: MapData; g
           <div className="flex flex-wrap items-start gap-2">
             <div role="toolbar" aria-label="Panels" className={cx(float, "flex")}>{panels.map((p) => <Tooltip key={p.value} label={p.label} side="bottom"><IconButton label={p.label} aria-pressed={panel === p.value} onClick={() => setPanel(panel === p.value ? null : p.value)}><p.Glyph /></IconButton></Tooltip>)}</div>
             {s.views.length > 0 && <div className={cx(float, "w-menu max-md:hidden")}><Select aria-label="View" value={liveView ?? "open"} onValueChange={(v) => openView(v === "open" ? null : v)} options={[{ value: "open", label: "The whole map" }, ...s.views.map((v) => ({ value: v.id, label: v.name }))]} /></div>}
-            <div className={cx(float, "flex")}><Tooltip label="Build" side="bottom"><IconButton label="Build" aria-pressed={building} onClick={() => { setBuilding(!building); setTool(chooseTool); }}><HammerIcon /></IconButton></Tooltip>
+            <div data-edits className={cx(float, "flex")}><Tooltip label="Build" side="bottom"><IconButton label="Build" aria-pressed={building} onClick={() => { setBuilding(!building); setTool(chooseTool); }}><HammerIcon /></IconButton></Tooltip>
               {building && <><Button look="quiet" onClick={() => setAdding(true)}><PlusIcon aria-hidden className="size-4" />Add</Button><Tooltip label="Undo" keys="Ctrl Z" side="bottom"><IconButton label="Undo" disabled={!store.canUndo} onClick={() => store.undo()}><ArrowCounterClockwiseIcon /></IconButton></Tooltip><Tooltip label="Redo" keys="Ctrl Shift Z" side="bottom"><IconButton label="Redo" disabled={!store.canRedo} onClick={() => store.redo()}><ArrowClockwiseIcon /></IconButton></Tooltip></>}</div>
             {building && <div className={cx(float, "flex flex-wrap items-center gap-3 px-3 text-ui-sm", busy)}><Switch label="Place on a level" checked={plane.snap} onCheckedChange={(snap) => setPlane((p) => ({ ...p, snap }))} />{plane.snap && <div className="flex items-center gap-2 py-1"><span aria-hidden className="text-muted">at height</span><div className="w-16"><NumberInput label="Height of the level" step={1} value={plane.height} onChange={(height) => setPlane((p) => ({ ...p, height }))} /></div></div>}{liveView && <Switch label="Add only to this view" checked={onlyHere} onCheckedChange={setOnlyHere} />}</div>}
             <div role="toolbar" aria-label="Camera" className={cx(float, "ml-auto flex max-md:flex-wrap", busy)}>

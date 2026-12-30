@@ -4,6 +4,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { costOf, firstSettings, models, SMALL, type AssistantSettings, type AssistantStatus, type Model } from "@/lib/assistant";
+import { getWholeDb, isPresenting } from "@/server/db";
 import { appSettings, assistantUses } from "@/server/db/schema";
 import type { Tx } from "@/server/world/universe";
 
@@ -41,7 +42,8 @@ export async function allow(db: Tx) {
 type Usage = Pick<Anthropic.Beta.Messages.BetaUsage, "input_tokens" | "output_tokens" | "cache_read_input_tokens" | "cache_creation_input_tokens">;
 export async function record(db: Tx, job: Job, model: string, u: Usage) {
   const t = { input: u.input_tokens, output: u.output_tokens, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0 }, cost = costOf(model, t);
-  await db.insert(assistantUses).values({ job, model, inputTokens: t.input, outputTokens: t.output, cacheReadTokens: t.cacheRead, cacheWriteTokens: t.cacheWrite, cost });
+  // A presentation reads through a connection that can’t write, but what it costs still counts.
+  await (isPresenting() ? getWholeDb() : db).insert(assistantUses).values({ job, model, inputTokens: t.input, outputTokens: t.output, cacheReadTokens: t.cacheRead, cacheWriteTokens: t.cacheWrite, cost });
   return cost;
 }
 /** Turns what went wrong into something to act on. The original may quote the request, so it goes no further. */

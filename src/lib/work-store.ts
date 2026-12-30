@@ -106,6 +106,7 @@ export class WorkStore {
 
   // ---------------------------------------------------------------- how the parts fit together
   do(...changes: WorkChange[]) {
+    if ((this.part(this.state.id)?.version ?? 1) < 0) return this.tools.refused("You’re presenting, so nothing can be changed.");
     this.changes++;
     for (const c of changes) {
       if (c.op === "part.copy" && this.texts.has(c.id)) this.texts.set(c.newId, this.texts.get(c.id)!);

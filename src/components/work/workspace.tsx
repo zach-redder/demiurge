@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeftIcon, ArrowsInIcon, ArrowsOutIcon, DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr";
+import { keptWork, usePresenting } from "@/components/world/presenting";
 import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -24,8 +25,8 @@ import { languageViews, lookViews, viewsOf } from "./views";
 export type Start = { view: string | null; part: string | null };
 
 export function Workspace({ data, start }: { data: WorkData; start: Start }) {
-  const toast = useToast(), { typeOf, lookOf, types } = useWorld(), { slot, focus, setFocus } = useShell();
-  const [store] = useState(() => new WorkStore(data, { fetch: (u, i) => fetch(u, i), store: localStorage, wait: (f, ms) => setTimeout(f, ms), typeIdOf: (k) => types.find((t) => t.key === k)?.id, refused: (m) => toast({ title: "That change wasn’t saved", description: m, error: true }) }));
+  const presenting = usePresenting(), toast = useToast(), { typeOf, lookOf, types } = useWorld(), { slot, focus, setFocus } = useShell();
+  const [store] = useState(() => new WorkStore(data, { fetch: (u, i) => fetch(u, i), store: keptWork(presenting), wait: (f, ms) => setTimeout(f, ms), typeIdOf: (k) => types.find((t) => t.key === k)?.id, refused: (m) => toast({ title: "That change wasn’t saved", description: m, error: true }) }));
   const s = useSyncExternalStore(store.subscribe, store.snapshot), root = s.parts.find((p) => p.id === s.id)!, kind = workspaceOf(typeOf(root.typeId), root), type = typeOf(root.typeId), look = type?.key !== "piece", views = look ? (type?.layout === "language" ? languageViews : lookViews) : viewsOf(kind);
   const [at, setAt] = useState(() => ({ ...start, view: start.view ?? (s.parts.find((p) => p.id === start.part)?.key === "phrase" ? "phrases" : null) })), view = views.find((v) => v.value === at.view) ?? views[0], [flagging, setFlagging] = useState<WorkPart | null>(null), [taking, setTaking] = useState(false);
   const go = useCallback<WorkValue["go"]>((to) => setAt((a) => ({ ...a, ...to })), []);
@@ -50,7 +51,7 @@ export function Workspace({ data, start }: { data: WorkData; start: Start }) {
   return (
     <WorkCtx value={value}>
       <main data-accent={lookOf(root).accent} className="@container pb-24">
-        {slot && createPortal(<SaveIndicator state={store.status} />, slot)}
+        {slot && !presenting && createPortal(<SaveIndicator state={store.status} />, slot)}
         <div className={cx("px-4 pt-4 md:px-6", focus && "pt-8")}>
           <header className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
             {!focus && <>

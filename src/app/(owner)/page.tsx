@@ -22,8 +22,8 @@ const Count = ({ href, icon, n, one, many }: { href: string; icon: string; n: nu
 );
 
 async function World() {
-  const { db, universeId } = await here(), [home, story, pair] = await Promise.all([homeData(db, universeId), storyNews(db, universeId), strangers(db, universeId, new Date().toISOString().slice(0, 10))]), rediscover = await briefs(db, home.rediscover ? [home.rediscover] : []);
-  after(async () => { await Promise.allSettled((await purge(db, { olderThanDays: TRASH_DAYS })).map(deleteFile)); });
+  const { db, universeId, presenting } = await here(), [home, story, pair] = await Promise.all([homeData(db, universeId), storyNews(db, universeId), presenting ? null : strangers(db, universeId, new Date().toISOString().slice(0, 10))]), rediscover = await briefs(db, home.rediscover ? [home.rediscover] : []);
+  if (!presenting) after(async () => { await Promise.allSettled((await purge(db, { olderThanDays: TRASH_DAYS })).map(deleteFile)); });
   return (
     <div className="grid gap-12">
       {(home.inbox > 0 || home.flags > 0) && <div className="flex flex-wrap gap-3">

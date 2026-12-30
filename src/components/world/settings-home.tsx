@@ -16,6 +16,7 @@ import { messageOf } from "@/lib/api";
 import { sections } from "@/lib/sections";
 import { createRelation, createType, deleteRelation, updateRelation } from "@/server/actions/settings";
 import { FIXED_RELATIONS } from "@/lib/world";
+import { Backups } from "./backups";
 import { useWorld, type RelationType } from "./context";
 
 export const sectionOptions = sections.filter((s) => s.lists).map((s) => ({ value: s.slug, label: s.label }));
@@ -84,4 +85,4 @@ function CalendarLink() {
   const { calendar } = useWorld(), n = calendar.eras.length;
   return <div className="grid justify-items-start gap-4"><p className="max-w-measure text-ui-sm text-muted">{n ? `Your calendar has ${n} ${n === 1 ? "era" : "eras"}: ${calendar.eras.map((e) => e.title).join(", ")}.` : "Your world has no calendar yet. Name its first era, and pages can have dates."}</p><Button asChild look="primary"><Link href="/settings/calendar">{n ? "Edit the calendar" : "Set up the calendar"}</Link></Button></div>;
 }
-export const SettingsHome = ({ tab }: { tab?: string }) => <Tabs label="Settings" defaultValue={tab === "assistant" ? tab : undefined} tabs={[{ value: "types", label: "Types", content: <Types /> }, { value: "relations", label: "Relations", content: <Relations /> }, { value: "calendar", label: "Calendar", content: <CalendarLink /> }, { value: "assistant", label: "Assistant", content: <AssistantSettings /> }]} />;
+export const SettingsHome = ({ tab }: { tab?: string }) => <Tabs label="Settings" defaultValue={tab === "assistant" || tab === "backups" ? tab : undefined} tabs={[{ value: "types", label: "Types", content: <Types /> }, { value: "relations", label: "Relations", content: <Relations /> }, { value: "calendar", label: "Calendar", content: <CalendarLink /> }, { value: "assistant", label: "Assistant", content: <AssistantSettings /> }, { value: "backups", label: "Backups", content: <Backups /> }]} />;

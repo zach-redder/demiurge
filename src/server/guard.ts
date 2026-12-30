@@ -1,9 +1,11 @@
 import "server-only";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { ZodError } from "zod";
+import { PRESENTING_COOKIE } from "@/lib/panels";
 import { getAuth } from "@/server/auth";
+import { asPresenting } from "@/server/db";
 import { env } from "@/server/env";
 import { isOwnerEmail } from "@/server/owner";
 import { safeError } from "@/server/safe-error";
@@ -21,9 +23,14 @@ export async function ownerFrom(requestHeaders: Headers): Promise<Owner | null> 
 /** Every page and every read of the owner's data goes through this. Once per request. */
 export const requireOwner = cache(async (): Promise<Owner> => (await ownerFrom(await headers())) ?? redirect("/sign-in"));
 
+export const WHILE_PRESENTING = "You’re presenting, so nothing can be changed. Leave presentation mode first.";
+const presents = (request: Request) => new RegExp(`(?:^|;\\s*)${PRESENTING_COOKIE}=1(?:;|$)`).test(request.headers.get("cookie") ?? "");
+
 /** The only way to export a server action. */
 export const ownerAction = <A extends unknown[], R>(action: (...args: A) => Promise<R>) => async (...args: A): Promise<R> => {
   await requireOwner();
+  // Every action changes something, and a presentation changes nothing.
+  if ((await cookies()).get(PRESENTING_COOKIE)?.value === "1") throw safeError(new Error(WHILE_PRESENTING));
   // Next.js logs whatever an action throws.
   try { return await action(...args); } catch (error) { throw safeError(error); }
 };
@@ -39,10 +46,12 @@ export function fromElsewhere(request: Request) {
 }
 
 /** The only way to export a route handler. */
-export const ownerRoute = <C>(handler: (request: Request, context: C) => Promise<Response>) => async (request: Request, context: C) => {
+export const ownerRoute = <C>(handler: (request: Request, context: C) => Promise<Response>, /** What a presentation may use besides plain reads */ whilePresenting: (path: string) => boolean = () => false) => async (request: Request, context: C) => {
   if (!(await ownerFrom(request.headers))) return denied();
   if (fromElsewhere(request)) return failure(403, "FORBIDDEN", "This request came from another site.");
-  try { return await handler(request, context); } catch (error) {
+  const presenting = presents(request), path = new URL(request.url).pathname;
+  if (presenting && request.method !== "GET" && !whilePresenting(path)) return failure(503, "PRESENTING", WHILE_PRESENTING); // 503, because another tab keeps its unsaved work and tries again
+  try { return await asPresenting(presenting, () => handler(request, context)); } catch (error) {
     if (error instanceof NotFound) return failure(404, "NOT_FOUND", error.message);
     if (error instanceof AssistantStop) return failure(error.status === 499 ? 400 : error.status, error.code, error.message);
     if (error instanceof BadFile) return failure(400, "BAD_FILE", error.message);

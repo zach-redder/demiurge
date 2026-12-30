@@ -1,6 +1,7 @@
 "use client";
 
 import { EyeSlashIcon, FlagIcon, PlusIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
+import { usePresenting } from "@/components/world/presenting";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/inputs";
@@ -11,6 +12,7 @@ import { EntryLink } from "@/components/world/entry-link";
 import { MediaPicker } from "@/components/world/media-picker";
 import { PagePicker } from "@/components/world/page-picker";
 import type { Brief, EntryType } from "@/components/world/context";
+import { formatWhen, isWhen } from "@/lib/release";
 import { isLinkKind } from "@/lib/world";
 import { QuietInput, QuietText } from "./quiet";
 
@@ -26,10 +28,10 @@ export function LinkField({ field, value, onChange, self }: { field: FieldDef; v
       {value.map((v) => (
         <span key={v.id} className="group flex max-w-full items-center gap-1">
           {v.brief ? <EntryLink entry={v.brief} /> : <span className="truncate">{v.title}</span>}
-          <button type="button" aria-label={`Remove ${v.title}`} onClick={() => onChange(value.filter((x) => x.id !== v.id))} className="grid size-6 shrink-0 place-items-center rounded-control text-faint opacity-0 transition hover:text-text focus-visible:opacity-100 group-hover:opacity-100 max-md:size-touch max-md:opacity-100"><XIcon aria-hidden className="size-3" /></button>
+          <button type="button" data-edits aria-label={`Remove ${v.title}`} onClick={() => onChange(value.filter((x) => x.id !== v.id))} className="grid size-6 shrink-0 place-items-center rounded-control text-faint opacity-0 transition hover:text-text focus-visible:opacity-100 group-hover:opacity-100 max-md:size-touch max-md:opacity-100"><XIcon aria-hidden className="size-3" /></button>
         </span>
       ))}
-      {(!one || !value.length) && <button type="button" onClick={() => setOpen(true)} aria-label={value.length ? `Add to ${field.label}` : `Choose ${field.label}`} className="flex h-6 items-center gap-1 rounded-control text-faint transition-colors hover:text-text max-md:h-touch"><PlusIcon aria-hidden className="size-3" />{value.length ? "Add" : "Choose"}</button>}
+      {(!one || !value.length) && <button type="button" data-edits onClick={() => setOpen(true)} aria-label={value.length ? `Add to ${field.label}` : `Choose ${field.label}`} className="flex h-6 items-center gap-1 rounded-control text-faint transition-colors hover:text-text max-md:h-touch"><PlusIcon aria-hidden className="size-3" />{value.length ? "Add" : "Choose"}</button>}
       <PagePicker open={open} onOpenChange={setOpen} title={field.label} filters={limit} createAs={field.options.typeIds} exclude={[self, ...value.map((v) => v.id)]} onPick={(e) => onChange(one ? [e] : [...value, e])} />
     </div>
   );
@@ -44,6 +46,18 @@ function PictureField({ label, value, onChange }: { label: string; value: string
       <MediaPicker open={open} onOpenChange={setOpen} kind="image" onPick={([id]) => onChange(id)} />
     </div>
   );
+}
+
+/** A fact as an audience reads it. */
+function Told({ field, value }: { field: FieldDef; value: Value }) {
+  const text = String(value);
+  switch (field.kind) {
+    case "boolean": return <p>{value ? "Yes" : "No"}</p>;
+    case "image": return <Picture id={text} alt={field.label} className="max-h-menu rounded-control" />;
+    case "when": return <p>{isWhen(value) ? formatWhen(text) : text}</p>;
+    case "color": return <input type="color" disabled aria-label={field.label} value={text} className="h-8 w-12 rounded-control border bg-raised" />;
+    default: return <p className="whitespace-pre-line break-words">{text}</p>;
+  }
 }
 
 export function FieldValue({ field, value, onChange }: { field: FieldDef; value: Value | undefined; onChange: (v: Value) => void }) {
@@ -69,7 +83,8 @@ export function Fields({ type, self, values, linked, onValue, onLinks, onFlag, f
   type: EntryType; self: string; values: Record<string, unknown>; linked: Record<string, Linked[]>;
   onValue: (id: string, v: Value) => void; onLinks: (id: string, v: Linked[]) => void; onFlag: (field: FieldDef) => void; flagged: Set<string>; /** Facts shown elsewhere on the page */ hide?: string[];
 }) {
-  const fields = type.fields.filter((f) => !hide.includes(f.key ?? ""));
+  const presenting = usePresenting(), filled = (f: FieldDef) => (isLinkKind(f.kind) ? Boolean(linked[f.id]?.length) : values[f.id] !== undefined && values[f.id] !== null && values[f.id] !== "");
+  const fields = type.fields.filter((f) => !hide.includes(f.key ?? "") && (!presenting || filled(f)));
   if (!fields.length) return null;
   return (
     <dl aria-label="Facts" className="rounded-card border bg-panel px-4 shadow-lit">
@@ -78,10 +93,10 @@ export function Fields({ type, self, values, linked, onValue, onLinks, onFlag, f
           <dt className="relative col-span-2 flex items-start gap-1 pt-1 text-muted max-md:pr-6">
             <span className="min-w-0 hyphens-auto break-words">{f.label}</span>
             {f.secret && <EyeSlashIcon aria-label="Secret" className="mt-px size-4 shrink-0 text-faint" />}
-            <button type="button" aria-label={`Flag ${f.label}`} data-accent="ember" onClick={() => onFlag(f)} className={`absolute -right-2 top-0 grid size-6 place-items-center rounded-control bg-panel transition hover:text-text max-md:right-0 focus-visible:opacity-100 group-hover/field:opacity-100 max-md:opacity-100 ${flagged.has(f.id) ? "text-accent" : "text-faint opacity-0"}`}><FlagIcon aria-hidden weight={flagged.has(f.id) ? "fill" : "regular"} className="size-3" /></button>
+            <button type="button" data-edits aria-label={`Flag ${f.label}`} data-accent="ember" onClick={() => onFlag(f)} className={`absolute -right-2 top-0 grid size-6 place-items-center rounded-control bg-panel transition hover:text-text max-md:right-0 focus-visible:opacity-100 group-hover/field:opacity-100 max-md:opacity-100 ${flagged.has(f.id) ? "text-accent" : "text-faint opacity-0"}`}><FlagIcon aria-hidden weight={flagged.has(f.id) ? "fill" : "regular"} className="size-3" /></button>
           </dt>
           <dd className="col-span-3 min-w-0 self-center">
-            {isLinkKind(f.kind) ? <LinkField field={f} self={self} value={linked[f.id] ?? []} onChange={(v) => onLinks(f.id, v)} /> : <FieldValue field={f} value={values[f.id] as Value | undefined} onChange={(v) => onValue(f.id, v)} />}
+            {isLinkKind(f.kind) ? <LinkField field={f} self={self} value={linked[f.id] ?? []} onChange={(v) => onLinks(f.id, v)} /> : presenting ? <Told field={f} value={values[f.id] as Value} /> : <FieldValue field={f} value={values[f.id] as Value | undefined} onChange={(v) => onValue(f.id, v)} />}
           </dd>
         </div>
       ))}

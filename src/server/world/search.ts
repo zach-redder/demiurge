@@ -52,7 +52,7 @@ export async function searchEntries(db: Tx, universeId: string, f: ViewFilters &
 export const listTags = (db: Tx, universeId: string) =>
   db.select({ name: tags.name, count: sql<number>`count(${entries.id})::int` }).from(tags)
     .leftJoin(entryTags, eq(entryTags.tagId, tags.id)).leftJoin(entries, and(eq(entries.id, entryTags.entryId), isNull(entries.deletedAt)))
-    .where(and(eq(tags.universeId, universeId), isNull(tags.deletedAt))).groupBy(tags.id).having(sql`count(${entries.id}) > 0`).orderBy(asc(sql`lower(${tags.name})`));
+    .where(and(eq(tags.universeId, universeId), isNull(tags.deletedAt))).groupBy(tags.id, tags.name).having(sql`count(${entries.id}) > 0`).orderBy(asc(sql`lower(${tags.name})`));
 
 export const listViews = (db: Tx, universeId: string) => db.select().from(savedViews).where(and(eq(savedViews.universeId, universeId), isNull(savedViews.deletedAt))).orderBy(asc(sql`lower(${savedViews.name})`));
 export type SavedView = Awaited<ReturnType<typeof listViews>>[number];

@@ -25,6 +25,8 @@ data/      Every table as JSON, including history, links and the trash.
 const yaml = (v: string | string[]) => JSON.stringify(v);
 const MAX_ZIP = 4 * 1024 ** 3 - 64 * 1024 ** 2;
 
+/** Where each file was stored, so a backup can put it back. */
+export const FILE_LIST = "data/stored_files.json";
 export type ExportFile = { name: string; text: string } | { name: string; stored: string; size: number };
 
 /** Lists everything the export holds, all read from one moment in time. */
@@ -56,6 +58,7 @@ export async function exportFiles(db: Database): Promise<ExportFile[]> {
     fileNames.set(a.id, unique(takenFiles, name, end));
     out.push({ name: `files/${fileNames.get(a.id)}`, stored: a.path, size: a.size });
   }
+  out.push({ name: FILE_LIST, text: JSON.stringify(t.assets.flatMap((a) => (a.path ? [{ name: `files/${fileNames.get(a.id)}`, path: a.path, mime: a.mime }] : []))) });
 
   const types = new Map(t.entryTypes.map((x) => [x.id, x])), relations = new Map(t.relationTypes.map((r) => [r.id, r])), tagNames = new Map(t.tags.map((x) => [x.id, x.name]));
   const bySource = Map.groupBy(t.links.filter((l) => !l.deletedAt && pageNames.has(l.targetId)).sort((a, b) => a.position - b.position), (l) => l.sourceId), tagsBy = Map.groupBy(t.entryTags, (x) => x.entryId), assetBy = new Map(t.assets.map((a) => [a.entryId, a]));

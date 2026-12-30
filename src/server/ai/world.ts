@@ -28,7 +28,7 @@ export async function namedPages({ db, universeId }: World): Promise<Named[]> {
 }
 
 /** One page as Claude reads it: facts, dates, connections, and as much of its text as asked for. */
-export async function pageText({ db, universeId }: World, id: string, room = 1500): Promise<string | null> {
+export async function pageText({ db, universeId }: World, id: string, room = 1500, /** Leaves out what only the author knows */ open = false): Promise<string | null> {
   const entry = await getEntry(db, id); if (!entry || entry.universeId !== universeId) return null;
   const [types, all, calendar] = await Promise.all([getTypes(db, universeId), linksOf(db, id), getCalendar(db, universeId)]), type = types.find((t) => t.id === entry.typeId), out: string[] = [], hidden: string[] = [];
   if (entry.summary) out.push(entry.summary);
@@ -42,12 +42,12 @@ export async function pageText({ db, universeId }: World, id: string, room = 150
     if ((l.outgoing && l.fieldId) || l.origin === "part" || l.origin === "pick" || l.origin === "pin") continue;
     if (l.origin === "mention" && seen.size > 24) continue;
     const line = l.origin === "beat" && l.kind ? `${beatKinds[l.kind]}${l.outgoing ? " in" : " of"} ${cite(l.entry)}${l.note ? `: ${clip(l.note, 300)}` : ""}` : `${l.relation} ${cite(l.entry)}${l.note ? ` (${clip(l.note, 300)})` : ""}${l.starts || l.ends ? ` [${formatTimes(calendar, { from: l.starts ?? undefined, to: l.ends ?? undefined })}]` : ""}`;
-    if (seen.size < 60 && !seen.has(line)) { seen.add(line); out.push(line); }
+    if (seen.size < 60 && !seen.has(line)) { seen.add(line); (l.secret ? hidden : out).push(line); }
   }
   if (entry.authorNotes) hidden.push(clip(entry.authorNotes, 1500));
   if (room && entry.bodyText.trim()) out.push(`Text:\n${clip(entry.bodyText, room)}`);
   const attrs = [`id="${refOf(id)}"`, `type="${type?.name ?? "Page"}"`, `status="${entry.canon}"`, ...(entry.aliases.length ? [`also="${entry.aliases.join("; ").replaceAll('"', "'")}"`] : [])].join(" ");
-  return `<page ${attrs}>\n${inside([entry.title, ...out].join("\n"))}${hidden.length ? `\n<author_only>${inside(hidden.join("\n"))}</author_only>` : ""}\n</page>`;
+  return `<page ${attrs}>\n${inside([entry.title, ...out].join("\n"))}${hidden.length && !open ? `\n<author_only>${inside(hidden.join("\n"))}</author_only>` : ""}\n</page>`;
 }
 /** The pages a text rests on, the most used first, within a budget of letters. */
 export async function pagesFor(w: World, text: string, alsoIds: string[], self: string[], budget = 40_000) {

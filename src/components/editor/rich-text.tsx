@@ -1,6 +1,7 @@
 "use client";
 
 import { CodeIcon, FlagIcon, LinkIcon, LinkBreakIcon, SparkleIcon, TextBIcon, TextItalicIcon, TextStrikethroughIcon } from "@phosphor-icons/react/dist/ssr";
+import { usePresenting } from "@/components/world/presenting";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
@@ -38,8 +39,8 @@ type Props = {
   /** Lets the editor read this text and mark it. Left out where there is nothing to edit */ about?: AboutText;
 };
 
-export function RichText({ value, label, editable = true, placeholder, className, onChange, onReady, onFlag, onFlagClick, script, names, about }: Props) {
-  const router = useRouter(), toast = useToast(), latest = useRef({ onChange, onFlagClick });
+export function RichText({ value, label, editable: may = true, placeholder, className, onChange, onReady, onFlag, onFlagClick, script, names, about }: Props) {
+  const editable = !usePresenting() && may, router = useRouter(), toast = useToast(), latest = useRef({ onChange, onFlagClick });
   useEffect(() => { latest.current = { onChange, onFlagClick }; });
   const [media, setMedia] = useState<{ kind: "image" | "audio"; multiple: boolean; use: (ids: string[]) => void } | null>(null);
   const [page, setPage] = useState<{ title: string; use: (id: string) => void } | null>(null);

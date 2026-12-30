@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Autosaver, readDraft, type SaveStatus } from "@/lib/autosave";
+import { Autosaver, readDraft, saveEverything, type SaveStatus } from "@/lib/autosave";
 import { docOf, paragraph } from "@/lib/doc";
 
 const reply = (status: number, body: object) => new Response(JSON.stringify(body), { status });
+const made: Autosaver[] = [];
 function setup(answers: (() => Response | Promise<Response>)[] = []) {
   const held = new Map<string, string>(), sent: { version: number; patch: Record<string, unknown>; links: object }[] = [], statuses: SaveStatus[] = [];
   const store = { getItem: (k: string) => held.get(k) ?? null, setItem: (k: string, v: string) => void held.set(k, v), removeItem: (k: string) => void held.delete(k) };
   const send = vi.fn(async (_: unknown, init?: RequestInit) => { const body = JSON.parse(String(init?.body)); sent.push(body); return (answers.shift() ?? (() => reply(200, { ok: true, version: body.version + 1 })))(); });
-  return { saver: new Autosaver({ id: "e", version: 1, store, send: send as unknown as typeof fetch, onStatus: (s) => statuses.push(s) }), sent, statuses, store, send, draft: () => readDraft(store, "e") };
+  const saver = new Autosaver({ id: "e", version: 1, store, send: send as unknown as typeof fetch, onStatus: (s) => statuses.push(s) }); made.push(saver);
+  return { saver, sent, statuses, store, send, draft: () => readDraft(store, "e") };
 }
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -92,4 +94,20 @@ describe("autosave", () => {
     expect(t.draft()).toBeNull();
   });
   it("ignores a damaged kept copy", () => { const t = setup(); t.store.setItem("demiurge-unsaved-e", "{nope"); expect(t.draft()).toBeNull(); });
+});
+
+describe("presenting", () => {
+  // Earlier tests leave pages that never could be saved, and those count.
+  beforeEach(async () => { for (const s of made.splice(0)) s.reset(1); });
+  it("never sends or keeps a page the server made unsavable", async () => {
+    const t = setup(); t.saver.version = -4; t.saver.change({ title: "x" }); t.saver.bodyChanged(() => docOf(paragraph("x"))); await vi.advanceTimersByTimeAsync(5000); await t.saver.flush();
+    expect([t.sent.length, t.saver.unsaved, t.saver.status, t.draft()]).toEqual([0, false, "saved", null]);
+  });
+  it("starts only once everything typed is saved", async () => {
+    const t = setup(); t.saver.change({ title: "Last words" }); const done = saveEverything(); await vi.advanceTimersByTimeAsync(200); expect(await done).toBe(true); expect(t.sent.map((x) => x.patch.title)).toEqual(["Last words"]);
+  });
+  it("doesn't start while something can't be saved, and keeps it", async () => {
+    const t = setup(Array.from({ length: 60 }, () => () => reply(503, {}))); t.saver.change({ title: "Kept" }); const done = saveEverything(); await vi.advanceTimersByTimeAsync(3000); expect(await done).toBe(false); expect(t.draft()?.patch.title).toBe("Kept");
+    await vi.advanceTimersByTimeAsync(400_000); expect(t.saver.unsaved).toBe(false);
+  });
 });
