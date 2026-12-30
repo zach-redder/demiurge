@@ -4,6 +4,12 @@ Record every significant decision: date, decision, why. Newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-29 | Better Auth instead of Auth.js (owner's choice) | Auth.js is now part of Better Auth, whose docs recommend Better Auth for new projects; Auth.js v5 is still beta |
+| 2026-12-29 | Cinzel for short names, Literata for titles over 24 characters and headings in documents (owner's choice) | Cinzel has no lowercase, so long titles read as walls of capitals |
+| 2026-12-29 | Tailwind's default theme is cleared and lint fails on values outside src/styles/tokens.css | Keeps "design tokens only" true without relying on memory |
+| 2026-12-29 | Own components on Radix primitives, not shadcn/ui; Phosphor icons; CSS for animation, no Framer Motion yet | No second theme to override; entry types need a large icon set; nothing so far needs an animation library |
+| 2026-12-29 | Next.js Cache Components on | Becomes standard in the next major version, and keeps a page's state when navigating away |
+| 2026-12-29 | npm, TypeScript 5.9 and happy-dom | pnpm isn't installed; Next.js scaffolds TypeScript 5; current jsdom needs a newer Node than 22.15 |
 | 2026-12-28 | Universe switcher hidden until a second universe exists | One universe for now; the data model already supports more |
 | 2026-12-28 | Sign-in with email magic link and Google, owner's email only | Convenience on every device, nobody else gets in |
 | 2026-12-28 | No collaborators or share links for now; presentation mode is built | Owner-only site at this stage |

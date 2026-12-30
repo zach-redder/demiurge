@@ -1,0 +1,148 @@
+/* Every color, size and duration in Demiurge. Nothing outside this file may use a raw value. */
+
+@theme static {
+  --*: initial;
+
+  /* Surfaces, darkest to lightest */
+  --color-canvas: #080b16;
+  --color-panel: #0e1322;
+  --color-raised: #151b2e;
+  --color-overlay: #1c2439;
+  --color-line: #232c45;
+  --color-control: #66718f;
+  --color-scrim: color-mix(in srgb, #04060d 72%, transparent);
+
+  /* Text */
+  --color-text: #e6e9f5;
+  --color-muted: #a3abc6;
+  --color-faint: #858ead;
+
+  /* Accents */
+  --color-brass: #d9b25c;
+  --color-brass-bright: #ebca7c;
+  --color-teal: #5fd3b3;
+  --color-violet: #a98bff;
+  --color-ember: #f08a4b;
+  --color-pale: #8cc8ff;
+  --color-danger: #ff6b6b;
+
+  /* Type */
+  --font-display: var(--font-cinzel), "Times New Roman", serif;
+  --font-reading: var(--font-literata), Georgia, serif;
+  --font-ui: var(--font-inter), system-ui, sans-serif;
+  --default-font-family: var(--font-ui);
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  --text-display: 40px;
+  --text-display--line-height: 48px;
+  --text-display--letter-spacing: 0.01em;
+  --text-display-sm: 28px;
+  --text-display-sm--line-height: 36px;
+  --text-display-sm--letter-spacing: 0.01em;
+  --text-section: 20px;
+  --text-section--line-height: 28px;
+  --text-section--letter-spacing: 0.02em;
+  --text-title: 32px;
+  --text-title--line-height: 40px;
+  --text-title-sm: 24px;
+  --text-title-sm--line-height: 32px;
+  --text-prose: 18px;
+  --text-prose--line-height: 30px;
+  --text-ui: 16px;
+  --text-ui--line-height: 24px;
+  --text-ui-sm: 14px;
+  --text-ui-sm--line-height: 20px;
+  --text-ui-xs: 13px;
+  --text-ui-xs--line-height: 18px;
+
+  /* Spacing scale */
+  --spacing-0: 0px;
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-6: 24px;
+  --spacing-8: 32px;
+  --spacing-12: 48px;
+  --spacing-16: 64px;
+  --spacing-24: 96px;
+
+  /* Fixed sizes of parts */
+  --spacing-icon: 20px;
+  --spacing-control: 40px;
+  --spacing-touch: 44px;
+  --spacing-rail: 64px;
+  --spacing-sidebar: 256px;
+  --spacing-aside: 336px;
+  --spacing-menu: 224px;
+  --spacing-list: 320px;
+  --container-dialog: 480px;
+  --container-palette: 640px;
+  --container-measure: 68ch;
+  --container-page: 1120px;
+
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1440px;
+
+  /* Shape and depth */
+  --radius-control: 4px;
+  --radius-card: 8px;
+  --radius-dialog: 12px;
+  --shadow-overlay: 0 16px 48px color-mix(in srgb, #02030a 64%, transparent);
+  --shadow-focus: 0 0 16px color-mix(in srgb, #d9b25c 32%, transparent);
+
+  /* Motion */
+  --ease-settle: cubic-bezier(0.2, 0, 0, 1);
+  --default-transition-duration: var(--t-quick);
+  --default-transition-timing-function: var(--ease-settle);
+  --animate-fade-in: fade-in var(--t-quick) var(--ease-settle);
+  --animate-fade-out: fade-out var(--t-quick) var(--ease-settle);
+  --animate-rise-in: rise-in var(--t-panel) var(--ease-settle);
+  --animate-left-in: left-in var(--t-page) var(--ease-settle);
+  --animate-left-out: left-out var(--t-page) var(--ease-settle);
+  --animate-right-in: right-in var(--t-page) var(--ease-settle);
+  --animate-right-out: right-out var(--t-page) var(--ease-settle);
+  --animate-turn: turn 1000ms linear infinite;
+}
+
+:root {
+  --t-quick: 150ms;
+  --t-panel: 200ms;
+  --t-page: 250ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-quick: 0ms;
+    --t-panel: 0ms;
+    --t-page: 0ms;
+  }
+}
+
+/* An entry's color is data. Set data-accent and use bg-accent-soft, border-accent-line, text-accent. */
+@theme inline {
+  --color-accent: var(--accent);
+  --color-accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --color-accent-line: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+:root,
+[data-accent="brass"] { --accent: var(--color-brass); }
+[data-accent="teal"] { --accent: var(--color-teal); }
+[data-accent="violet"] { --accent: var(--color-violet); }
+[data-accent="ember"] { --accent: var(--color-ember); }
+[data-accent="pale"] { --accent: var(--color-pale); }
+[data-accent="faint"] { --accent: var(--color-faint); }
+[data-accent="danger"] { --accent: var(--color-danger); }
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; translate: 0 4px; } }
+@keyframes left-in { from { translate: -100% 0; } }
+@keyframes left-out { to { translate: -100% 0; } }
+@keyframes right-in { from { translate: 100% 0; } }
+@keyframes right-out { to { translate: 100% 0; } }
+@keyframes turn { to { rotate: 360deg; } }

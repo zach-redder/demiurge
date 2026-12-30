@@ -1,0 +1,74 @@
+"use client";
+
+import { useState } from "react";
+import { accents, spacePixels } from "./tokens-data";
+
+const C = 300;
+const at = (r: number, deg: number) => {
+  const a = (deg * Math.PI) / 180;
+  return { x: +(C + r * Math.cos(a)).toFixed(2), y: +(C + r * Math.sin(a)).toFixed(2) };
+};
+/** Orbits are the five largest steps of the spacing scale, drawn larger. */
+const SCALE = 2.3;
+const orbits = spacePixels.slice(-5).map((p) => p * SCALE);
+const bodies = [
+  { ...accents[0], orbit: 0, angle: 0, size: 19 },
+  { ...accents[1], orbit: orbits[1], angle: 205, size: 8 },
+  { ...accents[3], orbit: orbits[2], angle: 62, size: 11 },
+  { ...accents[2], orbit: orbits[3], angle: -52, size: 14 },
+  { ...accents[4], orbit: orbits[4], angle: 158, size: 17 },
+];
+const LIMB = 262;
+
+/** The palette as an instrument: accents are the bodies, the spacing scale sets their orbits. */
+export function Orrery() {
+  const [lit, setLit] = useState<string | null>(null);
+  const shown = accents.find((a) => a.name === lit);
+  return (
+    <figure className="w-full">
+      <svg viewBox="0 0 600 600" className="w-full" role="group" aria-label="The five accent colors, drawn as bodies in orbit">
+        <g fill="none" stroke="var(--color-control)">
+          <circle cx={C} cy={C} r={LIMB} strokeOpacity="0.9" />
+          <circle cx={C} cy={C} r={LIMB + 22} strokeOpacity="0.45" />
+          {Array.from({ length: 180 }, (_, i) => {
+            const major = i % 15 === 0, mid = i % 5 === 0;
+            const a = at(LIMB, i * 2), b = at(LIMB + (major ? 22 : mid ? 13 : 7), i * 2);
+            return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeOpacity={major ? 1 : 0.6} />;
+          })}
+          {orbits.map((r) => <circle key={r} cx={C} cy={C} r={r} strokeOpacity="0.4" />)}
+          {/* The offset ring an astrolabe uses for the year */}
+          <circle cx={C + 34} cy={C - 46} r={176} strokeOpacity="0.5" strokeDasharray="1 7" strokeWidth="5" />
+        </g>
+        {bodies.map((b) => {
+          const p = at(b.orbit, b.angle), tip = at(LIMB, b.angle);
+          const on = lit === b.name, dim = lit !== null && !on;
+          return (
+            <g key={b.name} className="transition-opacity" style={{ opacity: dim ? 0.35 : 1 }}>
+              {b.orbit > 0 && (
+                <g pointerEvents="none" stroke={`var(--color-${b.name})`} strokeOpacity={on ? 0.9 : 0.3}>
+                  <circle cx={C} cy={C} r={b.orbit} fill="none" />
+                  <line x1={C} y1={C} x2={tip.x} y2={tip.y} />
+                </g>
+              )}
+              <a
+                href={`#color-${b.name}`}
+                aria-label={`${b.name}: ${b.use}`}
+                onMouseEnter={() => setLit(b.name)} onMouseLeave={() => setLit(null)}
+                onFocus={() => setLit(b.name)} onBlur={() => setLit(null)}
+                className="group outline-none"
+              >
+                <circle cx={p.x} cy={p.y} r="32" fill="transparent" />
+                <circle cx={p.x} cy={p.y} r={b.size + 6} fill="var(--color-canvas)" stroke={`var(--color-${b.name})`} strokeOpacity={on ? 1 : 0.4} />
+                <circle cx={p.x} cy={p.y} r={b.size} fill={`var(--color-${b.name})`} />
+                <circle cx={p.x} cy={p.y} r={b.size + 11} fill="none" stroke="var(--color-brass)" strokeWidth="2" className="opacity-0 group-focus-visible:opacity-100" />
+              </a>
+            </g>
+          );
+        })}
+      </svg>
+      <figcaption aria-live="polite" className="mt-2 min-h-12 text-ui-sm text-muted">
+        {shown ? <><span className="font-medium capitalize text-text">{shown.name}.</span> {shown.use}.</> : "Five accents in orbit, spaced by the same scale that spaces every page."}
+      </figcaption>
+    </figure>
+  );
+}
