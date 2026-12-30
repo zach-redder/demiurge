@@ -11,6 +11,7 @@
     "test": "vitest run --project unit",
     "test:db": "vitest run --project db",
     "test:e2e": "playwright test",
+    "test:speed": "tsx --conditions=react-server tests/speed.ts",
     "db:start": "node scripts/local-db.mjs start",
     "db:stop": "node scripts/local-db.mjs stop",
     "db:generate": "drizzle-kit generate",

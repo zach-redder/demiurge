@@ -2,6 +2,7 @@ import { eq, getTableColumns, getTableName, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { openView } from "@/lib/map";
 import { whenRange } from "@/lib/release";
 import type { Doc } from "@/lib/doc";
 import * as schema from "@/server/db/schema";
@@ -12,12 +13,13 @@ import { exportedTables } from "@/server/world/export";
 import { addFlag } from "@/server/world/flags";
 import { homeData } from "@/server/world/home";
 import { loadMap } from "@/server/world/map";
+import { addCommission } from "@/server/world/production";
 import { listTags, searchEntries } from "@/server/world/search";
 import { getTypes, getUniverse, relationByKey, type EntryType } from "@/server/world/universe";
 import { freshDatabase } from "../helpers/database";
 
 let t: Awaited<ReturnType<typeof freshDatabase>>, u: string, types: EntryType[], pool: Pool, seen: typeof t.db;
-const { entries, links, typeFields, mapObjects, assets, assetUses, editorNotes, entryReads, tasks, revisions } = schema;
+const { entries, links, typeFields, mapObjects, mapViews, assets, assetUses, editorNotes, entryReads, tasks, revisions } = schema;
 const type = (k: string) => types.find((x) => x.key === k)!, field = (k: string, f: string) => type(k).fields.find((x) => x.key === f)!.id;
 const make = async (k: string, title: string, more: Partial<Parameters<typeof createEntry>[1]> = {}) => (await createEntry(t.db, { universeId: u, typeId: type(k).id, title, useTemplate: false, ...more })).id;
 const says = (...content: object[]) => ({ type: "doc", content: [{ type: "paragraph", content }] }) as unknown as Doc, words = (text: string, flag?: boolean) => ({ type: "text", text, ...(flag ? { marks: [{ type: "flag", attrs: { id: crypto.randomUUID(), kind: "question" } }] } : {}) }), names = (id: string, title: string) => ({ type: "mention", attrs: { id, title, label: null } });
@@ -51,6 +53,19 @@ describe("what a presentation can see", () => {
     const pictures = await Promise.all(["Portrait", "Shared"].map(async (n) => (await t.db.insert(assets).values({ entryId: await make("asset", n), kind: "image", path: "assets/x.png" }).returning())[0])); await t.db.insert(assetUses).values([{ assetId: pictures[0].id, entryId: villain, place: "image" }, { assetId: pictures[1].id, entryId: villain, place: "image" }, { assetId: pictures[1].id, entryId: hero, place: "image" }]);
     expect((await seen.select({ id: assets.id }).from(assets)).map((a) => a.id)).toEqual([pictures[1].id]);
   });
+  it("hides pictures only a hidden page or a secret fact uses, however they're used", async () => {
+    const picture = async (name: string) => { const id = await make("asset", name); return { id, asset: (await t.db.insert(assets).values({ entryId: id, kind: "image", path: "assets/x.png" }).returning())[0].id }; };
+    const [gallery, shared, fact, plain, free] = [await picture("Gallery"), await picture("Both galleries"), await picture("Secret fact"), await picture("Plain fact"), await picture("Not used")], related = (await relationByKey(t.db, u, "related")).id;
+    const pick = (sourceId: string, targetId: string) => ({ universeId: u, sourceId, targetId, relationTypeId: related, origin: "pick" as const, slot: "gallery" as const }); await t.db.insert(links).values([pick(villain, gallery.id), pick(villain, shared.id), pick(hero, shared.id)]);
+    const [face, badge] = await t.db.insert(typeFields).values([{ typeId: type("character").id, label: "True face", kind: "image", secret: true }, { typeId: type("character").id, label: "Badge", kind: "image" }]).returning(); await t.db.update(entries).set({ fields: sql`${entries.fields} || ${JSON.stringify({ [face.id]: fact.asset, [badge.id]: plain.asset })}::jsonb` }).where(eq(entries.id, hero));
+    const ids = (await seen.select({ id: assets.id }).from(assets)).map((a) => a.id); expect([gallery, shared, fact, plain, free].map((x) => ids.includes(x.asset))).toEqual([false, true, false, true, true]);
+  });
+  it("keeps what someone was hired for off their credit", async () => { const creator = await make("creator", "Wren"); await addCommission(t.db, u, piece, { ask: "ASK-SECRET", creatorId: creator, amount: 100, currency: "USD", status: "Briefed", dueOn: null, note: "" }); const seenLinks = await linksOf(seen, creator); expect(seenLinks).toHaveLength(1); expect(JSON.stringify(seenLinks)).not.toContain("ASK-SECRET"); });
+  it("drops a hidden object's label from the map's saved views", async () => {
+    const objects = await t.db.select().from(mapObjects), [gone, there] = [objects.find((o) => o.entryId === villain)!, objects.find((o) => o.entryId === piece)!]; await t.db.insert(mapViews).values({ universeId: u, name: "Mine", data: { ...openView, tint: "canon", labels: { [gone.id]: "LABEL-SECRET", [there.id]: "Kept" }, hidden: [gone.id, there.id] } });
+    const [view] = await seen.select().from(mapViews); expect(view.data).toEqual({ ...openView, tint: "canon", labels: { [there.id]: "Kept" }, hidden: [there.id] });
+  });
+  it("still holds no secret in any table", async () => { expect((await everything()).match(/[A-Z]+-SECRET/g) ?? []).toEqual([]); });
   it("shows a reveal and what it hid once the piece's release has fully passed", async () => {
     const out = async (release: string) => { const now = (await getEntry(t.db, piece))!; await saveEntry(t.db, piece, now.version, { fields: { ...now.fields, [field("piece", "release")]: release } }); return Boolean(await getEntry(seen, villain)); };
     expect(await out("2999")).toBe(false); expect(await out("not a date")).toBe(false); expect(await out("2020-S2")).toBe(true); expect(JSON.stringify((await getEntry(seen, scene))!.body)).toContain("VILLAIN-SECRET"); expect(await out("2999")).toBe(false);
