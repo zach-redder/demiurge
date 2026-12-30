@@ -1,10 +1,10 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { eraStart, rangeOf } from "@/lib/calendar";
 import type { BriefPage, PieceBrief } from "@/lib/brief";
 import { isOut } from "@/lib/release";
 import { inReleaseOrder } from "@/lib/slate";
 import { QUIET_AFTER, warningsFor } from "@/lib/threads";
-import { entries, entryTypes, links, relationTypes } from "@/server/db/schema";
+import { entries, entryTypes, links, relationTypes, typeFields } from "@/server/db/schema";
 import { briefs, type Brief } from "./entries";
 import { productionOf } from "./production";
 import { storyData } from "./stories";
@@ -59,9 +59,15 @@ export async function briefOf(db: Tx, universeId: string, id: string): Promise<P
     id: r.id, title: r.title, summary: r.summary, imageId: r.imageId,
     facts: (types.find((t) => t.id === r.typeId)?.fields ?? []).filter((f) => !f.secret).flatMap((f) => { const v = r.fields[f.id]; return (typeof v === "string" && v.trim()) || typeof v === "number" ? [{ label: f.label, value: String(v) }] : []; }),
   }));
-  const own = rows.find((r) => r.id === id)!, fact = (key: string) => { const f = types.find((t) => t.id === own.typeId)?.fields.find((x) => x.key === key), v = f && !f.secret ? own.fields[f.id] : ""; return typeof v === "string" ? v : ""; };
+  const own = rows.find((r) => r.id === id)!, field = (key: string) => types.find((t) => t.id === own.typeId)?.fields.find((x) => x.key === key), open = (key: string) => Boolean(field(key) && !field(key)!.secret);
+  const fact = (key: string) => { const v = open(key) ? own.fields[field(key)!.id] : ""; return typeof v === "string" ? v : ""; };
+  // A secret fact may be the piece's own, or sit on the page at the other end. Either way that connection stays out.
+  const hidden = await db.select({ source: links.sourceId, target: links.targetId, relation: relationTypes.key }).from(links).innerJoin(typeFields, eq(typeFields.id, links.fieldId)).innerJoin(relationTypes, eq(relationTypes.id, links.relationTypeId))
+    .where(and(isNull(links.deletedAt), eq(typeFields.secret, true), or(eq(links.sourceId, id), eq(links.targetId, id))));
+  const shown = (key: string, relation: string, list: string[]) => (open(key) ? list.filter((x) => !hidden.some((h) => h.relation === relation && (h.source === x || h.target === x))) : []);
+  const series = shown("series", "part_of", p.seriesIds);
   return {
-    title: p.title, medium: p.medium, release: p.release, summary: p.summary, logline: fact("logline"), pitch: fact("pitch"), imageId: p.imageId, series: s.series.filter((x) => p.seriesIds.includes(x.id)).map((x) => x.title),
-    cast: p.cast.flatMap(page), settings: p.settings.flatMap(page), asks: production.commissions.filter((c) => c.status !== "Paid").map((c) => ({ ask: c.ask, dueOn: c.dueOn })),
+    title: p.title, medium: fact("medium"), release: open("release") ? p.release : null, summary: p.summary, logline: fact("logline"), pitch: fact("pitch"), imageId: p.imageId, series: s.series.filter((x) => series.includes(x.id)).map((x) => x.title),
+    cast: shown("cast", "appears_in", p.cast).flatMap(page), settings: shown("settings", "set_in", p.settings).flatMap(page), asks: production.commissions.filter((c) => c.status !== "Paid").map((c) => ({ ask: c.ask, dueOn: c.dueOn })),
   };
 }

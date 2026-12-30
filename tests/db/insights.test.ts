@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { briefMarkdown } from "@/lib/brief";
-import { entries } from "@/server/db/schema";
+import { entries, links, relationTypes, typeFields } from "@/server/db/schema";
 import { insertSampleWorld } from "../../scripts/sample";
-import { getEntry, saveEntry } from "@/server/world/entries";
+import { getEntry, saveEntry, setLinkField } from "@/server/world/entries";
 import { briefOf, coverage, storyNews } from "@/server/world/insights";
 import { addPiece, storyData } from "@/server/world/stories";
 import { storyView } from "@/server/world/story-view";
-import { getUniverse } from "@/server/world/universe";
+import { getTypes, getUniverse } from "@/server/world/universe";
 import { freshDatabase } from "../helpers/database";
 
 let t: Awaited<ReturnType<typeof freshDatabase>>, u: string;
@@ -26,6 +26,28 @@ describe("briefs", () => {
     expect(all).not.toContain("on purpose");
     expect(all).not.toContain("PRIVATE NOTE");
     expect(all).not.toContain("1800");
+  });
+  it("leave out every fact that is marked secret, linked ones too", async () => {
+    const id = await idOf("The Warden of Cinderwick"), type = (await getTypes(t.db, u)).find((x) => x.key === "piece")!, field = (key: string) => type.fields.find((f) => f.key === key)!;
+    const series = await idOf("Kiln Songs"), row = (await getEntry(t.db, id))!;
+    const saved = await saveEntry(t.db, id, row.version, { fields: { ...row.fields, [field("logline").id]: "A logline", [field("pitch").id]: "A pitch" } });
+    if (!saved.ok) throw new Error("not saved");
+    await setLinkField(t.db, id, saved.version, field("series").id, [series]);
+    const full = await briefOf(t.db, u, id), empty = { medium: "", release: null, logline: "", pitch: "", series: [], cast: [], settings: [] };
+    for (const [key, none] of Object.entries(empty)) {
+      expect(full[key as keyof typeof empty], `${key} shows while it isn't secret`).not.toEqual(none);
+      await t.db.update(typeFields).set({ secret: true }).where(eq(typeFields.id, field(key).id));
+      expect((await briefOf(t.db, u, id))[key as keyof typeof empty], key).toEqual(none);
+      await t.db.update(typeFields).set({ secret: false }).where(eq(typeFields.id, field(key).id));
+    }
+  });
+  it("leave out a connection made through a secret fact on the other page", async () => {
+    const id = await idOf("The Warden of Cinderwick"), corin = await idOf("Corin Vale"), character = (await getTypes(t.db, u)).find((x) => x.key === "character")!;
+    const [appears] = await t.db.select({ id: relationTypes.id }).from(relationTypes).where(eq(relationTypes.key, "appears_in"));
+    const [secret] = await t.db.insert(typeFields).values({ typeId: character.id, label: "Secretly in", kind: "links", secret: true, options: { relationTypeId: appears.id } }).returning({ id: typeFields.id });
+    expect((await briefOf(t.db, u, id)).cast.map((c) => c.title)).toContain("Corin Vale");
+    await t.db.insert(links).values({ universeId: u, sourceId: corin, targetId: id, relationTypeId: appears.id, origin: "field", fieldId: secret.id });
+    expect((await briefOf(t.db, u, id)).cast.map((c) => c.title)).not.toContain("Corin Vale");
   });
 });
 describe("coverage", () => {
