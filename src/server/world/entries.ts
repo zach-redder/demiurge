@@ -5,6 +5,7 @@ import type { Times, WorldDate } from "@/lib/calendar";
 import { assetsIn, docOf, flagsIn, mentionsIn, plainText, type Doc } from "@/lib/doc";
 import { isLinkKind, type Canon, type Snapshot } from "@/lib/world";
 import type { Accent } from "@/components/ui/cx";
+import { purgeFromMap } from "./map";
 import { NotFound, relationByKey, type Tx } from "./universe";
 
 export const TRASH_DAYS = 30;
@@ -212,6 +213,7 @@ export async function purge(db: Database | Tx, which: { ids: string[] } | { olde
     const chosen = "ids" in which ? (which.ids.length ? inArray(entries.id, which.ids) : sql`false`) : lt(entries.deletedAt, new Date(Date.now() - which.olderThanDays * 86_400_000));
     const ids = (await tx.select({ id: entries.id }).from(entries).where(and(isNotNull(entries.deletedAt), chosen))).map((e) => e.id);
     if (!ids.length) return [];
+    await purgeFromMap(tx, ids);
     const files = await tx.delete(assets).where(inArray(assets.entryId, ids)).returning({ id: assets.id, path: assets.path });
     if (files.length) await tx.delete(assetUses).where(inArray(assetUses.assetId, files.map((f) => f.id)));
     await tx.delete(links).where(or(inArray(links.sourceId, ids), inArray(links.targetId, ids)));

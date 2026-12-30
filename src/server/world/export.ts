@@ -12,6 +12,7 @@ export const exportedTables = {
   universes: schema.universes, entryTypes: schema.entryTypes, typeFields: schema.typeFields, relationTypes: schema.relationTypes, entries: schema.entries, links: schema.links,
   tags: schema.tags, entryTags: schema.entryTags, revisions: schema.revisions, assets: schema.assets, assetUses: schema.assetUses, flags: schema.flags,
   savedViews: schema.savedViews, importBatches: schema.importBatches, tasks: schema.tasks, commissions: schema.commissions, appSettings: schema.appSettings,
+  mapObjects: schema.mapObjects, mapStyles: schema.mapStyles, mapLayers: schema.mapLayers, mapViews: schema.mapViews,
 };
 export const privateTables = ["users", "sessions", "accounts", "verifications", "rate_limits"];
 
@@ -38,6 +39,7 @@ export async function exportFiles(db: Database): Promise<ExportFile[]> {
       universes: await read(e.universes), entryTypes: await read(e.entryTypes), typeFields: await read(e.typeFields), relationTypes: await read(e.relationTypes), entries: await read(e.entries), links: await read(e.links),
       tags: await read(e.tags), entryTags: await read(e.entryTags), revisions: await read(e.revisions), assets: await read(e.assets), assetUses: await read(e.assetUses), flags: await read(e.flags),
       savedViews: await read(e.savedViews), importBatches: await read(e.importBatches), tasks: await read(e.tasks), commissions: await read(e.commissions), appSettings: await read(e.appSettings),
+      mapObjects: await read(e.mapObjects), mapStyles: await read(e.mapStyles), mapLayers: await read(e.mapLayers), mapViews: await read(e.mapViews),
     } satisfies { [K in keyof typeof e]: unknown };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
 

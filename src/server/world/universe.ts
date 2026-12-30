@@ -1,9 +1,9 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Database } from "@/server/db";
-import { entries, entryTypes, relationTypes, typeFields, universes } from "@/server/db/schema";
+import { entries, entryTypes, mapStyles, relationTypes, typeFields, universes } from "@/server/db/schema";
 import { emptyCalendar, type Calendar, type FullCalendar } from "@/lib/calendar";
 import { docOf, type Doc } from "@/lib/doc";
-import { STARTER_VERSION, starterRelations, starterTypes, type StarterType } from "./starter";
+import { STARTER_VERSION, starterRelations, starterStyles, starterTypes, type StarterType } from "./starter";
 
 export type Tx = Database | Parameters<Parameters<Database["transaction"]>[0]>[0];
 export class NotFound extends Error { constructor(what = "That page") { super(`${what} doesn't exist or is in the trash.`); this.name = "NotFound"; } }
@@ -13,7 +13,7 @@ const template = (sections?: string[]): Doc | null =>
 
 const typeRow = (universeId: string, t: StarterType, position: number) => ({
   universeId, key: t.key, name: t.name, plural: t.plural ?? `${t.name}s`, group: t.group, section: t.section, icon: t.icon, accent: t.accent,
-  face: t.face ?? "display" as const, layout: t.layout ?? "page", template: template(t.sections), position,
+  face: t.face ?? "display" as const, layout: t.layout ?? "page", template: template(t.sections), mapLook: t.map ?? null, position,
 });
 
 /**
@@ -32,6 +32,10 @@ async function addStarters(tx: Tx, universeId: string, from: number) {
   if (relations.length) await tx.insert(relationTypes).values(relations);
   const types = starterTypes.flatMap((t, i) => (fresh(t.since) && !before.types.has(t.key) ? [typeRow(universeId, t, i)] : []));
   if (types.length) await tx.insert(entryTypes).values(types);
+  if (fresh(3)) {
+    for (const t of starterTypes) if (t.map) await tx.update(entryTypes).set({ mapLook: t.map }).where(and(eq(entryTypes.universeId, universeId), eq(entryTypes.key, t.key), isNull(entryTypes.mapLook)));
+    if (!(await tx.select({ id: mapStyles.id }).from(mapStyles).where(eq(mapStyles.universeId, universeId)).limit(1)).length) await tx.insert(mapStyles).values(starterStyles.map(({ name, ...look }, position) => ({ universeId, name, look, position })));
+  }
 
   const now = await known(), fields = await tx.select().from(typeFields).where(inArray(typeFields.typeId, [...now.types.values()]));
   const rows = [];

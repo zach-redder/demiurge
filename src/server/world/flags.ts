@@ -1,9 +1,9 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import type { FlagKind } from "@/lib/world";
+import type { FlagKind, FlagPlace } from "@/lib/world";
 import { entries, entryTypes, flags, typeFields } from "@/server/db/schema";
 import type { Tx } from "./universe";
 
-export async function addFlag(db: Tx, input: { id?: string; entryId: string; kind: FlagKind; note: string; place: "text" | "field" | "entry"; fieldId?: string; quote?: string }) {
+export async function addFlag(db: Tx, input: { id?: string; entryId: string; kind: FlagKind; note: string; place: FlagPlace; fieldId?: string; quote?: string }) {
   const [flag] = await db.insert(flags).values(input).onConflictDoUpdate({ target: flags.id, set: { kind: input.kind, note: input.note, deletedAt: null } }).returning();
   return flag;
 }

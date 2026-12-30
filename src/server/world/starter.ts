@@ -1,4 +1,5 @@
 import type { Accent } from "@/components/ui/cx";
+import type { Look, PathLook } from "@/lib/map";
 import { titleStyles } from "@/lib/story";
 import type { FieldKind } from "@/lib/world";
 
@@ -37,15 +38,18 @@ export const starterRelations: [key: string, name: string, inverse: string][] = 
   ["hinted_in", "hinted in", "hints at"],
   ["revealed_in", "revealed in", "reveals"],
   ["worked_on", "worked on", "made with"],
+  ["travels", "travels on", "undertaken by"],
+  ["calls_at", "calls at", "visited by"],
+  ["serves", "serves", "served by"],
 ];
 
 /** Goes up when something is added below. Universes that already exist are then offered what is marked with a newer number, once. */
-export const STARTER_VERSION = 2;
+export const STARTER_VERSION = 3;
 
 export type StarterField = { /** For facts the timelines read */ key?: string; since?: number; label: string; kind: FieldKind; choices?: string[]; to?: string[]; relation?: string; inverse?: boolean; secret?: boolean };
 export type StarterType = {
   since?: number; key: string; name: string; plural?: string; group: string; section: string; icon: string; accent: Accent;
-  face?: "display" | "reading"; layout?: string; fields?: StarterField[]; sections?: string[];
+  face?: "display" | "reading"; layout?: string; fields?: StarterField[]; sections?: string[]; /** Since version 3 */ map?: Partial<Look>;
 };
 const text = (label: string): StarterField => ({ label, kind: "text" });
 const long = (label: string): StarterField => ({ label, kind: "long" });
@@ -64,13 +68,13 @@ export const starterTypes: StarterType[] = [
   // Cosmos
   { key: "universe", name: "Universe", group: "Cosmos", section: "universe", icon: "star", accent: "brass", sections: ["Overview", "How it works", "Where to begin"] },
   { key: "region", name: "Region", group: "Cosmos", section: "worlds", icon: "compass", accent: "violet", fields: [one("Within", "located_in", ["region"])] },
-  { key: "system", name: "Star system", group: "Cosmos", section: "worlds", icon: "star", accent: "brass", fields: [one("Region", "located_in", ["region"]), text("Star")] },
-  { key: "world", name: "World", group: "Cosmos", section: "worlds", icon: "planet", accent: "pale", layout: "world", fields: [one("Star system", "located_in", ["system", "region"]), ...settled], sections: worldSections },
-  { key: "moon", name: "Moon", group: "Cosmos", section: "worlds", icon: "moon", accent: "pale", layout: "world", fields: [one("Orbits", "orbits", ["world"]), ...settled], sections: worldSections },
-  { key: "station", name: "Station or port", plural: "Stations and ports", group: "Cosmos", section: "worlds", icon: "buildings", accent: "pale", layout: "world", fields: [one("Location", "located_in", places), ...settled], sections: worldSections },
-  { key: "gate", name: "Bellgate", group: "Cosmos", section: "worlds", icon: "gate", accent: "brass", fields: [one("Location", "located_in", places), text("Leads to")] },
-  { key: "phenomenon", name: "Phenomenon", plural: "Phenomena", group: "Cosmos", section: "worlds", icon: "sparkle", accent: "violet", fields: [one("Location", "located_in", places), text("Effects")] },
-  { key: "path", name: "Path", group: "Cosmos", section: "worlds", icon: "path", accent: "teal", fields: [many("Joins", "related", places)] },
+  { key: "system", map: { kind: "star", size: 2, color: "brass", glow: 1.2 }, name: "Star system", group: "Cosmos", section: "worlds", icon: "star", accent: "brass", fields: [one("Region", "located_in", ["region"]), text("Star")] },
+  { key: "world", map: { kind: "planet", size: 1, color: "pale", glow: 0.4 }, name: "World", group: "Cosmos", section: "worlds", icon: "planet", accent: "pale", layout: "world", fields: [one("Star system", "located_in", ["system", "region"]), ...settled], sections: worldSections },
+  { key: "moon", map: { kind: "moon", size: 0.4, color: "faint", glow: 0.2 }, name: "Moon", group: "Cosmos", section: "worlds", icon: "moon", accent: "pale", layout: "world", fields: [one("Orbits", "orbits", ["world"]), ...settled], sections: worldSections },
+  { key: "station", map: { kind: "station", size: 0.5, color: "pale", glow: 0.5 }, name: "Station or port", plural: "Stations and ports", group: "Cosmos", section: "worlds", icon: "buildings", accent: "pale", layout: "world", fields: [one("Location", "located_in", places), ...settled], sections: worldSections },
+  { key: "gate", map: { kind: "gate", size: 0.8, color: "brass", glow: 0.9 }, name: "Bellgate", group: "Cosmos", section: "worlds", icon: "gate", accent: "brass", fields: [one("Location", "located_in", places), text("Leads to")] },
+  { key: "phenomenon", map: { kind: "nebula", size: 6, color: "violet", glow: 0.8 }, name: "Phenomenon", plural: "Phenomena", group: "Cosmos", section: "worlds", icon: "sparkle", accent: "violet", fields: [one("Location", "located_in", places), text("Effects")] },
+  { key: "path", name: "Path", group: "Cosmos", section: "worlds", icon: "path", accent: "teal", fields: [keyed("joins", many("Joins", "related", places))] },
   // People
   { key: "character", name: "Character", group: "People", section: "characters", icon: "user", accent: "teal", fields: [
     text("Pronouns"), one("Species or people", "species", ["species"]), one("Homeworld", "homeworld", ["world", "moon", "station"]), text("Occupation"),
@@ -78,7 +82,7 @@ export const starterTypes: StarterType[] = [
   ], sections: ["Overview", "Appearance", "History", "Arc"] },
   { key: "species", name: "Species or people", plural: "Species and peoples", group: "People", section: "peoples", icon: "users", accent: "teal", fields: [many("Homeworlds", "homeworld", ["world", "moon"]), text("Lifespan"), text("Physiology")], sections: ["Overview", "Physiology", "Customs", "Naming"] },
   { key: "order", name: "Calling or order", plural: "Callings and orders", group: "People", section: "peoples", icon: "handshake", accent: "brass", fields: [text("Training"), text("Ranks"), text("Tools")] },
-  { key: "creature", name: "Creature", group: "People", section: "peoples", icon: "bird", accent: "violet", fields: [many("Habitat", "located_in", places), text("Size"), text("Diet"), pick("Danger", "Harmless", "Wary", "Dangerous", "Deadly"), text("Sound")] },
+  { key: "creature", map: { kind: "swarm", size: 1.5, color: "violet", glow: 0.8 }, name: "Creature", group: "People", section: "peoples", icon: "bird", accent: "violet", fields: [many("Habitat", "located_in", places), text("Size"), text("Diet"), pick("Danger", "Harmless", "Wary", "Dangerous", "Deadly"), text("Sound")] },
   { key: "faction", name: "Faction", group: "People", section: "peoples", icon: "flag", accent: "ember", fields: [text("Goals"), many("Leaders", "leads", ["character"], true), one("Based in", "located_in", places), many("Allies", "ally_of", ["faction", "house"]), many("Enemies", "enemy_of", ["faction", "house"])] },
   { key: "house", name: "House or family", plural: "Houses and families", group: "People", section: "peoples", icon: "shield", accent: "ember", fields: [many("Head", "leads", ["character"], true), one("Seat", "located_in", places), text("Words")] },
   { key: "culture", name: "Culture", group: "People", section: "peoples", icon: "mask", accent: "violet", fields: [many("Found on", "located_in", places), many("Languages", "speaks", ["language"])], sections: ["Overview", "Customs", "Beliefs", "Food and dress", "Art", "Naming"] },
@@ -91,13 +95,18 @@ export const starterTypes: StarterType[] = [
   { key: "term", name: "Term", group: "Lore", section: "lore", icon: "quotes", accent: "pale" },
   { key: "ability", name: "Ability or power", plural: "Abilities and powers", group: "Lore", section: "lore", icon: "lightning", accent: "violet", fields: [text("How it’s learned"), text("Cost and limits"), many("Rests on", "rests_on", ["rule"])] },
   { key: "item", name: "Item or technology", plural: "Items and technology", group: "Lore", section: "lore", icon: "cube", accent: "ember", fields: [many("Made by", "made_by", ["character", "faction", "house", "species"]), one("Found in", "located_in", places)] },
-  { key: "ship", name: "Ship", group: "Lore", section: "lore", icon: "rocket", accent: "pale", fields: [
-    pick("Role", "Shuttle", "Cargo hauler", "Ferry", "Courier", "Warship", "Survey ship", "Private yacht"), one("Class", "ship_class", ["ship_class"]), one("Home port", "located_in", places),
-    many("Owner", "owns", ["faction", "house", "character"], true), text("Capacity"), text("Fate"),
+  { key: "ship", map: { kind: "ship", size: 0.5, color: "pale", glow: 0.5, hull: "hauler" }, name: "Ship", group: "Lore", section: "lore", icon: "rocket", accent: "pale", fields: [
+    keyed("role", pick("Role", "Shuttle", "Cargo hauler", "Ferry", "Courier", "Warship", "Survey ship", "Private yacht")), one("Class", "ship_class", ["ship_class"]), keyed("home", one("Home port", "located_in", places)),
+    keyed("owner", many("Owner", "owns", ["faction", "house", "character"], true)), text("Capacity"), text("Fate"),
   ] },
   { key: "ship_class", name: "Ship class", plural: "Ship classes", group: "Lore", section: "lore", icon: "blueprint", accent: "pale", fields: [text("Length"), text("Crew"), text("Cargo"), many("Made by", "made_by", ["faction", "house", "character"])] },
-  { key: "line", name: "Line", group: "Lore", section: "lore", icon: "path", accent: "teal", fields: [many("Stops", "related", ["world", "moon", "station", "gate"]), text("Runs every"), text("Carries"), many("Run by", "owns", ["faction", "house", "character"], true), text("Fares")] },
-  { key: "event", name: "Event", group: "Lore", section: "lore", icon: "hourglass", accent: "ember", fields: [many("Where", "located_in", places), many("Causes", "causes", ["event"])] },
+  { key: "line", name: "Line", group: "Lore", section: "lore", icon: "path", accent: "teal", fields: [
+    keyed("stops", many("Stops", "calls_at", ["world", "moon", "station", "gate"])), text("Runs every"),
+    keyed("route", pick("Route", "There and back", "In a loop"), 3), keyed("legs", text("Days for each leg"), 3), keyed("every", { label: "Days between departures", kind: "number" }, 3), keyed("ships", many("Ships on it", "serves", ["ship"], true), 3),
+    text("Carries"), many("Run by", "owns", ["faction", "house", "character"], true), text("Fares"),
+  ] },
+  { since: 3, key: "journey", name: "Journey", group: "Lore", section: "lore", icon: "compass", accent: "pale", fields: [keyed("who", many("Who travels", "travels", ["character", "ship"], true)), text("Carrying"), text("Purpose")] },
+  { key: "event", map: { kind: "beacon", size: 0.4, color: "ember", glow: 1 }, name: "Event", group: "Lore", section: "lore", icon: "hourglass", accent: "ember", fields: [many("Where", "located_in", places), many("Causes", "causes", ["event"])] },
   { key: "era", name: "Era", group: "Lore", section: "lore", icon: "hourglass", accent: "brass" },
   // Story
   { key: "piece", name: "Content piece", group: "Story", section: "stories", icon: "book", accent: "brass", face: "reading", layout: "piece", fields: [
@@ -119,4 +128,16 @@ export const starterTypes: StarterType[] = [
   { key: "research", name: "Research note", group: "Workshop", section: "workshop", icon: "archive", accent: "faint", face: "reading", fields: [text("Source")] },
   { key: "asset", name: "Asset", group: "Workshop", section: "workshop", icon: "image", accent: "faint", face: "reading", layout: "asset" },
   { key: "creator", name: "Creator", group: "Workshop", section: "workshop", icon: "palette", accent: "teal", face: "reading", fields: [text("Role"), text("Contact"), text("Portfolio"), text("Rates")] },
+];
+
+/** Path styles a new map starts with. */
+export const starterStyles: (PathLook & { name: string })[] = [
+  { name: "Chordway", color: "brass", width: 0.16, dash: 0, gap: 0, glow: 0.8, flow: 0.6, marker: "spark" },
+  { name: "Spur", color: "brass", width: 0.08, dash: 0, gap: 0, glow: 0.4, flow: 0, marker: "none" },
+  { name: "Ghost lane", color: "faint", width: 0.08, dash: 0.3, gap: 0.6, glow: 0.2, flow: 0, marker: "none" },
+  { name: "Raw Interval route", color: "ember", width: 0.08, dash: 0.8, gap: 0.5, glow: 0.4, flow: 0, marker: "none" },
+  { name: "Hedge gate route", color: "teal", width: 0.08, dash: 0.2, gap: 0.3, glow: 0.4, flow: 0, marker: "none" },
+  { name: "Secret chord", color: "violet", width: 0.1, dash: 1.4, gap: 0.8, glow: 0.8, flow: 0.3, marker: "none" },
+  { name: "Kestrel route", color: "danger", width: 0.1, dash: 0.6, gap: 0.3, glow: 0.5, flow: 0.8, marker: "ship" },
+  { name: "Songwhale migration", color: "pale", width: 0.24, dash: 0, gap: 0, glow: 1, flow: 0.2, marker: "creature" },
 ];

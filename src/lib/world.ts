@@ -14,8 +14,10 @@ export type FieldOptions = { choices?: string[]; typeIds?: string[]; relationTyp
 
 export const flagKinds = { work: "Needs work", question: "Open question", check: "Check facts", idea: "Idea" } as const;
 export type FlagKind = keyof typeof flagKinds;
+export const flagPlaces = ["text", "field", "entry", "map"] as const;
+export type FlagPlace = (typeof flagPlaces)[number];
 
-export type LinkOrigin = "mention" | "field" | "manual" | "beat";
+export type LinkOrigin = "mention" | "field" | "manual" | "beat" | "stop";
 export const credits = { me: "Made by me", ai: "Made with an AI tool", creator: "Made by a creator" } as const;
 export type CreditKind = keyof typeof credits;
 
@@ -30,4 +32,4 @@ export type Snapshot = {
 export type ViewFilters = { q?: string; type?: string[]; tag?: string[]; canon?: Canon[]; linksTo?: string; section?: string; sort?: "recent" | "title" };
 
 /** Relations the tool itself relies on. They can be renamed, but not removed. */
-export const FIXED_RELATIONS = ["mentions", "related", "part_of", "appears_in", "set_in", "sequel_to", "located_in", "orbits", "unfolds_in", "hinted_in", "revealed_in", "worked_on"];
+export const FIXED_RELATIONS = ["mentions", "related", "part_of", "appears_in", "set_in", "sequel_to", "located_in", "orbits", "unfolds_in", "hinted_in", "revealed_in", "worked_on", "travels", "calls_at"];

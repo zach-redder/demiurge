@@ -1,9 +1,10 @@
 import { sql, type SQL } from "drizzle-orm";
 import { boolean, customType, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import type { Accent } from "@/components/ui/cx";
-import type { Canon, CreditKind, FieldKind, FieldOptions, FlagKind, LinkOrigin, Snapshot, ViewFilters } from "@/lib/world";
+import type { Canon, CreditKind, FieldKind, FieldOptions, FlagKind, FlagPlace, LinkOrigin, Snapshot, ViewFilters } from "@/lib/world";
 import type { Calendar, Times, WorldDate } from "@/lib/calendar";
 import type { Doc } from "@/lib/doc";
+import type { Look, MapSettings, Orbit, PathLook, PathPoint, RegionShape, Shape, StateLook, Vec, ViewData } from "@/lib/map";
 import type { BeatKind, CommissionStatus, TaskStatus } from "@/lib/story";
 
 const id = () => uuid().primaryKey().default(sql`uuid_generate_v4()`);
@@ -15,7 +16,9 @@ const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
 export const universes = pgTable("universes", {
   id: id(), name: text().notNull(), calendar: jsonb().$type<Calendar>(),
   /** Which starting types and facts it has been offered. */
-  starterVersion: integer().notNull().default(1), ...stamps(),
+  starterVersion: integer().notNull().default(1),
+  /** The map's guides and named stops. */
+  map: jsonb().$type<MapSettings>(), ...stamps(),
 });
 
 export const entryTypes = pgTable("entry_types", {
@@ -32,6 +35,8 @@ export const entryTypes = pgTable("entry_types", {
   face: text().$type<"display" | "reading">().notNull().default("display"),
   layout: text().notNull().default("page"),
   template: jsonb().$type<Doc>(),
+  /** How pages of this type look on the 3D map, unless they have a look of their own. */
+  mapLook: jsonb().$type<Partial<Look>>(),
   position: integer().notNull().default(0),
   ...stamps(),
 }, (t) => [uniqueIndex("idx_entry_types_key_unique").on(t.universeId, t.key).where(live(t))]);
@@ -165,7 +170,7 @@ export const flags = pgTable("flags", {
   entryId: uuid().notNull(),
   kind: text().$type<FlagKind>().notNull(),
   note: text().notNull().default(""),
-  place: text().$type<"text" | "field" | "entry">().notNull(),
+  place: text().$type<FlagPlace>().notNull(),
   fieldId: uuid(),
   quote: text().notNull().default(""),
   ...stamps(),
@@ -196,3 +201,21 @@ export const commissions = pgTable("commissions", {
   amount: integer().notNull().default(0), currency: text().notNull().default("USD"), status: text().$type<CommissionStatus>().notNull().default("Briefed"),
   dueOn: date({ mode: "string" }), note: text().notNull().default(""), ...stamps(),
 }, (t) => [index("idx_commissions_entry_id").on(t.entryId).where(live(t)), index("idx_commissions_creator_id").on(t.creatorId).where(live(t))]);
+
+/** Where a page sits on the 3D map, and how it looks there. What it is belongs to the page. */
+export const mapObjects = pgTable("map_objects", {
+  id: id(), universeId: uuid().notNull(), entryId: uuid().notNull(), shape: text().$type<Shape>().notNull(),
+  /** From the middle of the map, or from the parent when there is one. */
+  at: jsonb().$type<Vec>().notNull().default([0, 0, 0]),
+  /** What it orbits or is attached to. */
+  parentId: uuid(), orbit: jsonb().$type<Orbit>(), look: jsonb().$type<Partial<Look>>().notNull().default({}),
+  points: jsonb().$type<PathPoint[]>().notNull().default([]), region: jsonb().$type<RegionShape>(), styleId: uuid(), layers: uuid().array().notNull().default(sql`'{}'::uuid[]`),
+  /** Set for overlays, which show only in one saved view. */
+  viewId: uuid(),
+  /** The look after each of the page's state changes, by the change's id. */
+  states: jsonb().$type<Record<string, StateLook>>().notNull().default({}), ...stamps(),
+}, (t) => [index("idx_map_objects_universe_id").on(t.universeId).where(live(t)), index("idx_map_objects_entry_id").on(t.entryId), index("idx_map_objects_parent_id").on(t.parentId).where(sql`${t.parentId} is not null`)]);
+
+export const mapStyles = pgTable("map_styles", { id: id(), universeId: uuid().notNull(), name: text().notNull(), look: jsonb().$type<PathLook>().notNull(), position: integer().notNull().default(0), ...stamps() });
+export const mapLayers = pgTable("map_layers", { id: id(), universeId: uuid().notNull(), name: text().notNull(), position: integer().notNull().default(0), ...stamps() });
+export const mapViews = pgTable("map_views", { id: id(), universeId: uuid().notNull(), name: text().notNull(), data: jsonb().$type<ViewData>().notNull(), position: integer().notNull().default(0), ...stamps() });

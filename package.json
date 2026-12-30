@@ -33,6 +33,7 @@
     "@tiptap/suggestion": "^3.35.3",
     "@vercel/blob": "^3.0.1",
     "better-auth": "^1.7.32",
+    "camera-controls": "^3.1.2",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "d3-force": "^3.0.1",
@@ -48,6 +49,7 @@
     "react-dom": "19.3.1",
     "resend": "^6.51.2",
     "server-only": "^0.0.1",
+    "three": "^0.188.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -63,6 +65,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10",

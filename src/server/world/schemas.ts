@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Doc } from "@/lib/doc";
-import { canons, credits, fieldKinds, flagKinds, type FieldKind, type FlagKind, type CreditKind, type ViewFilters } from "@/lib/world";
+import { canons, credits, fieldKinds, flagKinds, flagPlaces, type FieldKind, type FlagKind, type CreditKind, type ViewFilters } from "@/lib/world";
 
 /** What the browser may send. Everything is checked here before it reaches the database. */
 export const id = z.uuid();
@@ -38,7 +38,7 @@ export const filters = z.object({
 
 const keysOf = <K extends string>(o: Record<K, unknown>) => z.enum(Object.keys(o) as [K, ...K[]]);
 export const flagKind = keysOf<FlagKind>(flagKinds);
-export const flag = z.strictObject({ id: id.optional(), entryId: id, kind: flagKind, note: line(2000), place: z.enum(["text", "field", "entry"]), fieldId: id.optional(), quote: line(2000).optional() });
+export const flag = z.strictObject({ id: id.optional(), entryId: id, kind: flagKind, note: line(2000), place: z.enum(flagPlaces), fieldId: id.optional(), quote: line(2000).optional() });
 export const creditPatch = z.strictObject({ credit: keysOf<CreditKind>(credits), creatorId: id.nullable(), tool: line(200), prompt: line(20_000), license: line(2000), madeOn: line(40) }).partial();
 export const type = z.strictObject({ name: line(80).trim().min(1), plural: line(80).trim().min(1), section: line(40), group: line(40), icon: line(40), accent, face: z.enum(["display", "reading"]) });
 export const field = z.strictObject({
