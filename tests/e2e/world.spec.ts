@@ -93,15 +93,16 @@ test("an older version can be read and restored", async ({ page }) => {
   await saves(page, () => title(page).fill("Test History Again"));
 });
 
-test("capture, then turn the note into a page", async ({ page }) => {
+test("capture, then turn the note into a page", async ({ page }, { repeatEachIndex }) => {
+  const name = `Test moths ${repeatEachIndex} that eat lamplight`;
   await page.goto("/worlds");
   await page.getByRole("button", { name: "Capture an idea" }).waitFor();
   await page.keyboard.press("Alt+n");
-  await page.getByRole("textbox", { name: "Your idea" }).fill("Test moths that eat lamplight\nThey come at dusk.");
+  await page.getByRole("textbox", { name: "Your idea" }).fill(`${name}\nThey come at dusk.`);
   await page.keyboard.press("Control+Enter");
   await expect(page.getByText("It’s in your Inbox", { exact: true })).toBeVisible();
   await page.goto("/inbox");
-  const note = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Test moths that eat lamplight" }) });
+  const note = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name }) });
   await note.getByRole("button", { name: "Turn into…" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Type" }).click();
   await page.getByRole("option", { name: "Universe" }).hover();
@@ -111,7 +112,7 @@ test("capture, then turn the note into a page", async ({ page }) => {
   await expect(page.getByText("Now a creature", { exact: true })).toBeVisible();
   await expect(note).toBeHidden();
   await page.goto("/peoples?q=lamplight");
-  await page.getByRole("link", { name: /Test moths/ }).first().click();
+  await page.getByRole("link", { name: new RegExp(name) }).click();
   await expect(editor(page)).toContainText("They come at dusk.");
 });
 
