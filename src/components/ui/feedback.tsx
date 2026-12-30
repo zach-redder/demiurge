@@ -24,7 +24,7 @@ export function SaveIndicator({ state }: { state: SaveState }) {
 export const OfflineBanner = () => (
   <div role="alert" data-accent="ember" className="flex animate-fade-in items-center gap-3 border-b border-accent-line bg-accent-soft px-4 py-2 text-ui-sm">
     <WifiSlashIcon aria-hidden className="size-icon shrink-0 text-accent" />
-    <p><strong className="font-medium">You’re offline.</strong> Changes aren’t being saved until the connection returns.</p>
+    <p><strong className="font-medium">You’re offline.</strong> What you type on a page is kept on this computer and saved when the connection returns.</p>
   </div>
 );
 

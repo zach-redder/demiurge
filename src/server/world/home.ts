@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { entries, entryTypes, flags } from "@/server/db/schema";
 import { searchEntries } from "./search";
 import type { Tx } from "./universe";
@@ -15,3 +15,8 @@ export async function homeData(db: Tx, universeId: string) {
   ]);
   return { recent: recent.items, total: recent.total, inbox, flags: open.n, rediscover: forgotten?.id ?? null };
 }
+
+/** Everything waiting to be sorted, newest first. */
+export const inboxNotes = (db: Tx, universeId: string) =>
+  db.select({ id: entries.id, title: entries.title, text: entries.bodyText, body: entries.body, createdAt: entries.createdAt }).from(entries).innerJoin(entryTypes, eq(entryTypes.id, entries.typeId))
+    .where(and(eq(entries.universeId, universeId), isNull(entries.deletedAt), eq(entryTypes.key, "inbox"))).orderBy(desc(entries.createdAt)).limit(200);

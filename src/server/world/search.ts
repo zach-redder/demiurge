@@ -19,7 +19,7 @@ export async function searchEntries(db: Tx, universeId: string, f: ViewFilters &
   const ts = sql`to_tsquery('english', ${query})`, name = sql`lower(${entries.title})`, like = escapeLike(q.toLowerCase());
   const conditions: (SQL | undefined)[] = [eq(entries.universeId, universeId), isNull(entries.deletedAt), isNull(entryTypes.deletedAt)];
   // Files and inbox notes have their own pages; they appear here only when asked for.
-  if (!f.type?.length && !f.section) conditions.push(sql`${entryTypes.key} not in ('asset', 'inbox')`);
+  if (!f.type?.length) conditions.push(sql`${entryTypes.key} not in ('asset', 'inbox')`);
   if (f.type?.length) conditions.push(inArray(entries.typeId, f.type));
   if (f.section) conditions.push(eq(entryTypes.section, f.section));
   if (f.canon?.length) conditions.push(inArray(entries.canon, f.canon));

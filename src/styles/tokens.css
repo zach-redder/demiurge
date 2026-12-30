@@ -84,10 +84,12 @@
   --spacing-aside: 336px;
   --spacing-menu: 224px;
   --spacing-list: 320px;
+  --spacing-graph: 78dvh;
   --container-dialog: 480px;
   --container-palette: 640px;
   --container-measure: 68ch;
   --container-focus: 80ch;
+  --container-split: 840px;
   --container-page: 1120px;
 
   --breakpoint-md: 768px;

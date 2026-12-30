@@ -1,16 +1,22 @@
 "use client";
 
-import { ListIcon, MagnifyingGlassIcon, SidebarIcon, SidebarSimpleIcon, SignOutIcon } from "@phosphor-icons/react/dist/ssr";
+import { FeatherIcon, ListIcon, MagnifyingGlassIcon, SidebarIcon, SidebarSimpleIcon, SignOutIcon } from "@phosphor-icons/react/dist/ssr";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { IconButton, Kbd } from "@/components/ui/button";
-import { CommandPalette, type PaletteAction } from "@/components/ui/command-palette";
+import type { PaletteAction } from "@/components/ui/command-palette";
 import { OfflineBanner } from "@/components/ui/feedback";
 import { SidebarItem, Tabs } from "@/components/ui/nav";
 import { Drawer, Tooltip } from "@/components/ui/overlays";
+import { Beside } from "@/components/world/beside";
+import { CaptureDialog } from "@/components/world/capture";
+import { ShellContext, useWorld, type AsideTab } from "@/components/world/context";
+import { NewPageDialog } from "@/components/world/new-page";
+import { Palette } from "@/components/world/palette";
+import { toParams } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { PANELS_COOKIE, writePanels, type Panels } from "@/lib/panels";
-import { sections } from "@/lib/sections";
+import { sections, tools } from "@/lib/sections";
 
 const places = [
   { href: "/", icon: "house", label: "Home" },
@@ -33,6 +39,19 @@ const watchConnection = (notify: () => void) => {
 };
 const useOnline = () => useSyncExternalStore(watchConnection, () => navigator.onLine, () => true);
 
+const wide = (breakpoint: string) => window.matchMedia(`(min-width: ${getComputedStyle(document.documentElement).getPropertyValue(breakpoint)})`).matches;
+
+function PinnedPages({ path, onNavigate }: { path: string; onNavigate?: () => void }) {
+  const { pages, views } = useWorld().pinned;
+  if (!pages.length && !views.length) return <p className="mt-1 px-2 pb-2 text-ui-xs text-faint">Pages you pin stay here, one click away.</p>;
+  return (
+    <ul className="mt-2 grid gap-1">
+      {pages.map((p) => <li key={p.id}><SidebarItem href={`/e/${p.id}`} icon={p.icon} label={p.title || "Untitled"} current={path === `/e/${p.id}`} onNavigate={onNavigate} /></li>)}
+      {views.map((v) => <li key={v.id}><SidebarItem href={`/search?${toParams(v.filters)}`} icon="stack" label={v.name} onNavigate={onNavigate} /></li>)}
+    </ul>
+  );
+}
+
 function Places({ path, collapsed, onSearch, onNavigate }: { path: string; collapsed?: boolean; onSearch: () => void; onNavigate?: () => void }) {
   return (
     <div className="flex min-h-0 grow flex-col gap-4 overflow-y-auto p-2">
@@ -53,9 +72,9 @@ function Places({ path, collapsed, onSearch, onNavigate }: { path: string; colla
         </ul>
       </nav>
       {!collapsed && (
-        <section aria-label="Pinned" className="mt-auto border-t px-2 pt-4">
-          <h2 className="text-ui-xs font-medium text-muted">Pinned</h2>
-          <p className="mt-1 pb-2 text-ui-xs text-faint">Pages you pin stay here, one click away.</p>
+        <section aria-label="Pinned" className="mt-auto border-t pt-4">
+          <h2 className="px-2 text-ui-xs font-medium text-muted">Pinned</h2>
+          <PinnedPages path={path} onNavigate={onNavigate} />
         </section>
       )}
     </div>
@@ -63,27 +82,30 @@ function Places({ path, collapsed, onSearch, onNavigate }: { path: string; colla
 }
 
 const note = (text: string) => <p className="px-4 text-ui-sm text-muted">{text}</p>;
-const AsideTabs = () => (
-  <Tabs label="About this page" tabs={[
-    { value: "backlinks", label: "Backlinks", content: note("Open an entry to see everything that links to it.") },
-    { value: "links", label: "Links", content: note("Open an entry to see everything it links to.") },
-    { value: "timeline", label: "Timeline", content: note("Open an entry to see its dated events.") },
-    { value: "outline", label: "Outline", content: note("Open an entry to jump between its headings.") },
-  ]} />
-);
+const noPage: AsideTab[] = [
+  { value: "backlinks", label: "Backlinks", content: note("Open a page to see everything that links to it.") },
+  { value: "links", label: "Links", content: note("Open a page to see everything it links to.") },
+  { value: "timeline", label: "Timeline", content: note("Open a page to see its dated events.") },
+  { value: "outline", label: "Outline", content: note("Open a page to jump between its headings.") },
+];
 
 export function Shell({ panels: initial, children }: { panels: Panels; children: ReactNode }) {
   const path = usePathname(), router = useRouter(), online = useOnline();
   const [panels, setPanels] = useState(initial);
-  const [open, setOpen] = useState<"palette" | "menu" | "aside" | null>(null);
+  const [open, setOpen] = useState<"palette" | "menu" | "aside" | "capture" | null>(null), [fresh, setFresh] = useState<{ typeId?: string; title?: string } | null>(null);
+  const [tabs, setAside] = useState<AsideTab[] | null>(null), [beside, setBeside] = useState<string | null>(null), [focusOn, setFocusOn] = useState<string | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null);
+  // Focus belongs to one page: going anywhere else brings everything back.
+  const focus = focusOn === path;
   const show = (what: NonNullable<typeof open>) => (on: boolean) => setOpen(on ? what : null);
 
   const toggle = useCallback((which: keyof Panels) => {
-    const styles = getComputedStyle(document.documentElement);
-    const wide = (name: string) => window.matchMedia(`(min-width: ${styles.getPropertyValue(name)})`).matches;
     if (!wide(which === "sidebar" ? "--breakpoint-md" : "--breakpoint-lg")) return setOpen(which === "sidebar" ? "menu" : "aside");
     setPanels((p) => ({ ...p, [which]: !p[which] }));
   }, []);
+
+  const capture = useCallback(() => setOpen("capture"), []), newPage = useCallback((start: { typeId?: string; title?: string } = {}) => setFresh(start), []);
+  const openBeside = useCallback((id: string) => { setBeside(id); if (wide("--breakpoint-lg")) setPanels((p) => ({ ...p, aside: true })); else setOpen("aside"); }, []);
+  const shell = useMemo(() => ({ newPage, capture, openBeside, setAside, focus, setFocus: (on: boolean) => setFocusOn(on ? path : null), slot }), [newPage, capture, openBeside, focus, path, slot]);
 
   useEffect(() => {
     document.cookie = `${PANELS_COOKIE}=${writePanels(panels)}; path=/; max-age=31536000; samesite=lax`;
@@ -91,27 +113,34 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === "KeyN") { e.preventDefault(); if (e.shiftKey) newPage(); else capture(); }
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       if (e.key.toLowerCase() === "k" && !e.shiftKey) { e.preventDefault(); setOpen((o) => (o === "palette" ? null : "palette")); }
       if (e.code === "Backslash") { e.preventDefault(); toggle(e.shiftKey ? "aside" : "sidebar"); }
+      if (e.shiftKey && e.code === "KeyF" && path.startsWith("/e/")) { e.preventDefault(); setFocusOn((f) => (f === path ? null : path)); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggle]);
+  }, [toggle, capture, newPage, path]);
 
   const actions = useMemo<PaletteAction[]>(() => [
     ...places.map((p) => ({ group: "Go to", label: p.label, icon: p.icon, run: () => router.push(p.href) })),
+    ...tools.map((t) => ({ group: "Go to", label: t.label, icon: t.icon, words: t.words, onlyWhenTyped: true, run: () => router.push(t.href) })),
+    { group: "Create", label: "Capture an idea", icon: "feather", keys: "Alt N", words: ["new", "note", "inbox"], run: capture },
+    { group: "Create", label: "New page", icon: "note", keys: "Alt Shift N", words: ["create", "entry"], run: () => newPage() },
     { group: "View", label: "Show or hide the sidebar", icon: "compass", keys: "Ctrl \\", run: () => toggle("sidebar") },
     { group: "View", label: "Show or hide the side panel", icon: "compass", keys: "Ctrl Shift \\", words: ["backlinks", "links", "outline"], run: () => toggle("aside") },
     { group: "View", label: "Component sheet", icon: "palette", words: ["design", "tokens"], run: () => router.push("/design") },
     { group: "Account", label: "Sign out", icon: "shield", run: signOut },
-  ], [router, toggle]);
+  ], [router, toggle, capture, newPage]);
 
-  const here = places.find((p) => isAt(path, p.href))?.label;
+  const here = places.find((p) => isAt(path, p.href))?.label ?? tools.find((t) => isAt(path, t.href))?.label;
+  const side = beside ? <Beside id={beside} onClose={() => setBeside(null)} /> : <Tabs label="About this page" tabs={tabs ?? noPage} />;
   return (
+    <ShellContext value={shell}>
     <div className="flex min-h-dvh">
       <a href="#main" className="sr-only z-50 rounded-control bg-overlay px-4 py-2 focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Skip to the page</a>
-      <aside aria-label="Sidebar" className={`sticky top-0 flex h-dvh shrink-0 flex-col border-r bg-panel max-md:hidden ${panels.sidebar ? "w-sidebar" : "w-rail"}`}>
+      <aside aria-label="Sidebar" className={`sticky top-0 flex h-dvh shrink-0 flex-col border-r bg-panel max-md:hidden ${focus ? "hidden" : ""} ${panels.sidebar ? "w-sidebar" : "w-rail"}`}>
         <div className={`flex h-12 shrink-0 items-center ${panels.sidebar ? "justify-between pl-6 pr-2" : "justify-center"}`}>
           {panels.sidebar && <span className="font-display text-section font-semibold">Demiurge</span>}
           <Tooltip label={panels.sidebar ? "Collapse" : "Expand"} keys="Ctrl \" side="right">
@@ -129,6 +158,8 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
         <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-1 border-b bg-canvas px-2 md:pl-6">
           <IconButton label="Open the menu" className="md:hidden" onClick={() => setOpen("menu")}><ListIcon /></IconButton>
           <p className="min-w-0 grow truncate text-ui-sm text-muted">{here}</p>
+          <div ref={setSlot} className="px-2" />
+          <Tooltip label="Capture an idea" keys="Alt N"><IconButton label="Capture an idea" onClick={capture}><FeatherIcon /></IconButton></Tooltip>
           <IconButton label="Search" className="md:hidden" onClick={() => setOpen("palette")}><MagnifyingGlassIcon /></IconButton>
           <Tooltip label="Side panel" keys="Ctrl Shift \">
             <IconButton label="Side panel" aria-pressed={panels.aside} onClick={() => toggle("aside")}><SidebarIcon className="-scale-x-100" /></IconButton>
@@ -137,16 +168,19 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
         <div id="main" tabIndex={-1} className="grow outline-none">{children}</div>
       </div>
 
-      {panels.aside && (
-        <aside aria-label="Side panel" className="sticky top-0 h-dvh w-aside shrink-0 animate-fade-in overflow-y-auto border-l bg-panel pt-2 max-lg:hidden"><AsideTabs /></aside>
+      {panels.aside && !focus && (
+        <aside aria-label="Side panel" className="sticky top-0 h-dvh w-aside shrink-0 animate-fade-in overflow-y-auto border-l bg-panel pt-2 max-lg:hidden">{side}</aside>
       )}
 
       <Drawer side="left" title="Demiurge" open={open === "menu"} onOpenChange={show("menu")}>
         <Places path={path} onSearch={() => setOpen("palette")} onNavigate={() => setOpen(null)} />
         <div className="border-t p-2"><button type="button" onClick={signOut} className="flex h-touch w-full items-center gap-3 rounded-control pl-4 text-ui-sm text-muted transition hover:bg-raised hover:text-text"><SignOutIcon aria-hidden className="size-icon" />Sign out</button></div>
       </Drawer>
-      <Drawer side="right" title="This page" open={open === "aside"} onOpenChange={show("aside")}><AsideTabs /></Drawer>
-      <CommandPalette open={open === "palette"} onOpenChange={show("palette")} actions={actions} />
+      <Drawer side="right" title="This page" open={open === "aside"} onOpenChange={show("aside")}>{side}</Drawer>
+      <Palette open={open === "palette"} onOpenChange={show("palette")} actions={actions} onNew={newPage} />
+      {open === "capture" && <CaptureDialog onClose={() => setOpen(null)} />}
+      {fresh && <NewPageDialog start={fresh} onClose={() => setFresh(null)} />}
     </div>
+    </ShellContext>
   );
 }

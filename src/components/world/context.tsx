@@ -29,8 +29,10 @@ export type AsideTab = { value: string; label: string; content: ReactNode };
 type ShellValue = {
   newPage: (start?: { typeId?: string; title?: string }) => void; capture: () => void; openBeside: (id: string) => void;
   setAside: (tabs: AsideTab[] | null) => void; focus: boolean; setFocus: (on: boolean) => void;
+  /** Where the open page shows whether it is saved. */
+  slot: HTMLElement | null;
 };
-export const ShellContext = createContext<ShellValue>({ newPage: () => {}, capture: () => {}, openBeside: () => {}, setAside: () => {}, focus: false, setFocus: () => {} });
+export const ShellContext = createContext<ShellValue>({ newPage: () => {}, capture: () => {}, openBeside: () => {}, setAside: () => {}, focus: false, setFocus: () => {}, slot: null });
 export const useShell = () => useContext(ShellContext);
 
 /** Fills the side panel while this page is open. */

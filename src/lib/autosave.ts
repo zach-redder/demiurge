@@ -88,8 +88,8 @@ export class Autosaver {
     if (status === "offline") { clearTimeout(this.timer); this.timer = setTimeout(() => void this.flush(), this.o.retry ?? 5000); }
   }
 
-  /** After a conflict: save this page's text on top of the newer version, which stays in the history. */
-  keepMine() { this.version = this.newest; this.status = "saving"; this.o.onStatus("saving"); return this.flush(); }
+  /** After a conflict: save this page's text on top of the newer version, which stays in the history. Also tries again once a trashed page is back. */
+  keepMine() { if (this.newest) this.version = this.newest; this.status = "saving"; this.o.onStatus("saving"); return this.flush(); }
   /** After a conflict, or when the server has something newer: forget what's here. */
   reset(version: number) { clearTimeout(this.timer); this.waiting = { patch: {}, links: {} }; this.body = null; this.version = version; dropDraft(this.o.store, this.o.id); this.set("saved"); }
   /** Leaving the page: save what's left. */

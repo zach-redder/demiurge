@@ -23,6 +23,7 @@ export function Graph({ data, center, label, className, find = "" }: { data: Gra
     const edges = data.edges.flatMap((e) => { const source = byId.get(e.source), target = byId.get(e.target); return source && target ? [{ source, target } as Edge] : []; });
     const near = new Map<Node, Set<Node>>(nodes.map((n) => [n, new Set([n])]));
     for (const e of edges) { near.get(e.source)!.add(e.target); near.get(e.target)!.add(e.source); }
+    const byRank = [...nodes].sort((a, b) => b.r - a.r);
     let w = 0, h = 0, k = 1, x = 0, y = 0, hover: Node | null = null, frame = 0;
 
     const draw = () => {
@@ -38,18 +39,22 @@ export function Graph({ data, center, label, className, find = "" }: { data: Gra
         g.globalAlpha = on ? 1 : 0.2; g.beginPath(); g.arc(n.x!, n.y!, n.r, 0, 7); g.fill();
       }
       g.font = `${size / k}px ${font}`; g.textAlign = "center"; g.textBaseline = "top"; g.lineJoin = "round";
-      for (const n of nodes) {
+      // The most connected are named first; a name that would land on another is left out until you zoom or point.
+      const taken: [number, number, number, number][] = [];
+      for (const n of hover ? [hover, ...byRank.filter((x) => x !== hover)] : byRank) {
         // Names fade out as you pull away, except for the well-connected and whatever you point at.
         const named = lit(n) && (hover || q ? true : k > 0.9 || n.r * k > 8 || nodes.length < 40);
         if (!named) continue;
         g.globalAlpha = 1; g.strokeStyle = ink.back; g.lineWidth = 4 / k; g.fillStyle = n === hover || n.id === center ? ink.text : ink.muted;
-        const t = n.title.length > 32 ? `${n.title.slice(0, 30)}…` : n.title; g.strokeText(t, n.x!, n.y! + n.r + 4 / k); g.fillText(t, n.x!, n.y! + n.r + 4 / k);
+        const t = n.title.length > 32 ? `${n.title.slice(0, 30)}…` : n.title, half = g.measureText(t).width / 2, top = n.y! + n.r + 4 / k, box: (typeof taken)[number] = [n.x! - half, top, n.x! + half, top + size / k];
+        if (n !== hover && taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+        taken.push(box); g.strokeText(t, n.x!, n.y! + n.r + 4 / k); g.fillText(t, n.x!, n.y! + n.r + 4 / k);
       }
       g.globalAlpha = 1;
     };
     const ask = () => { if (!frame) frame = requestAnimationFrame(draw); };
     redraw.current = ask;
-    const sim = forceSimulation(nodes).force("link", forceLink<Node, Edge>(edges).distance(center ? 90 : 70).strength(0.5)).force("push", forceManyBody().strength(center ? -260 : -160).distanceMax(500)).force("center", forceCenter()).force("x", forceX(0).strength(0.05)).force("y", forceY(0).strength(0.05)).force("apart", forceCollide<Node>((n) => n.r + 6)).on("tick", ask);
+    const sim = forceSimulation(nodes).force("link", forceLink<Node, Edge>(edges).distance(center ? 90 : 70).strength(0.5)).force("push", forceManyBody().strength(center ? -260 : -160).distanceMax(500)).force("center", forceCenter()).force("x", forceX(0).strength(0.05)).force("y", forceY(0).strength(0.05)).force("apart", forceCollide<Node>((n) => n.r + (nodes.length < 40 ? 34 : 6))).on("tick", ask);
     const fit = () => {
       if (!nodes.length || !w) return;
       const xs = nodes.map((n) => n.x!), ys = nodes.map((n) => n.y!), left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);

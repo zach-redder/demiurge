@@ -8,8 +8,9 @@ import {
 import { Button, IconButton, Kbd } from "./button";
 import { cx } from "./cx";
 
+/** Menus and lists sit above dialogs, because they are often opened from inside one. */
 export const floating =
-  "z-30 rounded-card border border-line bg-overlay shadow-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-rise-in";
+  "z-60 rounded-card border border-line bg-overlay shadow-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-rise-in";
 const scrim = "fixed inset-0 z-40 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in";
 export const dialogBox =
   "fixed inset-x-4 top-24 z-50 mx-auto max-h-3/4 max-w-dialog overflow-y-auto rounded-dialog border border-line bg-overlay shadow-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-rise-in";

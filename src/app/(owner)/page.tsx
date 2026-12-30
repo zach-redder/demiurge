@@ -1,16 +1,36 @@
+import { after } from "next/server";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Opening } from "@/components/shell/opening";
 import { EngravedRule } from "@/components/ui/atmosphere";
 import { Icon } from "@/components/ui/icon";
+import { Cards } from "@/components/world/cards";
+import { PageSkeleton } from "@/components/world/page-skeleton";
 import { sections } from "@/lib/sections";
+import { deleteFile } from "@/server/storage";
+import { here } from "@/server/world/context";
+import { briefs, purge, TRASH_DAYS } from "@/server/world/entries";
+import { homeData } from "@/server/world/home";
 
-export default function HomePage() {
+const Heading = ({ children }: { children: string }) => <h2 className="mb-4 font-display text-section font-semibold">{children}</h2>;
+const Count = ({ href, icon, n, one, many }: { href: string; icon: string; n: number; one: string; many: string }) => (
+  <Link href={href} className="flex items-center gap-3 rounded-card border bg-panel px-4 py-3 text-ui-sm shadow-lit transition hover:border-accent-line hover:bg-raised"><Icon name={icon} className="size-icon text-brass" />{n === 1 ? one : many.replace("#", n.toLocaleString("en"))}</Link>
+);
+
+async function World() {
+  const { db, universeId } = await here(), home = await homeData(db, universeId), rediscover = await briefs(db, home.rediscover ? [home.rediscover] : []);
+  after(async () => { await Promise.allSettled((await purge(db, { olderThanDays: TRASH_DAYS })).map(deleteFile)); });
   return (
-    <main>
-      <Opening title="Home" seed={11}>Your universe starts empty. These are the places it will fill.</Opening>
-      <div className="px-4 pb-24 md:px-12">
-        <EngravedRule />
-        <ul className="mt-8 grid max-w-page gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-12">
+      {(home.inbox > 0 || home.flags > 0) && <div className="flex flex-wrap gap-3">
+        {home.inbox > 0 && <Count href="/inbox" icon="tray" n={home.inbox} one="1 idea to sort" many="# ideas to sort" />}
+        {home.flags > 0 && <Count href="/flags" icon="flag" n={home.flags} one="1 open flag" many="# open flags" />}
+      </div>}
+      {home.recent.length > 0 && <section><Heading>Recently edited</Heading><Cards items={home.recent} /></section>}
+      {rediscover.length > 0 && <section><Heading>Remember this?</Heading><Cards items={rediscover} /></section>}
+      <section>
+        <Heading>{home.recent.length ? "Everywhere else" : "Where to begin"}</Heading>
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {sections.map((s) => (
             <li key={s.slug}>
               <Link href={`/${s.slug}`} className="flex h-full gap-3 rounded-card border bg-panel p-4 shadow-lit transition hover:border-accent-line hover:bg-raised hover:shadow-glow active:translate-y-px">
@@ -20,7 +40,16 @@ export default function HomePage() {
             </li>
           ))}
         </ul>
-      </div>
+      </section>
+    </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <main>
+      <Opening title="Home" seed={11}>Pick up where you left off, or catch something new.</Opening>
+      <div className="max-w-page px-4 pb-24 md:px-12"><EngravedRule /><div className="mt-8"><Suspense fallback={<PageSkeleton />}><World /></Suspense></div></div>
     </main>
   );
 }

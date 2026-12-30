@@ -98,7 +98,7 @@ export default function DesignPage() {
           <Section id="navigation" intro="The brass engraving marks your place, in the sidebar and in this page’s index.">
             <div className="grid gap-8 md:grid-cols-2">
               <SidebarSample />
-              <div className="grid content-start gap-6">
+              <div className="grid min-w-0 grid-cols-1 content-start gap-6">
                 <Breadcrumb trail={[{ label: "Worlds", href: "#navigation" }, { label: "Harrowmere", href: "#navigation" }, { label: "Cinderwick" }]} />
                 <Tabs label="Example tabs" tabs={[
                   { value: "backlinks", label: "Backlinks", content: <p className="text-ui-sm text-muted">Four entries link to Harrowmere.</p> },

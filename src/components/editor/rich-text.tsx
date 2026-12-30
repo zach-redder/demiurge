@@ -79,7 +79,14 @@ export function RichText({ value, label, editable = true, placeholder, className
     },
     onUpdate: ({ editor: e }) => latest.current.onChange?.(() => e.getJSON() as Doc),
   }, [editable]);
-  useEffect(() => { self.current = editor; onReady?.(editor); return () => onReady?.(null); }, [editor, onReady]);
+  // A page you leave is kept, but its editor is not. When you come back a new one is made, and it must start from the latest text, not from what the page first loaded.
+  const kept = useRef<JSONContent | null>(null);
+  useEffect(() => {
+    self.current = editor;
+    if (editor && kept.current) editor.chain().setMeta("addToHistory", false).setContent(kept.current, { emitUpdate: false }).run();
+    onReady?.(editor);
+    return () => { if (editor) kept.current = editor.getJSON(); onReady?.(null); };
+  }, [editor, onReady]);
 
   return (
     <ToolsContext.Provider value={tools}>

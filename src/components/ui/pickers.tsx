@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentProps } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react/dist/ssr";
 import { Command } from "cmdk";
 import { Popover as RPopover, Select as RSelect } from "radix-ui";
@@ -9,11 +9,12 @@ import { controlClass } from "./inputs";
 import { floating } from "./overlays";
 
 type Option = { value: string; label: string };
+type Choice = Option & { /** Drawn in place of the plain label */ look?: ReactNode };
 const option =
   "flex min-h-8 items-center gap-2 rounded-control px-2 text-ui-sm outline-none max-md:min-h-touch data-[highlighted]:bg-raised data-[selected=true]:bg-raised";
 
 export function Select({ options, placeholder, id, ...p }: ComponentProps<typeof RSelect.Root> & {
-  options: Option[]; placeholder?: string; id?: string; "aria-label"?: string; "aria-describedby"?: string; "aria-invalid"?: boolean;
+  options: Choice[]; placeholder?: string; id?: string; "aria-label"?: string; "aria-describedby"?: string; "aria-invalid"?: boolean;
 }) {
   const { "aria-label": label, "aria-describedby": describedby, "aria-invalid": invalid, ...root } = p;
   return (
@@ -30,7 +31,7 @@ export function Select({ options, placeholder, id, ...p }: ComponentProps<typeof
           <RSelect.Viewport className="p-1">
             {options.map((o) => (
               <RSelect.Item key={o.value} value={o.value} className={option}>
-                <RSelect.ItemText>{o.label}</RSelect.ItemText>
+                <RSelect.ItemText>{o.look ?? o.label}</RSelect.ItemText>
                 <RSelect.ItemIndicator className="ml-auto"><CheckIcon aria-hidden className="size-4 text-brass" /></RSelect.ItemIndicator>
               </RSelect.Item>
             ))}
@@ -48,7 +49,7 @@ export function Combobox({ options, value, onChange, placeholder, empty, label, 
   const [open, setOpen] = useState(false);
   const chosen = options.find((o) => o.value === value);
   return (
-    <RPopover.Root open={open} onOpenChange={setOpen}>
+    <RPopover.Root modal open={open} onOpenChange={setOpen}>
       <RPopover.Trigger
         {...control}
         className={cx(controlClass, "flex h-control items-center justify-between gap-2 text-left max-md:h-touch", !chosen && "text-faint")}
