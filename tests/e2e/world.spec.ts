@@ -201,7 +201,7 @@ test("the block menu adds headings, tables, pictures, videos and page cards that
   await page.keyboard.press("Control+End");
   await slash(page, "card", "Page card");
   await page.getByRole("combobox").fill("Cinderwick");
-  await page.getByRole("option", { name: /^Cinderwick/ }).click();
+  await page.getByRole("option", { name: /^Cinderwick/ }).first().click();
   await expect(editor(page).locator("[data-card]")).toContainText("A town of four thousand");
   await page.keyboard.press("Control+End");
   await saves(page, () => slash(page, "table", "Table"));

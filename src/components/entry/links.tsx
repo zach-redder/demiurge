@@ -82,7 +82,7 @@ export function AddLink({ self, people }: { self: { id: string; title: string };
       <Dialog open={open} onOpenChange={setOpen} title={people ? "Add a relationship" : "Add a link"} footer={<Button look="primary" disabled={!target} loading={busy} onClick={() => void save()}>Add link</Button>}>
         <div className="grid gap-4">
           <Field label={`${self.title} is…`}>{(c) => <Combobox {...c} label="Relation" options={options} value={chosen} onChange={setRelation} placeholder="Choose a relation" empty="No relation has that name. Add one in Settings." />}</Field>
-          <Field label={people ? "Person" : "Page"}>{(c) => <Button {...c} onClick={() => setPicking(true)}>{target?.title ?? (people ? "Choose a person" : "Choose a page")}</Button>}</Field>
+          <Field label={people ? "Person" : "Page"}>{(c) => <Button {...c} aria-label={`${people ? "Person" : "Page"}: ${target?.title || (people ? "choose a person" : "choose a page")}`} onClick={() => setPicking(true)}>{target?.title ?? (people ? "Choose a person" : "Choose a page")}</Button>}</Field>
           <Field label="Note" help="Anything worth remembering about this link">{(c) => <Input {...c} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
         </div>
       </Dialog>
