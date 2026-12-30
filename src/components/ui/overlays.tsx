@@ -7,6 +7,7 @@ import {
 } from "radix-ui";
 import { Button, IconButton, Kbd } from "./button";
 import { cx } from "./cx";
+import { returnFocus } from "./return-focus";
 
 /** Menus and lists sit above dialogs, because they are often opened from inside one. */
 export const floating =
@@ -25,7 +26,7 @@ export function Dialog({ trigger, title, description, children, footer, ...state
       {trigger && <RDialog.Trigger asChild>{trigger}</RDialog.Trigger>}
       <RDialog.Portal>
         <RDialog.Overlay className={scrim} />
-        <RDialog.Content className={cx(dialogBox, "p-6")} {...(description ? {} : { "aria-describedby": undefined })}>
+        <RDialog.Content {...returnFocus} className={cx(dialogBox, "p-6")} {...(description ? {} : { "aria-describedby": undefined })}>
           <RDialog.Title className="pr-12 font-reading text-title-sm font-semibold">{title}</RDialog.Title>
           {description && <RDialog.Description className="mt-2 text-ui-sm text-muted">{description}</RDialog.Description>}
           {children && <div className="mt-6">{children}</div>}
@@ -47,7 +48,7 @@ export function Confirm({ trigger, title, description, action, onConfirm, ...sta
       {trigger && <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>}
       <AlertDialog.Portal>
         <AlertDialog.Overlay className={scrim} />
-        <AlertDialog.Content className={cx(dialogBox, "p-6")}>
+        <AlertDialog.Content {...returnFocus} className={cx(dialogBox, "p-6")}>
           <AlertDialog.Title className="font-reading text-title-sm font-semibold">{title}</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 text-ui-sm text-muted">{description}</AlertDialog.Description>
           <div className="mt-6 flex flex-wrap justify-end gap-3">
@@ -69,6 +70,7 @@ export function Drawer({ side, title, trigger, children, ...state }: Controlled 
       <RDialog.Portal>
         <RDialog.Overlay className={scrim} />
         <RDialog.Content
+          {...returnFocus}
           aria-describedby={undefined}
           className={cx(
             "fixed inset-y-0 z-50 flex w-5/6 max-w-aside flex-col overflow-y-auto bg-panel shadow-overlay",

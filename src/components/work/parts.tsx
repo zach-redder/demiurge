@@ -22,7 +22,7 @@ export function useList(type: string) {
   const sort = (name: string, across = false) => ({ across, drop: (held: string, over: string, where: string) => { const beside = childrenOf(s, root.id).filter((p) => p.id !== held); store.do({ op: "part.move", id: held, parentId: root.id, index: beside.findIndex((p) => p.id === over) + (where === "after" ? 1 : 0) }); }, name });
   return { list, look, noun: nounOf(look), now: list.find((p) => p.id === part) ?? list[0], add: (more?: Parameters<typeof store.add>[2]) => { const id = store.add(type, root.id, more); go({ part: id }); return id; }, sort };
 }
-export const AddPart = ({ noun, onAdd, look }: { noun: string; onAdd: () => void; look?: "primary" }) => <Button size={look ? "md" : "sm"} look={look ?? "quiet"} onClick={onAdd}><PlusIcon aria-hidden className="size-4" />Add {/^[aeiou]/.test(noun) ? "an" : "a"} {noun}</Button>;
+export const AddPart = ({ noun, onAdd, look }: { noun: string; onAdd: () => void; look?: "primary" }) => <Button data-edits size={look ? "md" : "sm"} look={look ?? "quiet"} onClick={onAdd}><PlusIcon aria-hidden className="size-4" />Add {/^[aeiou]/.test(noun) ? "an" : "a"} {noun}</Button>;
 
 /** A list on one side, and the chosen one in full. For mechanics, quests, playtests, clues and the like. */
 export function Parts({ type, empty, text, picture, summary, above, rowNote, beside }: { type: string; empty: string; /** Prompt for its own page of text */ text?: string; picture?: boolean; summary?: string | null; above?: (p: WorkPart) => ReactNode; rowNote?: (p: WorkPart) => ReactNode; beside?: (p: WorkPart) => ReactNode }) {

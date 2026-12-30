@@ -12,6 +12,7 @@ const present = async (page: Page) => { await page.keyboard.press("Control+k"); 
 const save = (page: Page, id: string, patch: object, links: object = {}) => page.evaluate(async ([id, patch, links]) => { const now = await (await fetch(`/api/entries/${id as string}?full=1`)).json() as { version: number }; return (await fetch(`/api/entries/${id as string}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ version: now.version, patch, links }) })).status; }, [id, patch, links] as const);
 
 test("an audience never sees secrets, and nothing can be changed or lost", async ({ page }) => {
+  test.setTimeout(90_000);
   const villain = await make(page, "character", "Test Masked One"), hero = await make(page, "character", "Test Plain One"); expect(await save(page, hero, { authorNotes: "Quietly the heir." })).toBe(200);
   const reveal = await make(page, "reveal", "Test Unmasking"), field = (await page.locator('[id^="field-"]').filter({ hasText: "Hides until" }).getAttribute("id"))!.slice(6); expect(await save(page, reveal, {}, { [field]: [villain] })).toBe(200);
   await page.goto(`/e/${hero}`); await expect(page.getByLabel("Author notes")).toHaveValue("Quietly the heir."); await editor(page).click(); await page.keyboard.type("Typed just before.");
@@ -21,6 +22,12 @@ test("an audience never sees secrets, and nothing can be changed or lost", async
   // The same through every way of asking
   const ask = (url: string) => page.request.get(url); expect((await ask(`/api/entries/${villain}`)).status()).toBe(404); expect(await (await ask("/api/search?q=Masked")).text()).not.toContain("Masked"); expect(await (await ask(`/api/entries/${hero}?card=1&full=1`)).text()).not.toContain("heir");
   for (const url of ["/api/graph", "/api/map", "/api/export/" + hero]) expect(await (await ask(url)).text(), url).not.toMatch(/Masked One|Unmasking|Quietly/); expect((await ask("/api/export")).status()).toBe(403);
+  const one = async (q: string) => ((await (await page.request.get(`/api/search?q=${encodeURIComponent(q)}`)).json()) as { items: { id: string; title: string }[] }).items.find((i) => i.title === q)!.id;
+  for (const path of ["/", "/characters", "/stories", "/timeline", "/map", "/library", `/e/${hero}`, `/e/${await one("Ilse Varnholt")}`, `/e/${await one("Harrowmere")}`, `/e/${await one("The Winter the Kilns Went Out")}`]) {
+    await page.goto(path); await expect(stop(page)).toBeVisible(); await page.waitForLoadState("networkidle");
+    const controls = await page.locator("button:visible, a:visible, input:visible:not([type=search])").evaluateAll((all) => all.map((e) => (e.getAttribute("aria-label") ?? (e as HTMLElement).innerText).trim())); expect(controls.filter((c) => /^(new|add|remove|describe|flag|upload|capture|draw|start|choose (files|a folder)|build)\b/i.test(c)), path).toEqual([]);
+  }
+  for (const path of ["/settings", "/trash", "/inbox", "/names"]) { await page.goto(path); await expect(page).toHaveURL(/:\d+\/$/); }
   for (const path of ["/", "/characters"]) { await page.goto(path); await expect(stop(page)).toBeVisible(); expect(await page.content(), path).not.toMatch(/Masked One|Unmasking/); }
   // Every screen, as the server sends it
   const paths = ["/inbox", "/universe", "/worlds", "/peoples", "/lore", "/stories", "/timeline", "/workshop", "/map", "/production", "/coverage", "/names", "/library", "/flags", "/graph", "/search", "/import", "/trash", "/settings", `/e/${hero}/history`, `/e/${hero}/work`, "/api/library", "/api/names", "/api/pair"];

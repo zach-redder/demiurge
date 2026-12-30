@@ -94,7 +94,7 @@ function QuickAdd({ kind, onPaste }: { kind: Kind; onPaste: () => void }) {
     <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (!title.trim()) { first.current?.focus(); return; } store.do({ op: "parts.add", parentId: root.id, type: kind, items: [{ id: crypto.randomUUID(), title: title.trim(), summary: summary.trim() }] }); setTitle(""); setSummary(""); first.current?.focus(); }}>
       <Input ref={first} aria-label={`New ${t.one}`} placeholder={t.first} maxLength={500} value={title} onChange={(e) => setTitle(e.target.value)} className="@palette:w-menu" />
       <Input aria-label="Its meaning" placeholder="Meaning" maxLength={4000} value={summary} onChange={(e) => setSummary(e.target.value)} className="min-w-0 grow @palette:w-auto" />
-      <Button type="submit"><PlusIcon aria-hidden className="size-4" />Add</Button><Button look="quiet" onClick={onPaste}>Paste a list</Button>
+      <Button data-edits type="submit"><PlusIcon aria-hidden className="size-4" />Add</Button><Button look="quiet" onClick={onPaste}>Paste a list</Button>
     </form>
   );
 }

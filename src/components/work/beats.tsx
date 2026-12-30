@@ -25,7 +25,7 @@ export function AddBeat({ part, source: known }: { part: WorkPart; /** Already c
   const save = async () => { if (!source) return; setState({ busy: true }); try { await store.flush(); await createBeat(source.id, { pieceId: part.id, kind, spot: "", note: note.trim() }); await store.reload(); setSource(null); setState({}); } catch (e) { setState({ error: messageOf(e) }); } };
   return (
     <>
-      <Button size="sm" look="quiet" aria-label={known ? `Add a beat of ${known.title} to ${title(part)}` : undefined} onClick={() => (known ? void pick(known) : setPicking(true))}><PlusIcon aria-hidden className="size-4" />{known ? "Beat" : "Add a thread or secret"}</Button>
+      <Button data-edits size="sm" look="quiet" aria-label={known ? `Add a beat of ${known.title} to ${title(part)}` : undefined} onClick={() => (known ? void pick(known) : setPicking(true))}><PlusIcon aria-hidden className="size-4" />{known ? "Beat" : "Add a thread or secret"}</Button>
       <PagePicker open={picking} onOpenChange={setPicking} title="Thread or secret" filters={{ type: types }} createAs={types} onPick={(e) => void pick(e)} />
       <Dialog open={Boolean(source)} onOpenChange={(o) => { if (!o) setSource(null); }} title={source?.title ?? ""} description={`What it does in ${title(part)}`}>
         <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>

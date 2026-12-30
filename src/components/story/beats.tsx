@@ -59,7 +59,7 @@ export function Beats({ id, view }: { id: string; view: View }) {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <h2 id="beats" className="grow font-display text-section font-semibold">{view.of === "thread" ? "Beats" : "Hints and reveal"}</h2>
         {beats.length > 1 && <RadioGroup label="Order" value={order} onValueChange={(v) => setOrder(v as typeof order)} options={[{ value: "release", label: "As released" }, { value: "story", label: "As it happened" }]} className="flex gap-4" />}
-        <Button size="sm" onClick={() => setEditing("new")}><PlusIcon aria-hidden className="size-4" />{view.of === "thread" ? "Add a beat" : "Add a hint"}</Button>
+        <Button data-edits size="sm" onClick={() => setEditing("new")}><PlusIcon aria-hidden className="size-4" />{view.of === "thread" ? "Add a beat" : "Add a hint"}</Button>
       </div>
       {view.warnings.map((w) => <p key={w.kind} data-accent="ember" className="mb-3 flex items-center gap-2 text-ui-sm text-accent"><WarningIcon aria-hidden className="size-4" />{w.text}</p>)}
       {beats.length ? (

@@ -82,7 +82,7 @@ export function PlaceMaps({ id, title, maps }: { id: string; title: string; maps
   if (!type && !maps.length) return null;
   return (
     <section aria-labelledby="maps">
-      <div className="mb-4 flex items-center justify-between gap-3"><h2 id="maps" className="font-display text-section font-semibold">Maps</h2>{type && <Button size="sm" loading={busy} onClick={() => void start()}><PlusIcon aria-hidden className="size-4" />Draw a map</Button>}</div>
+      <div className="mb-4 flex items-center justify-between gap-3"><h2 id="maps" className="font-display text-section font-semibold">Maps</h2>{type && <Button data-edits size="sm" loading={busy} onClick={() => void start()}><PlusIcon aria-hidden className="size-4" />Draw a map</Button>}</div>
       {maps.length ? <ul className="grid grid-cols-1 gap-4 @palette:grid-cols-2 @page:grid-cols-3">{maps.map((m) => <Thumbnail key={m.entry.id} {...m} />)}</ul> : <p className="text-ui-sm text-muted">Coastlines, city streets, a ship’s decks. Each map gets a page of its own.</p>}
     </section>
   );

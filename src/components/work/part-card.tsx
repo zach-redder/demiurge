@@ -22,7 +22,7 @@ export function PartTitle({ part, className }: { part: WorkPart; className?: str
   const { store } = useWork(), { typeOf } = useWorld(), noun = nounOf(typeOf(part.typeId));
   return <QuietText aria-label={`Name of this ${noun}`} placeholder={`Untitled ${noun}`} maxLength={500} value={part.title} onChange={(e) => store.save(part.id, { title: e.target.value })} className={className ?? "font-reading text-title-sm font-semibold"} />;
 }
-export const PartMenu = ({ part, className }: { part: WorkPart; className?: string }) => { const { menu } = usePartMenu(), { title } = useFacts(); return <Menu align="end" trigger={<IconButton label={`More for ${title(part)}`} className={className}><DotsThreeIcon weight="bold" /></IconButton>} list={menu(part)} />; };
+export const PartMenu = ({ part, className }: { part: WorkPart; className?: string }) => { const { menu } = usePartMenu(), { title } = useFacts(); return <Menu align="end" trigger={<IconButton data-edits label={`More for ${title(part)}`} className={className}><DotsThreeIcon weight="bold" /></IconButton>} list={menu(part)} />; };
 
 export function PartPicture({ part, className, add = "Add a picture" }: { part: WorkPart; className?: string; add?: string }) {
   const { store } = useWork(), { title } = useFacts(), [open, setOpen] = useState(false);

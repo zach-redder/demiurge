@@ -21,7 +21,7 @@ export function SlatePanel({ panel, line, meetings, card, onAdd, target, full, s
 }) {
   const name = panel.phaseId && !full ? <Link href={`/e/${panel.phaseId}`} className="pointer-events-auto rounded-control transition-colors hover:text-accent">{panel.title}</Link> : panel.title;
   const here = meetings.map((m) => ({ ...m, mine: panel.pieces.filter((p) => m.pieces.includes(p.id)) })).filter((m) => m.mine.length > 1);
-  const add = onAdd && <Button size="sm" look="quiet" onClick={onAdd} aria-label={`Add a piece to ${panel.title}`}><PlusIcon aria-hidden className="size-4" />Add a piece</Button>;
+  const add = onAdd && <Button data-edits size="sm" look="quiet" onClick={onAdd} aria-label={`Add a piece to ${panel.title}`}><PlusIcon aria-hidden className="size-4" />Add a piece</Button>;
   if (!line) {
     return (
       <section aria-label={panel.title} data-accent={panel.accent ?? undefined} className="relative isolate overflow-hidden border-b px-4 py-12">

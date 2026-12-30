@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { getDb, getPresentingDb } from "@/server/db";
 import { PRESENTING_COOKIE } from "@/lib/panels";
 import { requireOwner } from "@/server/guard";
@@ -15,5 +16,7 @@ export const here = cache(async () => {
 });
 /** Whether this visit is in presentation mode. */
 export const presentingHere = cache(async () => (await cookies()).get(PRESENTING_COOKIE)?.value === "1");
+/** For the owner's own tools: an audience is taken Home instead. */
+export async function notForAnAudience() { if (await presentingHere()) redirect("/"); }
 export const typesHere = cache(async () => { const { db, universeId } = await here(); return getTypes(db, universeId); });
 export const relationsHere = cache(async () => { const { db, universeId } = await here(); return getRelations(db, universeId); });

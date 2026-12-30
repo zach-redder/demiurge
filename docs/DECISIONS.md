@@ -72,3 +72,16 @@ Record every significant decision: date, decision, why. Newest first.
 | 2026-12-30 | Parents, marriages, heirs and titles are ordinary links with dates; the tree and the relationship graph only draw them | One set of facts, so a year chosen on the tree agrees with the timeline |
 | 2026-12-30 | Words and phrases are parts of a language | Each can be linked in text with its meaning on hover, and has history and trash. A pasted list is added in one request, all or nothing per 200 lines |
 | 2026-12-30 | A lexicon settles its order when something is added, searched or sorted, not while typing | A word must not jump away while its name is being typed |
+| 2026-12-30 | The assistant uses Claude's Messages API from our own server, not Anthropic's hosted agents | The world's text stays in our database, only what a question needs is sent, and there is no session to pay for or delete |
+| 2026-12-30 | Claude Opus 5.6 reads and answers; Haiku 5.5 checks spelling and remembers scenes. Sonnet 5.6 can be chosen in Settings. A monthly limit, $10 to begin with, stops requests before they are sent | Good judgment where it matters, and small jobs cost next to nothing |
+| 2026-12-30 | The editor marks text only while editing is on, and never rewrites by itself | It should help the owner's writing, not replace it, and stay out of the way while drafting |
+| 2026-12-30 | Names are made without AI, from the names and languages already in the world. Claude can suggest more on request | It is free, instant and keeps to the owner's own conventions |
+| 2026-12-30 | While presenting, the server reads through database views on a connection that can't write | What's hidden never leaves the database, so no screen, search or export can forget to hide it. A test compares every view with its table |
+| 2026-12-30 | Pages read while presenting have a negative version, which no save accepts | A page missing its secrets can never be saved over the real one |
+| 2026-12-30 | Writes are refused with 503 while presenting | Another open tab keeps its unsaved work and tries again, instead of dropping it |
+| 2026-12-30 | The Inbox, flags, history, tasks, names, settings and other tools of the owner's are closed while presenting, and every edit control is hidden | Unsorted ideas can say anything, and a button that can't work shouldn't show |
+| 2026-12-30 | A picture is hidden while presenting unless it is placed on a page an audience may see. A credit or a passing link doesn't count as a place | A portrait's credit must not give the character away |
+| 2026-12-30 | Names of hidden pages typed as plain words are not hidden while presenting. Links are | The site can't tell a secret's name from any other word. Linking it is what makes it safe |
+| 2026-12-30 | Nightly backups run as a private scheduled function on Vercel, not a public address with a password | Nothing on the internet can start it, and there is no secret to keep |
+| 2026-12-30 | Every backup is read back and compared before the oldest is deleted; the newest 30 stay. A restore only fills an empty database, all or nothing | A backup nobody has read may not be one, and restoring must never cost work |
+| 2026-12-30 | Closing any dialog returns the keyboard to where it was | Radix does this only for dialogs with their own button, and most of ours open from a shortcut or a menu |

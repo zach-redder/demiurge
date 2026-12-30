@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { History } from "@/components/entry/history";
 import type { Search } from "@/components/world/listing";
 import { PageSkeleton } from "@/components/world/page-skeleton";
-import { here, typesHere } from "@/server/world/context";
+import { here, notForAnAudience, typesHere } from "@/server/world/context";
 import { briefs, getEntry, getRevision, listRevisions, withCurrentTitles } from "@/server/world/entries";
 import { id as idSchema } from "@/server/world/schemas";
 
@@ -12,6 +12,7 @@ export const metadata: Metadata = { title: "History" };
 type Props = { params: Promise<{ id: string }>; searchParams: Search };
 
 async function Versions({ params, searchParams }: Props) {
+  await notForAnAudience();
   const { id } = await params, { v } = await searchParams, { db } = await here();
   if (!idSchema.safeParse(id).success) notFound();
   const entry = await getEntry(db, id);

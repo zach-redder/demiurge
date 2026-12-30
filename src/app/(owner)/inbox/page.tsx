@@ -4,13 +4,14 @@ import { Opening } from "@/components/shell/opening";
 import { PageSkeleton } from "@/components/world/page-skeleton";
 import { InboxList } from "@/components/world/inbox-list";
 import { assetsIn } from "@/lib/doc";
-import { here } from "@/server/world/context";
+import { here, notForAnAudience } from "@/server/world/context";
 import { tagsOf } from "@/server/world/entries";
 import { inboxNotes } from "@/server/world/home";
 
 export const metadata: Metadata = { title: "Inbox" };
 
 async function Notes() {
+  await notForAnAudience();
   const { db, universeId } = await here(), notes = await inboxNotes(db, universeId), tags = await tagsOf(db, notes.map((n) => n.id));
   return <InboxList notes={notes.map(({ body, ...n }) => ({ ...n, pictures: [...assetsIn(body)], tags: tags.filter((t) => t.entryId === n.id).map((t) => t.name) }))} />;
 }

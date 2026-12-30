@@ -48,7 +48,7 @@ export function StopsEditor({ calls, onPut, onRemove }: { calls: NamedCall[]; /*
           ); })}
         </ol>
       ) : <p className="text-ui-sm text-muted">Add each place in order. With dates, the map shows where the traveller is at any moment.</p>}
-      <Button size="sm" className="justify-self-start" onClick={() => setEdit({ call: { id: crypto.randomUUID(), placeId: "", title: "", arrives: null, leaves: null, note: "" }, position: calls.length })}><PlusIcon aria-hidden className="size-4" />Add a stop</Button>
+      <Button data-edits size="sm" className="justify-self-start" onClick={() => setEdit({ call: { id: crypto.randomUUID(), placeId: "", title: "", arrives: null, leaves: null, note: "" }, position: calls.length })}><PlusIcon aria-hidden className="size-4" />Add a stop</Button>
       {edit && <StopDialog edit={edit} onClose={() => setEdit(null)} onSave={(e) => onPut([e])} />}
     </div>
   );

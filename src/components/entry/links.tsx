@@ -47,8 +47,8 @@ export function LinkGroups({ links, headings = "h3", empty }: { links: Link[]; h
               <li key={l.id} className="group text-ui-sm">
                 <span className="flex items-center gap-1">
                   <EntryLink entry={l.entry} />
-                  {(l.origin === "manual" || l.origin === "field") && <button type="button" aria-label={`Describe the link to ${l.entry.title}`} onClick={() => setAbout(l)} className="grid size-6 shrink-0 place-items-center rounded-control text-faint opacity-0 transition hover:text-text focus-visible:opacity-100 group-hover:opacity-100 max-md:size-touch max-md:opacity-100"><PencilSimpleIcon aria-hidden className="size-3" /></button>}
-                  {l.origin === "manual" && <button type="button" aria-label={`Remove the link to ${l.entry.title}`} onClick={() => void unlinkPages(l.id).catch(() => toast({ title: "That link wasn’t removed", error: true }))} className="grid size-6 shrink-0 place-items-center rounded-control text-faint opacity-0 transition hover:text-text focus-visible:opacity-100 group-hover:opacity-100 max-md:size-touch max-md:opacity-100"><XIcon aria-hidden className="size-3" /></button>}
+                  {(l.origin === "manual" || l.origin === "field") && <button type="button" data-edits aria-label={`Describe the link to ${l.entry.title}`} onClick={() => setAbout(l)} className="grid size-6 shrink-0 place-items-center rounded-control text-faint opacity-0 transition hover:text-text focus-visible:opacity-100 group-hover:opacity-100 max-md:size-touch max-md:opacity-100"><PencilSimpleIcon aria-hidden className="size-3" /></button>}
+                  {l.origin === "manual" && <button type="button" data-edits aria-label={`Remove the link to ${l.entry.title}`} onClick={() => void unlinkPages(l.id).catch(() => toast({ title: "That link wasn’t removed", error: true }))} className="grid size-6 shrink-0 place-items-center rounded-control text-faint opacity-0 transition hover:text-text focus-visible:opacity-100 group-hover:opacity-100 max-md:size-touch max-md:opacity-100"><XIcon aria-hidden className="size-3" /></button>}
                 </span>
                 {(l.starts || l.ends) && <p className="mt-1 pl-6 text-ui-xs text-muted">{formatTimes(calendar, { from: l.starts ?? undefined, to: l.ends ?? undefined })}</p>}
                 {(l.spot || l.note) && <p className="mt-1 pl-6 text-muted">{[l.spot, l.note].filter(Boolean).join(": ")}</p>}
@@ -78,7 +78,7 @@ export function AddLink({ self, people }: { self: { id: string; title: string };
   };
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)}><PlusIcon aria-hidden className="size-4" />{people ? "Add a relationship" : "Add a link"}</Button>
+      <Button data-edits size="sm" onClick={() => setOpen(true)}><PlusIcon aria-hidden className="size-4" />{people ? "Add a relationship" : "Add a link"}</Button>
       <Dialog open={open} onOpenChange={setOpen} title={people ? "Add a relationship" : "Add a link"} footer={<Button look="primary" disabled={!target} loading={busy} onClick={() => void save()}>Add link</Button>}>
         <div className="grid gap-4">
           <Field label={`${self.title} is…`}>{(c) => <Combobox {...c} label="Relation" options={options} value={chosen} onChange={setRelation} placeholder="Choose a relation" empty="No relation has that name. Add one in Settings." />}</Field>

@@ -110,7 +110,7 @@ export function TypeEditor({ type, fixed }: { type: EntryType; fixed: boolean })
               </li>
             ))}
           </ul> : <p className="text-ui-sm text-muted">No facts yet. Facts are the short answers in the box beside a page, such as a homeworld or an age.</p>}
-          <Button className="justify-self-start" onClick={() => setEditing("new")}><PlusIcon aria-hidden className="size-4" />Add a fact</Button>
+          <Button data-edits className="justify-self-start" onClick={() => setEditing("new")}><PlusIcon aria-hidden className="size-4" />Add a fact</Button>
         </section>
       </div>
       <section aria-labelledby="template" className="mt-12 border-t pt-8">

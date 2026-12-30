@@ -89,7 +89,7 @@ export function ProductionBoard({ data, entryId }: { data: Production; entryId?:
   return (
     <div className="grid gap-12">
       <section aria-labelledby="tasks">
-        <div className="mb-4 flex items-center gap-3"><h2 id="tasks" className="grow font-display text-section font-semibold">{entryId ? "Tasks" : "Open tasks"}</h2>{entryId && <Button size="sm" onClick={() => setTask("new")}><PlusIcon aria-hidden className="size-4" />New task</Button>}</div>
+        <div className="mb-4 flex items-center gap-3"><h2 id="tasks" className="grow font-display text-section font-semibold">{entryId ? "Tasks" : "Open tasks"}</h2>{entryId && <Button data-edits size="sm" onClick={() => setTask("new")}><PlusIcon aria-hidden className="size-4" />New task</Button>}</div>
         {data.tasks.length ? <ul className="rounded-card border bg-panel shadow-lit">
           {data.tasks.map((t) => {
             const piece = pages.get(t.entryId), who = person(t.creatorId);
@@ -105,7 +105,7 @@ export function ProductionBoard({ data, entryId }: { data: Production; entryId?:
         </ul> : <p className="text-ui-sm text-muted">{entryId ? "Nothing to do yet." : "No open tasks. Add them on a piece’s Production tab."}</p>}
       </section>
       <section aria-labelledby="commissions">
-        <div className="mb-4 flex items-center gap-3"><h2 id="commissions" className="grow font-display text-section font-semibold">Commissions</h2>{entryId && <><Button asChild size="sm"><Link href={`/e/${entryId}/brief`}><FileTextIcon aria-hidden className="size-4" />Open the brief</Link></Button><Button size="sm" onClick={() => setDeal("new")}><PlusIcon aria-hidden className="size-4" />New commission</Button></>}</div>
+        <div className="mb-4 flex items-center gap-3"><h2 id="commissions" className="grow font-display text-section font-semibold">Commissions</h2>{entryId && <><Button asChild size="sm"><Link href={`/e/${entryId}/brief`}><FileTextIcon aria-hidden className="size-4" />Open the brief</Link></Button><Button data-edits size="sm" onClick={() => setDeal("new")}><PlusIcon aria-hidden className="size-4" />New commission</Button></>}</div>
         {data.commissions.length ? <div className="grid gap-6"><Totals list={data.commissions} /><ul className="grid gap-3">
           {data.commissions.map((c) => {
             const piece = pages.get(c.entryId), who = person(c.creatorId);

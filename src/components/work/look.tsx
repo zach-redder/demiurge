@@ -27,7 +27,7 @@ function Palette({ part }: { part: WorkPart }) {
         <input type="color" aria-label={`Color of ${c.name || "this swatch"}`} value={c.hex} onChange={(e) => save(list.map((x) => (x.id === c.id ? { ...x, hex: e.target.value } : x)))} className="size-touch shrink-0 cursor-pointer rounded-control border border-control bg-raised" />
         <div className="min-w-0 grow"><QuietInput aria-label="Name of this color" placeholder="Where it’s used" maxLength={120} value={c.name} onChange={(e) => save(list.map((x) => (x.id === c.id ? { ...x, name: e.target.value } : x)))} /><span className="text-ui-xs tabular-nums text-faint">{c.hex}</span></div>
         <IconButton label={`Remove ${c.name || c.hex}`} onClick={() => save(list.filter((x) => x.id !== c.id))}><XIcon /></IconButton></li>)}</ul>}
-      {list.length < 60 && <Button size="sm" className="justify-self-start" onClick={() => save([...list, { id: crypto.randomUUID(), name: "", hex: list.at(-1)?.hex ?? gray }])}><PlusIcon aria-hidden className="size-4" />Add a color</Button>}
+      {list.length < 60 && <Button data-edits size="sm" className="justify-self-start" onClick={() => save([...list, { id: crypto.randomUUID(), name: "", hex: list.at(-1)?.hex ?? gray }])}><PlusIcon aria-hidden className="size-4" />Add a color</Button>}
     </div>
   );
 }
@@ -36,7 +36,7 @@ export function LookView() {
   const { store, s, root } = useWork(), { typeOf } = useWorld(), { text } = useFacts(), copy = useCopyPrompt(), [ask, setAsk] = useState(""), [guide, setGuide] = useState<LookData["guide"] | "failed" | undefined>(undefined);
   const style = typeOf(root.typeId)?.layout === "style", part = style ? root : childrenOf(s, root.id, "reference_sheet")[0], slot = style ? "example" as const : "approved" as const;
   useEffect(() => { let on = true; if (!style) call<LookData>(`/api/prompt/${root.id}`).then((d) => { if (on) setGuide(d.guide); }, () => { if (on) setGuide("failed"); }); return () => { on = false; }; }, [style, root.id]);
-  if (!part) return <EmptyState icon="palette" title="No reference sheet yet" action={<Button look="primary" onClick={() => store.add("reference_sheet", root.id, { title: "Reference sheet" })}><PlusIcon aria-hidden className="size-4" />Start the sheet</Button>}>Approved pictures, colors and the details an artist or an image tool has to get right about {root.title || "this page"}.</EmptyState>;
+  if (!part) return <EmptyState icon="palette" title="No reference sheet yet" action={<Button data-edits look="primary" onClick={() => store.add("reference_sheet", root.id, { title: "Reference sheet" })}><PlusIcon aria-hidden className="size-4" />Start the sheet</Button>}>Approved pictures, colors and the details an artist or an image tool has to get right about {root.title || "this page"}.</EmptyState>;
   const words = (key: string) => (typeOf(part.typeId)?.fields.find((f) => f.key === key)?.secret ? "" : text(part, key)), mine: Look = { features: words("features"), mood: words("mood"), lighting: words("lighting"), prompt: words("prompt"), avoid: words("avoid"), palette: part.work.palette ?? [], pictures: s.picks.flatMap((p) => (p.sourceId === part.id && p.slot === slot && p.file?.kind === "image" ? [p.file.id] : [])) };
   const prompt = buildPrompt({ title: style ? "" : root.title, summary: style ? "" : root.summary, ask, sheet: style ? null : mine, guide: style ? mine : guide && guide !== "failed" ? guide : null });
   return (

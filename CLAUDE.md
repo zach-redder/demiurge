@@ -22,6 +22,8 @@ Record every significant decision in docs/DECISIONS.md (date, decision, why).
 - `npm run dev`: starts the local database, applies migrations, serves http://localhost:4400 (the sign-in link prints in the terminal)
 - `npm run build`, `npm run typecheck`, `npm run lint` (ESLint and the design token check)
 - `npm test` (unit), `npm run test:db` (real Postgres), `npm run test:e2e` (browser and API; run `npm run build` first)
+- `npm run test:speed`: load times and typing speed in a very large made-up world (run the browser tests once first)
+- `npm run backup`, `npm run restore -- path/to/backup.zip` (only into an empty database)
 - `node tests/review.mjs home worlds`: screenshots and accessibility for built pages
 - `npm run db:generate` after a schema change, `npm run db:migrate`, `npm run db:seed` (made-up data, local database only), `npm run db:stop`
 - Ports: 4400 to 4402 and 5440. Never stop a process by port; other projects run on this computer

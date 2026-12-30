@@ -69,7 +69,7 @@ function Places({ path, collapsed, onSearch, onNavigate }: { path: string; colla
       <nav aria-label="Sections">
         <ul className="grid gap-1">
           {places.map((p) => (
-            <li key={p.href} className={p.href === "/inbox" ? "mb-3" : undefined}>
+            <li key={p.href} className={p.href === "/inbox" ? "mb-3" : undefined} {...(p.href === "/inbox" ? { "data-edits": true } : {})}>
               <SidebarItem {...p} current={isAt(path, p.href)} collapsed={collapsed} onNavigate={onNavigate} />
             </li>
           ))}
@@ -136,7 +136,7 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
 
   const actions = useMemo<PaletteAction[]>(() => [
     ...places.map((p) => ({ group: "Go to", label: p.label, icon: p.icon, run: () => router.push(p.href) })),
-    ...tools.map((t) => ({ group: "Go to", label: t.label, icon: t.icon, words: t.words, onlyWhenTyped: true, run: () => router.push(t.href) })),
+    ...tools.filter((t) => !presenting || !t.yours).map((t) => ({ group: "Go to", label: t.label, icon: t.icon, words: t.words, onlyWhenTyped: true, run: () => router.push(t.href) })),
     ...(presenting ? [] : [
     { group: "Create", label: "Capture an idea", icon: "feather", keys: "Alt N", words: ["new", "note", "inbox"], run: capture },
     { group: "Create", label: "New page", icon: "note", keys: "Alt Shift N", words: ["create", "entry"], run: () => newPage() },
@@ -197,7 +197,7 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
         <Places path={path} onSearch={() => setOpen("palette")} onNavigate={() => setOpen(null)} />
         <div className="border-t p-2"><button type="button" onClick={signOut} className="flex h-touch w-full items-center gap-3 rounded-control pl-4 text-ui-sm text-muted transition hover:bg-raised hover:text-text"><SignOutIcon aria-hidden className="size-icon" />Sign out</button></div>
       </Drawer>
-      <Drawer side="right" title={assist && !beside ? "Assistant" : "This page"} open={open === "aside"} onOpenChange={show("aside")}>{side}</Drawer>
+      <Drawer side="right" title={assist && !beside ? "Assistant" : "This page"} open={open === "aside"} onOpenChange={(on) => { show("aside")(on); if (!on) { setAssist(null); setBeside(null); } }}>{side}</Drawer>
       <Palette open={open === "palette"} onOpenChange={show("palette")} actions={actions} onNew={newPage} />
       {open === "capture" && <CaptureDialog onClose={() => setOpen(null)} />}
       {fresh && <NewPageDialog start={fresh} onClose={() => setFresh(null)} />}

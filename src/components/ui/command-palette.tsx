@@ -8,6 +8,7 @@ import { Kbd } from "./button";
 import { cx } from "./cx";
 import { Icon } from "./icon";
 import { dialogBox } from "./overlays";
+import { returnFocus } from "./return-focus";
 
 export type PaletteAction = { group: string; label: string; icon: string; keys?: string; words?: string[]; onlyWhenTyped?: boolean; run: () => void };
 export type PaletteResult = { id: string; node: ReactNode; run: () => void };
@@ -37,7 +38,7 @@ export function CommandPalette({ open, onOpenChange, actions, results, note, onQ
     <RDialog.Root open={open} onOpenChange={toggle}>
       <RDialog.Portal>
         <RDialog.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
-        <RDialog.Content aria-describedby={undefined} className={cx(dialogBox, "max-w-palette overflow-hidden")}>
+        <RDialog.Content {...returnFocus} aria-describedby={undefined} className={cx(dialogBox, "max-w-palette overflow-hidden")}>
           <RDialog.Title className="sr-only">Command palette</RDialog.Title>
           <Command label="Command palette" shouldFilter={false} loop>
             <div className="flex items-center gap-3 border-b px-4">

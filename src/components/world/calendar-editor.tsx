@@ -89,7 +89,7 @@ export function CalendarEditor() {
             </li>
           ))}
         </ol>
-        <Button size="sm" className="mt-3" onClick={() => set({ parts: [...c.parts, { name: `${c.partName} ${c.parts.length + 1}`, days: 30 }] })}><PlusIcon aria-hidden className="size-4" />Add a part</Button>
+        <Button data-edits size="sm" className="mt-3" onClick={() => set({ parts: [...c.parts, { name: `${c.partName} ${c.parts.length + 1}`, days: 30 }] })}><PlusIcon aria-hidden className="size-4" />Add a part</Button>
       </section>
     </div>
   );

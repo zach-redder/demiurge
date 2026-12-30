@@ -77,14 +77,14 @@ export function FamilyTree({ id, title, view }: { id: string; title: string; vie
                     <HoverPreview preview={<BriefPreview entry={p} />}><Link href={`/e/${x}`} aria-current={x === id ? "page" : undefined} className={cx("flex items-center gap-1 text-ui-sm font-medium transition-colors hover:text-brass", state === "dead" && "text-muted")}><span className="truncate">{p.title || "Untitled"}</span>{(at === null ? everLed : holds).has(x) && <CrownSimpleIcon weight={holds.has(x) ? "fill" : "regular"} aria-label={at === null ? `Led ${title}` : `Leads ${title}`} className="size-4 shrink-0 text-brass" />}</Link></HoverPreview>
                     <p className="truncate text-ui-xs text-muted">{heirs.has(x) && state === "alive" ? `Heir${dated(p) ? `, ${dated(p).toLowerCase()}` : ""}` : state === "dead" && at !== null ? `Died ${formatDate(c, p.times.to, true)}` : dated(p)}</p>
                   </div>
-                  <Menu align="end" trigger={<button type="button" aria-label={`Add family of ${p.title}`} className="grid size-6 shrink-0 place-items-center rounded-control text-faint transition-colors hover:text-brass max-md:size-touch"><PlusIcon aria-hidden className="size-4" /></button>} list={menu({ id: x, title: p.title })} />
+                  <Menu align="end" trigger={<button data-edits type="button" aria-label={`Add family of ${p.title}`} className="grid size-6 shrink-0 place-items-center rounded-control text-faint transition-colors hover:text-brass max-md:size-touch"><PlusIcon aria-hidden className="size-4" /></button>} list={menu({ id: x, title: p.title })} />
                 </li>
               );
             })}</ul>
           </div>
         </div>
       ) : view.kind === "character" ? (
-        <div className="flex flex-wrap items-center gap-3"><p className="text-ui-sm text-muted">No parents, partners or children yet.</p><Menu trigger={<button type="button" className="inline-flex items-center gap-1 text-ui-sm text-brass underline underline-offset-4 max-md:min-h-touch">Add family</button>} list={menu({ id, title: title || "this person" })} /></div>
+        <div className="flex flex-wrap items-center gap-3"><p className="text-ui-sm text-muted">No parents, partners or children yet.</p><Menu trigger={<button data-edits type="button" className="inline-flex items-center gap-1 text-ui-sm text-brass underline underline-offset-4 max-md:min-h-touch">Add family</button>} list={menu({ id, title: title || "this person" })} /></div>
       ) : <p className="text-ui-sm text-muted">Choose who leads this family in its facts, or link its members here, and everyone related to them appears.</p>}
 
       {led.length > 0 && <div className="mt-6"><h3 className="mb-3 text-ui-sm font-medium text-muted">Who led, and when</h3><ol className="grid gap-2 text-ui-sm">{led.map((t) => { const p = people.get(t.a); return p && <li key={t.id} aria-current={holds.has(t.a) ? "true" : undefined} className={cx("flex flex-wrap items-baseline gap-x-3", at !== null && !holds.has(t.a) && "opacity-60")}><EntryLink entry={p} /><span className="text-ui-xs text-muted">{formatTimes(c, { from: t.starts ?? undefined, to: t.ends ?? undefined }) || "No dates yet"}</span>{t.note && <span className="text-ui-xs text-muted">{t.note}</span>}</li>; })}</ol></div>}

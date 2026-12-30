@@ -136,7 +136,7 @@ export function Slate({ data }: { data: StoryData }) {
         <div className="ml-auto flex flex-wrap items-center gap-3 max-md:ml-0">
           <RadioGroup label="Zoom" value={zoom} onValueChange={(v) => { setZoom(v as Zoom); setAt(0); }} options={[{ value: "saga", label: "Saga" }, { value: "phase", label: "Phase" }, { value: "year", label: "Year" }]} className="flex gap-4" />
           <Button size="sm" disabled={!panels.some((p) => p.pieces.length)} onClick={() => { setOpen(null); setShowing(true); }}><PresentationIcon aria-hidden className="size-4" />Present</Button>
-          <Button size="sm" look="primary" onClick={() => setAdding({ phaseId: null })}><PlusIcon aria-hidden className="size-4" />New piece</Button>
+          <Button data-edits size="sm" look="primary" onClick={() => setAdding({ phaseId: null })}><PlusIcon aria-hidden className="size-4" />New piece</Button>
         </div>
       </div>
       {zoom !== "saga" && panels.length > 1 && <div className="flex items-center justify-center gap-2 pb-2 text-ui-sm"><IconButton label={`Previous ${zoom}`} disabled={!index} onClick={() => setAt(index - 1)}><CaretLeftIcon /></IconButton><span className="min-w-menu text-center" aria-live="polite">{panels[index].title}</span><IconButton label={`Next ${zoom}`} disabled={index === panels.length - 1} onClick={() => setAt(index + 1)}><CaretRightIcon /></IconButton></div>}

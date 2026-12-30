@@ -52,7 +52,7 @@ function Types() {
   const { types } = useWorld(), [making, setMaking] = useState(false);
   return (
     <div className="grid gap-8">
-      <Button look="primary" className="justify-self-start" onClick={() => setMaking(true)}><PlusIcon aria-hidden className="size-4" />New type</Button>
+      <Button data-edits look="primary" className="justify-self-start" onClick={() => setMaking(true)}><PlusIcon aria-hidden className="size-4" />New type</Button>
       {[...Map.groupBy(types, (t) => t.group)].map(([group, list]) => (
         <section key={group}><h2 className="mb-3 font-display text-section font-semibold">{group}</h2>
           <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{list.map((t) => <li key={t.id}><Link href={`/settings/types/${t.id}`} className="flex items-center gap-3 rounded-card border bg-panel p-3 shadow-lit transition hover:border-accent-line hover:bg-raised"><TypeMark type={t} /><span className="min-w-0"><span className="block truncate text-ui-sm font-medium">{t.name}</span><span className="block text-ui-xs text-muted">{t.fields.length === 0 ? "No facts" : t.fields.length === 1 ? "1 fact" : `${t.fields.length} facts`}</span></span></Link></li>)}</ul>
@@ -67,7 +67,7 @@ function Relations() {
   const remove = async (r: RelationType) => { try { const done = await deleteRelation(r.id); if (!done.ok) toast({ title: `“${r.name}” is still in use`, description: `${done.inUse} ${done.inUse === 1 ? "link or fact uses" : "links or facts use"} it. Remove those first.`, error: true }); } catch (e) { toast({ title: "The relation wasn’t removed", description: messageOf(e), error: true }); } };
   return (
     <div className="grid gap-6">
-      <Button look="primary" className="justify-self-start" onClick={() => setEditing("new")}><PlusIcon aria-hidden className="size-4" />New relation</Button>
+      <Button data-edits look="primary" className="justify-self-start" onClick={() => setEditing("new")}><PlusIcon aria-hidden className="size-4" />New relation</Button>
       <ul className="rounded-card border bg-panel shadow-lit">
         {relations.map((r) => (
           <li key={r.id} className="flex items-center gap-3 border-b px-4 py-1 text-ui-sm last:border-b-0">

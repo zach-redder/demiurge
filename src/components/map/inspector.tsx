@@ -66,7 +66,7 @@ function PathParts({ o, save }: { o: MapObject; save: (patch: Partial<MapObject>
             <IconButton label={`Remove point ${i + 1}`} className="size-8 max-md:size-touch" disabled={o.points.length <= 2} onClick={() => save({ points: o.points.filter((q) => q.id !== p.id) })}><TrashIcon /></IconButton>
           </li>
         ); })}</ol>
-        <Button size="sm" className="justify-self-start" onClick={() => setTool({ kind: "draw", entryId: o.entryId, objectId: o.id, points: o.points })}><PlusIcon aria-hidden className="size-4" />Draw further</Button>
+        <Button data-edits size="sm" className="justify-self-start" onClick={() => setTool({ kind: "draw", entryId: o.entryId, objectId: o.id, points: o.points })}><PlusIcon aria-hidden className="size-4" />Draw further</Button>
       </Group>
       {style && <StyleDialog style={style === "edit" ? now ?? null : null} onClose={() => setStyle(null)} onMade={(id) => save({ styleId: id })} />}
     </>
@@ -88,14 +88,14 @@ function RegionParts({ o, look, save }: { o: MapObject; look: Look; save: (patch
             <li key={b.id} className="flex items-end gap-2"><div className="grid grow grid-cols-4 gap-2">{["across", "up", "toward"].map((name, k) => <NumberInput key={name} label={`Ball ${i + 1}: ${name}`} step={0.5} value={b.at[k]} onChange={(n) => change({ at: b.at.map((x, j) => (j === k ? n : x)) as Vec })} />)}<NumberInput label={`Ball ${i + 1}: size`} min={0.1} max={500} step={0.5} value={b.r} onChange={(n) => change({ r: n })} /></div>
               <IconButton label={`Remove ball ${i + 1}`} className="size-8 max-md:size-touch" disabled={r.blobs.length < 2} onClick={() => set({ blobs: r.blobs.filter((q) => q.id !== b.id) })}><TrashIcon /></IconButton></li>
           ); })}</ol>
-          <Button size="sm" className="justify-self-start" onClick={() => setTool({ kind: "ball", objectId: o.id })}><PlusIcon aria-hidden className="size-4" />Add a ball</Button>
+          <Button data-edits size="sm" className="justify-self-start" onClick={() => setTool({ kind: "ball", objectId: o.id })}><PlusIcon aria-hidden className="size-4" />Add a ball</Button>
         </>}
         <ColorInput label="Color" value={look.color} onChange={(color) => { if (color) save({ look: { ...o.look, color } }); }} />
         <Range label="Glow" min={0} max={3} value={look.glow} onChange={(glow) => save({ look: { ...o.look, glow: Math.min(3, glow) } })} />
       </Group>
       <Group title={`Inside it (${members.length})`} open={r.from === "members"}>
         {members.length ? <ul className="grid gap-1 text-ui-sm">{members.map((m) => <li key={m.id} className="flex min-h-8 items-center gap-2"><span className="min-w-0 grow truncate">{entryOf(m.id)?.title || "Untitled"}</span>{m.direct ? <IconButton label={`Take ${entryOf(m.id)?.title} out`} className="size-8 max-md:size-touch" onClick={() => store.do({ op: "member", regionId: o.entryId, entryId: m.id, on: false })}><TrashIcon /></IconButton> : <span className="text-ui-xs text-faint">through another place</span>}</li>)}</ul> : <p className="text-ui-sm text-muted">Whatever is located in this region counts as inside it.</p>}
-        <Button size="sm" className="justify-self-start" onClick={() => setAdding(true)}><PlusIcon aria-hidden className="size-4" />Add a place</Button>
+        <Button data-edits size="sm" className="justify-self-start" onClick={() => setAdding(true)}><PlusIcon aria-hidden className="size-4" />Add a place</Button>
         <PagePicker open={adding} onOpenChange={setAdding} title="Place to add" exclude={[o.entryId, ...members.filter((m) => m.direct).map((m) => m.id)]} onPick={(p) => store.do({ op: "member", regionId: o.entryId, entryId: p.id, on: true })} />
       </Group>
     </>

@@ -74,11 +74,11 @@ export function Drafts({ mode, noun, side }: { mode: ScriptMode; noun: string; s
   const { store, s, root, part, go } = useWork(), { title } = useFacts(), [editor, setEditor] = useState<Editor | null>(null), drafts = childrenOf(s, root.id, "draft"), now = drafts.find((d) => d.id === part) ?? drafts.at(-1);
   const first = () => go({ part: store.add("draft", root.id, { title: "First draft" }) });
   const next = () => { if (!now) return; const newId = crypto.randomUUID(); store.do({ op: "part.copy", id: now.id, newId, title: `Draft ${drafts.length + 1}` }); go({ part: newId }); };
-  if (!now) return <EmptyState icon="scroll" title={`No ${noun} yet`} action={<Button look="primary" onClick={first}><PlusIcon aria-hidden className="size-4" />Start the first draft</Button>}>{keysIn[mode]}</EmptyState>;
+  if (!now) return <EmptyState icon="scroll" title={`No ${noun} yet`} action={<Button data-edits look="primary" onClick={first}><PlusIcon aria-hidden className="size-4" />Start the first draft</Button>}>{keysIn[mode]}</EmptyState>;
   const list = (
     <div className="grid gap-6">
       <section aria-label="Drafts"><h2 className="mb-2 px-2 text-ui-sm font-medium text-muted">Drafts</h2><ol>{[...drafts].reverse().map((d) => <li key={d.id}><button type="button" aria-current={d === now || undefined} onClick={() => go({ part: d.id })} className="flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-ui-sm transition-colors hover:bg-raised aria-[current=true]:bg-raised max-md:min-h-touch"><span className="grow truncate">{title(d)}</span><span className="text-ui-xs tabular-nums text-faint">{d.words.toLocaleString()}</span></button></li>)}</ol>
-        <Button size="sm" look="quiet" onClick={next}><PlusIcon aria-hidden className="size-4" />New draft from this one</Button></section>
+        <Button data-edits size="sm" look="quiet" onClick={next}><PlusIcon aria-hidden className="size-4" />New draft from this one</Button></section>
       {headOf[mode] && <Outline editor={editor} mode={mode} />}
     </div>
   );

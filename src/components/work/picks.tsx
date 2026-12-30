@@ -37,7 +37,7 @@ type Words = { title: string; empty: string; note: string; spot?: string; add: s
 /** Pictures in an order, each with words of its own for this piece. */
 export function Pictures({ sourceId, slot, words, wide }: { sourceId: string; slot: Slot; words: Words; wide?: boolean }) {
   const { s } = useWork(), { list, order, nudge, addFiles, save, remove } = usePicks(sourceId, slot), [open, setOpen] = useState(false), drag = useSort(`pick-${sourceId}-${slot}`, { across: true, drop: (h, o, w) => order(reorder(list.map((x) => x.id), h, o, w)) });
-  const picker = <MediaPicker open={open} onOpenChange={setOpen} kind="image" multiple onPick={addFiles} />, add = <Button look={list.length ? "secondary" : "primary"} onClick={() => setOpen(true)}><PlusIcon aria-hidden className="size-4" />{words.add}</Button>;
+  const picker = <MediaPicker open={open} onOpenChange={setOpen} kind="image" multiple onPick={addFiles} />, add = <Button data-edits look={list.length ? "secondary" : "primary"} onClick={() => setOpen(true)}><PlusIcon aria-hidden className="size-4" />{words.add}</Button>;
   if (!list.length) return <><EmptyState icon="image" title={words.title} action={add}>{words.empty}</EmptyState>{picker}</>;
   return (
     <>
@@ -59,7 +59,7 @@ export function Pictures({ sourceId, slot, words, wide }: { sourceId: string; sl
 /** Versions of a recording, newest last, each playable where it stands. */
 export function Recordings() {
   const { root, s } = useWork(), { list, nudge, addFiles, save, remove } = usePicks(root.id, "recording"), [open, setOpen] = useState(false);
-  const picker = <MediaPicker open={open} onOpenChange={setOpen} kind="audio" multiple onPick={addFiles} />, add = <Button look={list.length ? "secondary" : "primary"} onClick={() => setOpen(true)}><PlusIcon aria-hidden className="size-4" />Add a recording</Button>;
+  const picker = <MediaPicker open={open} onOpenChange={setOpen} kind="audio" multiple onPick={addFiles} />, add = <Button data-edits look={list.length ? "secondary" : "primary"} onClick={() => setOpen(true)}><PlusIcon aria-hidden className="size-4" />Add a recording</Button>;
   if (!list.length) return <><EmptyState icon="music" title="No recordings yet" action={add}>Demos, takes and mixes, kept in order with a note on what changed.</EmptyState>{picker}</>;
   return (
     <div className="mx-auto max-w-page"><ol className="mb-6 grid gap-3">{list.map((p, i) => { const page = s.pages.find((x) => x.id === p.targetId), name = p.spot || page?.title || "Recording"; return (
@@ -72,7 +72,7 @@ export function Recordings() {
 /** Pages gathered in an order: a song's motifs, a handbook's contents. */
 export function Pages({ slot, words, types, icon }: { slot: Slot; words: Words; /** Only pages of these types, by key */ types?: string[]; icon: string }) {
   const { root, s } = useWork(), { key, lookOf } = useWorld(), { list, order, nudge, addPage, save, remove } = usePicks(root.id, slot), [open, setOpen] = useState(false), drag = useSort(`pick-${slot}`, { drop: (h, o, w) => order(reorder(list.map((x) => x.id), h, o, w)) }), ids = types?.flatMap((k) => key(k)?.id ?? []);
-  const picker = <PagePicker open={open} onOpenChange={setOpen} title={words.add} filters={ids ? { type: ids } : {}} createAs={ids} exclude={[root.id, ...list.map((p) => p.targetId)]} onPick={(e) => addPage(e.id)} />, add = <Button look={list.length ? "secondary" : "primary"} onClick={() => setOpen(true)}><PlusIcon aria-hidden className="size-4" />{words.add}</Button>;
+  const picker = <PagePicker open={open} onOpenChange={setOpen} title={words.add} filters={ids ? { type: ids } : {}} createAs={ids} exclude={[root.id, ...list.map((p) => p.targetId)]} onPick={(e) => addPage(e.id)} />, add = <Button data-edits look={list.length ? "secondary" : "primary"} onClick={() => setOpen(true)}><PlusIcon aria-hidden className="size-4" />{words.add}</Button>;
   if (!list.length) return <><EmptyState icon={icon} title={words.title} action={add}>{words.empty}</EmptyState>{picker}</>;
   return (
     <><ol className="mb-4 grid grid-cols-1 gap-2">{list.map((p, i) => { const page = s.pages.find((x) => x.id === p.targetId), name = page?.title ?? "This page"; return (

@@ -52,7 +52,7 @@ export function TimesCard({ value, onChange, typeKey }: { value: Times; onChange
           </li>
         ))}
       </ol>}
-      <button type="button" onClick={() => setState("new")} className="mt-1 flex h-6 items-center gap-1 rounded-control text-faint transition-colors hover:text-text max-md:h-touch"><PlusIcon aria-hidden className="size-3" />Add a change</button>
+      <button data-edits type="button" onClick={() => setState("new")} className="mt-1 flex h-6 items-center gap-1 rounded-control text-faint transition-colors hover:text-text max-md:h-touch"><PlusIcon aria-hidden className="size-3" />Add a change</button>
       <Dialog open={open !== null} onOpenChange={(o) => { if (!o) setOpen(null); }} title={open ? names[open === "from" ? 0 : 1] : ""} footer={<Button look="primary" onClick={() => setOpen(null)}>Done</Button>}>
         {open && <WorldDateInput label="Date" value={value[open] ?? null} onChange={(d) => set({ [open]: d ?? undefined })} />}
       </Dialog>

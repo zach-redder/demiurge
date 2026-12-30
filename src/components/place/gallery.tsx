@@ -23,7 +23,7 @@ export function Gallery({ id, title, shots }: { id: string; title: string; shots
   const remove = (s: Shot) => { setOpen(null); void send({ op: "pick.remove", id: s.id }); toast({ title: "Taken out of the gallery", description: "The picture is still in the library.", action: { label: "Undo", onClick: () => void send({ op: "pick.restore", id: s.id }) } }); };
   return (
     <section aria-labelledby="gallery">
-      <div className="mb-4 flex items-center justify-between gap-3"><h2 id="gallery" className="font-display text-section font-semibold">Gallery</h2><Button size="sm" onClick={() => setAdding(true)}><PlusIcon aria-hidden className="size-4" />Add pictures</Button></div>
+      <div className="mb-4 flex items-center justify-between gap-3"><h2 id="gallery" className="font-display text-section font-semibold">Gallery</h2><Button data-edits size="sm" onClick={() => setAdding(true)}><PlusIcon aria-hidden className="size-4" />Add pictures</Button></div>
       {list.length ? (
         <ul className="grid grid-cols-2 gap-3 @split:grid-cols-4">{list.map((s, i) => (
           <li key={s.id}><button type="button" aria-label={`Open ${s.note || s.title || `picture ${i + 1}`}`} onClick={() => setOpen(s.id)} className="group block w-full overflow-hidden rounded-card border shadow-lit transition-colors hover:border-brass"><Picture id={s.file} alt="" className="aspect-square w-full object-cover" /></button></li>

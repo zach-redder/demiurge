@@ -29,7 +29,7 @@ export function LibraryGrid({ items, filters }: { items: LibraryItem[]; filters:
     router.refresh();
   };
   const link = async () => { if (!video) return; try { const r = await addVideo(video.url); if (r.id) { setVideo(null); router.refresh(); } else setVideo({ ...video, error: r.error ?? "" }); } catch (e) { setVideo({ ...video, error: messageOf(e) }); } };
-  const add = <><Button look="primary" loading={left > 0} onClick={() => input.current?.click()}><UploadSimpleIcon aria-hidden className="size-4" />{left ? `${left} to go` : "Upload files"}</Button><Button onClick={() => setVideo({ url: "", error: "" })}><VideoIcon aria-hidden className="size-4" />Add a video link</Button></>;
+  const add = <><Button data-edits look="primary" loading={left > 0} onClick={() => input.current?.click()}><UploadSimpleIcon aria-hidden className="size-4" />{left ? `${left} to go` : "Upload files"}</Button><Button data-edits onClick={() => setVideo({ url: "", error: "" })}><VideoIcon aria-hidden className="size-4" />Add a video link</Button></>;
   return (
     <div className={cx("grid gap-6 rounded-card", over && "outline-2 outline-offset-4 outline-brass")} onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); void send([...e.dataTransfer.files]); }}>
       <input ref={input} type="file" hidden multiple accept="image/png,image/jpeg,image/gif,image/webp,image/avif,audio/*" onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; void send(files); }} />

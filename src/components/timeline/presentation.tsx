@@ -4,6 +4,7 @@ import { CaretLeftIcon, CaretRightIcon, XIcon } from "@phosphor-icons/react/dist
 import { Dialog } from "radix-ui";
 import { useEffect, useState } from "react";
 import { IconButton } from "@/components/ui/button";
+import { returnFocus } from "@/components/ui/return-focus";
 import type { Panel } from "@/lib/slate";
 import { layPanel, useSize } from "./use-size";
 import { CardFace, type SlatePiece } from "./slate-card";
@@ -21,7 +22,7 @@ export function Presentation({ panels, meetings, start, onClose }: { panels: Pan
   return (
     <Dialog.Root open onOpenChange={(o) => { if (!o) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Content ref={ref} aria-describedby={undefined} className="fixed inset-0 z-50 overflow-y-auto bg-canvas outline-none"
+        <Dialog.Content ref={ref} {...returnFocus} aria-describedby={undefined} className="fixed inset-0 z-50 overflow-y-auto bg-canvas outline-none"
           onKeyDown={(e) => { const by = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, " ": 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key]; if (by && !(e.key === " " && e.target instanceof HTMLButtonElement)) { e.preventDefault(); go(by); } }}>
           <Dialog.Title className="sr-only">Release slate, {panel.title}</Dialog.Title>
           {size && <div key={panel.id} className="animate-crossing"><SlatePanel full panel={panel} meetings={meetings} sizes={size} line={size.upright ? null : layPanel(panel, size)} card={(p, left) => <CardFace still piece={p} left={left} />} /></div>}

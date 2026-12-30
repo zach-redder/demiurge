@@ -26,7 +26,7 @@ export function Write({ mode = "prose", binder, placeholder = "Write, or type [[
   const { s, root, kind, part, go, store } = useWork(), { typeOf, types } = useWorld(), { number } = useFacts(), kinds = partsIn[`piece:${kind}`] ?? [];
   const all = treeOf(s, root.id).slice(1).filter((p) => p.key !== null && (kinds.includes(p.key) || Object.values(partsIn).some((l) => l.includes(p.key!)))), now = all.find((p) => p.id === part) ?? all.find((p) => p.key === kinds.at(-1)) ?? all[0];
   useEffect(() => { if (now && now.id !== part) go({ part: now.id }); }, [now, part, go]);
-  if (!now) return <Desk><EmptyState icon="feather" title="A blank page" action={<Button look="primary" onClick={() => go({ part: store.add(kinds.at(-1)!, root.id) })}><PlusIcon aria-hidden className="size-4" />Add a {nounOf(types.find((t) => t.key === kinds.at(-1)))}</Button>}>{empty}</EmptyState></Desk>;
+  if (!now) return <Desk><EmptyState icon="feather" title="A blank page" action={<Button data-edits look="primary" onClick={() => go({ part: store.add(kinds.at(-1)!, root.id) })}><PlusIcon aria-hidden className="size-4" />Add a {nounOf(types.find((t) => t.key === kinds.at(-1)))}</Button>}>{empty}</EmptyState></Desk>;
   const i = all.indexOf(now), scene = now.key === "scene" || now.key === "episode", label = `Text of ${now.title || `this ${nounOf(typeOf(now.typeId))}`}`;
   return (
     <Desk leftName={binder} left={(close) => <Binder label={binder} onOpen={close} />} right={<PartCard part={now} times={scene} beats={scene} summary={scene ? "What happens" : "What this holds"} />}>
@@ -92,13 +92,13 @@ export function Board({ columns, cards }: { columns: string; cards: string }) {
     <li key={p?.id ?? "loose"} {...(p ? side.row(p.id) : {})} className="sortable relative w-list shrink-0 self-start rounded-card bg-canvas">
       <div className="mb-2 flex items-center gap-1" onKeyDown={p ? keys(p) : undefined}>{p ? <><div className="min-w-0 grow pl-2"><PartTitle part={p} className="text-ui font-semibold" /></div><span className="text-ui-xs tabular-nums text-faint">{wordsIn(s, p.id).toLocaleString()}</span><PartMenu part={p} /></> : <h2 className="flex h-control items-center text-ui font-semibold text-muted">Not in a {colName}</h2>}</div>
       <ol className="grid gap-2">{list.map(card)}</ol>
-      <div {...(p ? sort.into(p.id) : {})} className="sortable relative mt-2 rounded-control"><Button size="sm" look="quiet" onClick={() => store.add(cards, p?.id ?? root.id)}><PlusIcon aria-hidden className="size-4" />Add a {cardName}</Button></div>
+      <div {...(p ? sort.into(p.id) : {})} className="sortable relative mt-2 rounded-control"><Button data-edits size="sm" look="quiet" onClick={() => store.add(cards, p?.id ?? root.id)}><PlusIcon aria-hidden className="size-4" />Add a {cardName}</Button></div>
     </li>
   );
   return (
     <ol tabIndex={0} aria-label="Outline board" className="flex gap-4 overflow-x-auto pb-8">
       {loose.length > 0 && column(null, loose)}{cols.map((c) => column(c, childrenOf(s, c.id, cards)))}
-      <li className="shrink-0"><Button look="quiet" onClick={() => store.add(columns, root.id)}><PlusIcon aria-hidden className="size-4" />Add a {colName}</Button></li>
+      <li className="shrink-0"><Button data-edits look="quiet" onClick={() => store.add(columns, root.id)}><PlusIcon aria-hidden className="size-4" />Add a {colName}</Button></li>
     </ol>
   );
 }

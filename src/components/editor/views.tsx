@@ -51,7 +51,7 @@ export function GalleryView({ node, updateAttributes, editor, selected }: ReactN
           </li>
         ))}
       </ul>
-      {editor.isEditable && <Button size="sm" look="quiet" className="mt-2 font-ui" onClick={() => tools.media("image", true, (more) => updateAttributes({ assetIds: [...new Set([...ids, ...more])] }))}><PlusIcon aria-hidden className="size-4" />Add pictures</Button>}
+      {editor.isEditable && <Button data-edits size="sm" look="quiet" className="mt-2 font-ui" onClick={() => tools.media("image", true, (more) => updateAttributes({ assetIds: [...new Set([...ids, ...more])] }))}><PlusIcon aria-hidden className="size-4" />Add pictures</Button>}
     </NodeViewWrapper>
   );
 }

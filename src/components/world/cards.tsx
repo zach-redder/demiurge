@@ -28,5 +28,5 @@ export function NewButtons({ section }: { section: string }) {
   const { types } = useWorld(), { newPage } = useShell(), mine = types.filter((t) => t.section === section && standsAlone(t) && t.key !== "inbox");
   const [first] = mine;
   if (!first) return null;
-  return <Button look="primary" className="font-ui" onClick={() => newPage({ typeId: first.id })}><PlusIcon aria-hidden className="size-4" />{mine.length === 1 ? `New ${first.name.toLowerCase()}` : "New page"}</Button>;
+  return <Button data-edits look="primary" className="font-ui" onClick={() => newPage({ typeId: first.id })}><PlusIcon aria-hidden className="size-4" />{mine.length === 1 ? `New ${first.name.toLowerCase()}` : "New page"}</Button>;
 }

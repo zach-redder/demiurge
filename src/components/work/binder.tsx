@@ -60,7 +60,7 @@ export function Binder({ label, counts = true, onOpen }: { label: string; counts
   return (
     <nav aria-label={label} className="grid content-start gap-2">
       {top.length ? <ol>{top.map((p) => row(p, 0))}</ol> : <p className="flex items-center gap-2 px-2 text-ui-sm text-muted"><Icon name={icon} />Nothing here yet.</p>}
-      <div className="flex flex-wrap gap-1">{kinds.map((k) => <Button key={k} size="sm" look="quiet" onClick={() => add(k, homeFor(k))}><PlusIcon aria-hidden className="size-4" />{nameOf(k).replace(/^./, (c) => c.toUpperCase())}</Button>)}</div>
+      <div className="flex flex-wrap gap-1">{kinds.map((k) => <Button data-edits key={k} size="sm" look="quiet" onClick={() => add(k, homeFor(k))}><PlusIcon aria-hidden className="size-4" />{nameOf(k).replace(/^./, (c) => c.toUpperCase())}</Button>)}</div>
     </nav>
   );
 }

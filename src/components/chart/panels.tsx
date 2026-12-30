@@ -73,7 +73,7 @@ function SymbolPanel({ v, set, kind, files }: { v: Symbol; set: (p: Partial<Symb
     <>
       <SearchInput aria-label="Find a symbol" placeholder="Find a symbol" value={q} onChange={(e) => setQ(e.target.value)} />
       <div role="group" aria-label="Symbols" tabIndex={0} className="relative grid max-h-menu grid-cols-6 gap-1 overflow-y-auto max-md:grid-cols-5">{list.map(([k, s]) => <button key={k} type="button" aria-label={s.label} title={s.label} aria-pressed={!v.file && v.symbol === k} onClick={() => set({ symbol: k, file: null })} className={cell}><svg aria-hidden viewBox="-26 -26 52 52" className="size-full"><SymbolMark name={k} ink={v.file ? "chalk" : v.ink} /></svg></button>)}{!list.length && <p className="col-span-full text-ui-sm text-muted">No symbol has that name.</p>}</div>
-      <div><h3 className="mb-2 text-ui-sm font-medium">Your own</h3><div className="flex flex-wrap gap-1">{own.map((f) => <button key={f} type="button" aria-label="Your own symbol" aria-pressed={v.file === f} onClick={() => set({ file: f })} className={cx(cell, "size-12")}><Picture id={f} alt="" className="size-full object-contain" /></button>)}<Button size="sm" look="quiet" onClick={() => setOpen(true)}><PlusIcon aria-hidden className="size-4" />Use a picture</Button></div></div>
+      <div><h3 className="mb-2 text-ui-sm font-medium">Your own</h3><div className="flex flex-wrap gap-1">{own.map((f) => <button key={f} type="button" aria-label="Your own symbol" aria-pressed={v.file === f} onClick={() => set({ file: f })} className={cx(cell, "size-12")}><Picture id={f} alt="" className="size-full object-contain" /></button>)}<Button data-edits size="sm" look="quiet" onClick={() => setOpen(true)}><PlusIcon aria-hidden className="size-4" />Use a picture</Button></div></div>
       <MediaPicker open={open} onOpenChange={setOpen} kind="image" onPick={([file]) => set({ file })} />
       {!v.file && <InkInput label="Color" value={v.ink} onChange={(ink) => set({ ink })} />}
       <Range label="Size" value={v.size} min={10} max={300} step={1} onChange={(size) => set({ size })} />
@@ -139,7 +139,7 @@ export function LayersPanel({ d, change, active, setActive, sel, choose, pins }:
       )}
     </li>
   );
-  return <><ol className="grid grid-cols-1 gap-2">{top.map(row)}</ol><Button size="sm" onClick={() => change((x) => { const [next] = addLayer(x, "New layer"); return next; })}><PlusIcon aria-hidden className="size-4" />Add a layer</Button><p className="text-ui-xs text-muted">The top of the list is the top of the map. New things go to the layer that suits them, unless you choose one.</p></>;
+  return <><ol className="grid grid-cols-1 gap-2">{top.map(row)}</ol><Button data-edits size="sm" onClick={() => change((x) => { const [next] = addLayer(x, "New layer"); return next; })}><PlusIcon aria-hidden className="size-4" />Add a layer</Button><p className="text-ui-xs text-muted">The top of the list is the top of the map. New things go to the layer that suits them, unless you choose one.</p></>;
 }
 
 export function MapPanel({ d, change, onGround, snap, setSnap }: { d: Drawing; change: (f: (d: Drawing) => Drawing, run?: string) => void; onGround: () => void; snap: boolean; setSnap: (on: boolean) => void }) {

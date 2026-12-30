@@ -204,7 +204,7 @@ export function AssistantPanel({ tab, onTab, onClose }: { tab: AssistantTab; onT
   const pad = (node: ReactNode) => <div className="px-4 pb-8">{node}</div>;
   return (
     <section aria-label="Assistant" className="relative">
-      <IconButton label="Close the assistant" className="absolute right-2 top-0 z-10" onClick={onClose}><XIcon /></IconButton>
+      <IconButton label="Close the assistant" className="absolute right-2 top-0 z-10 max-lg:hidden" onClick={onClose}><XIcon /></IconButton>
       <Tabs label="Assistant" value={tab} onValueChange={(v) => onTab(v as AssistantTab)} tabs={[{ value: "notes", label: "Notes", content: pad(<NotesTab />) }, { value: "ask", label: "Ask", content: pad(<AskTab />) }, { value: "ideas", label: "Ideas", content: pad(<IdeasTab />) }]} />
     </section>
   );

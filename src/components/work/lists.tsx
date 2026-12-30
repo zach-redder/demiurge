@@ -10,7 +10,7 @@ import { Pictures } from "./picks";
 
 function Adder({ label, onAdd }: { label: string; onAdd: (text: string) => void }) {
   const [text, setText] = useState("");
-  return <form className="flex max-w-measure gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { onAdd(text.trim()); setText(""); } }}><Input aria-label={label} placeholder={label} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} /><Button type="submit" disabled={!text.trim()}><PlusIcon aria-hidden className="size-4" />Add</Button></form>;
+  return <form className="flex max-w-measure gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { onAdd(text.trim()); setText(""); } }}><Input aria-label={label} placeholder={label} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} /><Button data-edits type="submit" disabled={!text.trim()}><PlusIcon aria-hidden className="size-4" />Add</Button></form>;
 }
 /** Every title being weighed, the one that won, and pictures to go with it. */
 export function TitlesAndThumbnails() {

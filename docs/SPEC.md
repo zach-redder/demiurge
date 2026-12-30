@@ -561,11 +561,15 @@ Rich world pages and the 2D map maker.
 
 The world assistant, sharing, and a pass over everything for speed and feel.
 
-- [ ] Ask your world, consistency check, summaries, proposals
-- [ ] Presentation mode everywhere (share links are deferred: no collaborators for now)
-- [ ] Nightly backups verified by a test restore
-- [ ] Performance pass (page loads, editor with long manuscripts, map with thousands of objects)
-- [ ] Accessibility pass (keyboard, focus, contrast, reduced motion)
+- [x] Ask your world, consistency check, summaries, proposals
+- [x] Presentation mode everywhere (share links are deferred: no collaborators for now)
+- [x] Nightly backups verified by a test restore (the restore is proven; the nightly run itself still has to be seen working once the site is hosted)
+- [x] Performance pass (page loads, editor with long manuscripts, map with thousands of objects)
+- [x] Accessibility pass (keyboard, focus, contrast, reduced motion)
+
+* [x] An editor inside the pages: spelling, continuity, cuts and explained-already notes, off while drafting
+* [x] Names in the manner of the ones already given, or from the world's own languages
+* [x] Questions, openings and pages that have never met, to start the owner thinking
 
 ### Later: the public Archive
 

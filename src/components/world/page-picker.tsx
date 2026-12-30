@@ -4,6 +4,7 @@ import { Command } from "cmdk";
 import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react/dist/ssr";
 import { Dialog as RDialog } from "radix-ui";
 import { useEffect, useState } from "react";
+import { returnFocus } from "@/components/ui/return-focus";
 import { cx } from "@/components/ui/cx";
 import { Icon } from "@/components/ui/icon";
 import { dialogBox } from "@/components/ui/overlays";
@@ -55,7 +56,7 @@ export function PagePicker({ open, onOpenChange, title, onPick, filters = {}, ex
     <RDialog.Root open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) { setQ(""); setChoosing(false); } }}>
       <RDialog.Portal>
         <RDialog.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
-        <RDialog.Content aria-describedby={undefined} className={cx(dialogBox, "max-w-palette overflow-hidden")}>
+        <RDialog.Content {...returnFocus} aria-describedby={undefined} className={cx(dialogBox, "max-w-palette overflow-hidden")}>
           <RDialog.Title className="px-4 pt-4 text-ui-sm font-medium">{choosing ? `What is “${name}”?` : title}</RDialog.Title>
           <Command label={title} shouldFilter={choosing} loop>
             {!choosing && (

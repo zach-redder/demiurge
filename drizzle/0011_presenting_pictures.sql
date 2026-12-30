@@ -21,6 +21,7 @@ WITH RECURSIVE
 SELECT id FROM gone
 UNION
 -- Pictures and sounds placed only on hidden pages or in secret facts, or not placed at all but showing something hidden.
+-- Any link to or from something hidden counts towards hiding; only a real placement on a page anyone may see counts against it.
 -- Being placed is a row in asset_uses, a gallery, a link in a text, or a fact. A credit isn't: naming who drew it must not show it.
 SELECT u.asset FROM (
   SELECT a.entry_id AS asset, u.entry_id AS page, false AS secret FROM public.assets a JOIN public.asset_uses u ON u.asset_id = a.id
@@ -28,6 +29,7 @@ SELECT u.asset FROM (
     LEFT JOIN public.type_fields f ON f.id = l.field_id WHERE l.relation_type_id NOT IN (SELECT id FROM public.relation_types WHERE key = 'worked_on')
   UNION ALL SELECT a.entry_id, e.id, f.secret FROM public.type_fields f JOIN public.entries e ON e.type_id = f.type_id JOIN public.assets a ON a.id::text = e.fields->>f.id::text WHERE f.kind = 'image'
   UNION ALL SELECT a.entry_id, l.target_id, true FROM public.assets a JOIN public.links l ON l.source_id = a.entry_id AND l.deleted_at IS NULL WHERE l.target_id IN (SELECT id FROM gone)
+  UNION ALL SELECT a.entry_id, l.source_id, true FROM public.assets a JOIN public.links l ON l.target_id = a.entry_id AND l.deleted_at IS NULL WHERE l.source_id IN (SELECT id FROM gone)
 ) u JOIN public.entries e ON e.id = u.page
-WHERE e.deleted_at IS NULL OR e.id IN (SELECT id FROM gone)
+WHERE e.deleted_at IS NULL OR u.secret OR e.id IN (SELECT id FROM gone)
 GROUP BY u.asset HAVING bool_and(u.secret OR u.page IN (SELECT id FROM gone));

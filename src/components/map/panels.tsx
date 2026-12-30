@@ -28,11 +28,11 @@ export function Layers() {
       <div className="grid gap-1 pb-4">{[...used].filter(([id]) => kinds.has(id)).sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => box(typeLayer(id), name))}{!used.size && <p className="text-ui-sm text-muted">Each kind of thing on the map gets a layer here.</p>}</div>
       <Group title="Path styles" open>
         <div className="grid gap-1">{s.styles.map((x) => <div key={x.id} className="flex items-center gap-2"><div className="min-w-0 grow">{box(styleLayer(x.id), x.name)}</div><PathSample look={x} /><IconButton label={`Edit the style ${x.name}`} className="size-8 max-md:size-touch" onClick={() => setStyle(x)}><PencilSimpleIcon /></IconButton></div>)}</div>
-        <Button size="sm" className="justify-self-start" onClick={() => setStyle("new")}><PlusIcon aria-hidden className="size-4" />New style</Button>
+        <Button data-edits size="sm" className="justify-self-start" onClick={() => setStyle("new")}><PlusIcon aria-hidden className="size-4" />New style</Button>
       </Group>
       <Group title="Your layers" open>
         {s.layers.length > 0 && <div className="grid gap-1">{s.layers.map((l) => <div key={l.id} className="flex items-center gap-1"><div className="min-w-0 grow">{box(ownLayer(l.id), l.name)}</div><IconButton label={`Rename the layer ${l.name}`} className="size-8 max-md:size-touch" onClick={() => setNaming(l)}><PencilSimpleIcon /></IconButton><IconButton label={`Remove the layer ${l.name}`} className="size-8 max-md:size-touch" onClick={() => store.do({ op: "layer.remove", id: l.id })}><TrashIcon /></IconButton></div>)}</div>}
-        <Button size="sm" className="justify-self-start" onClick={() => setNaming("new")}><PlusIcon aria-hidden className="size-4" />New layer</Button>
+        <Button data-edits size="sm" className="justify-self-start" onClick={() => setNaming("new")}><PlusIcon aria-hidden className="size-4" />New layer</Button>
       </Group>
       <Group title="Travel, events and guides" open><div className="grid gap-1">{box(JOURNEYS, "Journeys")}{box(LINES, "Lines")}{box(EVENTS, "Events")}{box(GUIDES, "Guides")}</div></Group>
       {s.ships.length > 0 && <Group title="Ships" open>
@@ -53,7 +53,7 @@ export function Views() {
   return (
     <div className="grid gap-4">
       <RadioGroup label="View" value={viewId ?? "open"} onValueChange={(v) => open(v === "open" ? null : v)} options={[{ value: "open", label: "The whole map" }, ...s.views.map((v) => ({ value: v.id, label: v.name }))]} />
-      <Button size="sm" className="justify-self-start" onClick={() => setNaming("new")}><PlusIcon aria-hidden className="size-4" />Save what shows as a view</Button>
+      <Button data-edits size="sm" className="justify-self-start" onClick={() => setNaming("new")}><PlusIcon aria-hidden className="size-4" />Save what shows as a view</Button>
       {now ? (
         <div className="grid gap-4 border-t pt-4">
           <p className="text-ui-sm text-muted">Changes to layers, hidden things and names are kept with {now.name}.{own > 0 && ` ${own === 1 ? "1 thing shows" : `${own} things show`} only here.`} While you build, choose something to hide it, rename it or make it show only here.</p>
@@ -91,7 +91,7 @@ export function Guides() {
           </div>
         </details>
       ))}
-      <Button size="sm" className="justify-self-start" onClick={add}><PlusIcon aria-hidden className="size-4" />New guide</Button>
+      <Button data-edits size="sm" className="justify-self-start" onClick={add}><PlusIcon aria-hidden className="size-4" />New guide</Button>
     </div>
   );
 }
