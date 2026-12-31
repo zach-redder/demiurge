@@ -2,7 +2,7 @@
 
 Visual references for how parts of the site should look and behave. Never served by the app.
 
-Do not import, seed or copy any content from these files into the database. The owner adds his world himself. Use made-up sample data for tests and demos.
+Do not import, seed or copy any content from these files into the database unless the owner asks. He did once, on 2026-12-31. Use made-up sample data for tests and demos.
 
 | File | Used in | What it is |
 | --- | --- | --- |

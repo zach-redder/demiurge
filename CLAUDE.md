@@ -10,7 +10,7 @@ Record every significant decision in docs/DECISIONS.md (date, decision, why).
 - Autosave everywhere; every content save writes a revision; deletes go to trash.
 - Dark theme from the design tokens only. No new colors, fonts or spacing values outside the tokens.
 - Animations 150-250 ms, never blocking input; respect reduced motion.
-- Never put the owner's world into the database: no imports, seeds or copying from references/. He adds his world himself. Tests and demos use made-up sample data.
+- Never put the owner's world into the database unless he asks for it (he did once, on 2026-12-31). No seeds or copying from references/ otherwise. Tests and demos use made-up sample data.
 
 ## Workflow
 - Work on one milestone at a time. Plan first and wait for approval.
