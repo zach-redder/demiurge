@@ -85,3 +85,6 @@ Record every significant decision: date, decision, why. Newest first.
 | 2026-12-30 | Nightly backups run as a private scheduled function on Vercel, not a public address with a password | Nothing on the internet can start it, and there is no secret to keep |
 | 2026-12-30 | Every backup is read back and compared before the oldest is deleted; the newest 30 stay. A restore only fills an empty database, all or nothing | A backup nobody has read may not be one, and restoring must never cost work |
 | 2026-12-30 | Closing any dialog returns the keyboard to where it was | Radix does this only for dialogs with their own button, and most of ours open from a shortcut or a menu |
+| 2026-12-30 | Hosted on Vercel at demiurge-five.vercel.app, publishing main. Preview deployments are off | Previews would need their own database; without one they could only fail or touch the real world |
+| 2026-12-30 | The database is Neon and files are in a private Vercel Blob store, both in the same region as the site and both for production only | Fast, on free plans, and nothing local can reach the real world by accident |
+| 2026-12-30 | Sign-in emails go only from the hosted site. On this computer the link is always printed | Keys for the hosted site can sit in .env without changing local sign-in |

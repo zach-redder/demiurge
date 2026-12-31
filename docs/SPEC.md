@@ -563,7 +563,7 @@ The world assistant, sharing, and a pass over everything for speed and feel.
 
 - [x] Ask your world, consistency check, summaries, proposals
 - [x] Presentation mode everywhere (share links are deferred: no collaborators for now)
-- [x] Nightly backups verified by a test restore (the restore is proven; the nightly run itself still has to be seen working once the site is hosted)
+- [x] Nightly backups verified by a test restore (the scheduled job was run once by hand on the hosted site and stored a backup)
 - [x] Performance pass (page loads, editor with long manuscripts, map with thousands of objects)
 - [x] Accessibility pass (keyboard, focus, contrast, reduced motion)
 
