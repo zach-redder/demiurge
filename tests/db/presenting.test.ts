@@ -79,6 +79,10 @@ describe("what a presentation can see", () => {
   });
 });
 
+it("keeps a board's notes hidden after it became another kind of page", async () => {
+  const note = { cards: [{ id: "1", t: "note" as const, at: [0, 0] as [number, number], w: 200, text: "TURNED-SECRET", accent: null }], lines: [] }, turned = await make("term", "TURNED-SECRET", { board: note }), emptied = await make("term", "Once a board", { board: { cards: [], lines: [] } });
+  expect(await getEntry(seen, turned)).toBeFalsy(); expect((await everything()).match(/TURNED-SECRET/g) ?? []).toEqual([]); expect(await getEntry(seen, emptied)).toMatchObject({ title: "Once a board" });
+});
 it("shows covers, but no idea board and not where the writing stopped", async () => {
   const pages = await Promise.all(["Seen cover", "Hidden cover"].map(async (n) => { const id = await make("asset", n); return (await t.db.insert(assets).values({ entryId: id, kind: "image", path: "assets/x.png" }).returning())[0]; })), cover = (i: number) => ({ id: pages[i].id, y: 50, tint: "#d0a070" });
   const [open, other] = [await make("world", "Ossa"), await make("world", "Vail")]; await saveEntry(t.db, open, 1, { cover: cover(0), body: says(words("Sand.")) }); await saveEntry(t.db, other, 1, { cover: cover(1) }); await setLinkField(t.db, reveal, (await getEntry(t.db, reveal))!.version, field("reveal", "hides"), [villain, pages[1].entryId]);

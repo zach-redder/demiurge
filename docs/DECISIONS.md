@@ -97,3 +97,4 @@ Record every significant decision: date, decision, why. Newest first.
 | 2026-12-31 | Idea boards are never shown to an audience, like the Inbox | They hold guesses and spoilers |
 | 2026-12-31 | Maps and boards share one piece of code for saving, unsaved work and changes from another tab | Work must be equally safe in both, and one copy is easier to keep right |
 | 2026-12-31 | Cards grow into pages with React's view transitions, 250 ms, off under reduced motion | The browser does the work, clicks are never blocked, and older browsers just open the page |
+| 2026-12-31 | Any page holding a board with something on it is hidden from an audience, also after a merge or a change of type. Emptying the board shows the page again | A board's notes are part of the page's searchable text, so hiding only pages of the board type could show guesses |
