@@ -12,13 +12,15 @@ function random(seed: number) {
   };
 }
 
-/** Faint and still. Only for home, sign-in and empty states, never behind reading or writing. */
-export function Starfield({ className, seed = 7, count = 110 }: { className?: string; seed?: number; count?: number }) {
+/** Openings put words here; a star between letters reads as punctuation */
+const opening = (x: number, y: number) => x > 100 && x < 620 && y > 150 && y < 420;
+/** Faint and still. Only for home, sign-in, empty states and the far edges of focus mode, never behind words. */
+export function Starfield({ className, seed = 7, count = 110, clear = opening }: { className?: string; seed?: number; count?: number; /** Where no star may be */ clear?: (x: number, y: number) => boolean }) {
   const r = random(seed);
   const stars = Array.from({ length: count }, () => {
     const depth = r();
     return { x: (r() * 1200).toFixed(1), y: (r() * 600).toFixed(1), size: (0.4 + depth ** 4 * 1.2).toFixed(2), light: (0.15 + depth ** 2 * 0.6).toFixed(2), near: depth > 0.95 };
-  }).filter((s) => !(+s.x > 100 && +s.x < 620 && +s.y > 150 && +s.y < 420)); // Openings put words here; a star between letters reads as punctuation
+  }).filter((s) => !clear(+s.x, +s.y));
   return (
     <svg aria-hidden viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" className={cx("pointer-events-none absolute inset-0 size-full text-text max-md:opacity-40", className)}>
       <radialGradient id={`star-${seed}`}><stop stopColor="var(--color-pale)" stopOpacity="0.5" /><stop offset="1" stopColor="var(--color-pale)" stopOpacity="0" /></radialGradient>
@@ -38,3 +40,6 @@ export const Sky = ({ className, ...stars }: { className?: string; seed?: number
     <Starfield {...stars} />
   </div>
 );
+
+/** The sky at the far left and right of a page of words. */
+export const EdgeSky = () => <div aria-hidden className="edges pointer-events-none fixed inset-0 -z-10 animate-fade-in max-lg:hidden print:hidden"><Starfield seed={23} count={260} clear={(x) => x > 230 && x < 970} /></div>;

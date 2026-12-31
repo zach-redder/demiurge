@@ -14,7 +14,7 @@ const saves = {
 export function SaveIndicator({ state }: { state: SaveState }) {
   const { text, Glyph, cls } = saves[state];
   return (
-    <span role="status" className={cx("inline-flex items-center gap-1 text-ui-xs", cls)}>
+    <span role="status" data-problem={(state !== "saved" && state !== "saving") || undefined} className={cx("inline-flex items-center gap-1 text-ui-xs", cls)}>
       <Glyph aria-hidden className={cx("size-4", state === "saving" && "animate-turn motion-reduce:animate-none")} />
       {text}
     </span>

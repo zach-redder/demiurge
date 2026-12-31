@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftIcon, ArrowsInIcon, ArrowsOutIcon, DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeftIcon, ArrowsOutIcon, DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { keptWork, usePresenting } from "@/components/world/presenting";
 import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
@@ -13,6 +13,7 @@ import { Tooltip } from "@/components/ui/overlays";
 import { useToast } from "@/components/ui/toast";
 import { Field, Input } from "@/components/ui/inputs";
 import { useShell, useWorld } from "@/components/world/context";
+import { ListenButton } from "@/components/world/listen";
 import { ExportDialog } from "@/components/world/export-dialog";
 import { childrenOf, treeOf } from "@/lib/work-state";
 import { WorkStore } from "@/lib/work-store";
@@ -65,7 +66,7 @@ export function Workspace({ data, start }: { data: WorkData; start: Start }) {
             </>}
             {focus && <h1 className="sr-only">{root.title || "Untitled"}</h1>}
             {!focus && !look && <Tooltip label="Export"><IconButton label="Export" className="ml-auto" onClick={() => setTaking(true)}><DownloadSimpleIcon /></IconButton></Tooltip>}
-            {!look && <Tooltip label={focus ? "Leave focus" : "Focus"} keys="Ctrl Shift F"><IconButton label={focus ? "Leave focus" : "Focus on the text"} aria-pressed={focus} className={focus ? "ml-auto" : "max-md:hidden"} onClick={() => setFocus(!focus)}>{focus ? <ArrowsInIcon /> : <ArrowsOutIcon />}</IconButton></Tooltip>}
+            {!look && !focus && <><ListenButton /><Tooltip label="Focus" keys="F9"><IconButton label="Focus on the text" onClick={() => setFocus(true)}><ArrowsOutIcon /></IconButton></Tooltip></>}
           </header>
           {view.show()}
         </div>

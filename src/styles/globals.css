@@ -33,6 +33,10 @@
 /* Controls that only change things have no place in front of an audience. */
 [data-presenting] [data-edits] { display: none; }
 
+/* What little focus mode keeps on screen gives way to typing. A saving problem never does. */
+.quietly { transition: opacity var(--t-page) var(--ease-settle); }
+.quietly[data-quiet]:not(:focus-visible, :has([data-problem])) { opacity: 0; }
+
 /* Outside the layers so a control's own shadow never hides the focus glow. */
 :focus-visible:not(.outline-none) { box-shadow: var(--shadow-focus); }
 
@@ -42,6 +46,14 @@
     radial-gradient(ellipse 60% 80% at 78% 30%, var(--color-dusk), transparent 72%),
     radial-gradient(ellipse 50% 70% at 12% 8%, var(--color-tide), transparent 70%),
     radial-gradient(ellipse 40% 40% at 60% 90%, color-mix(in srgb, var(--color-dusk) 60%, transparent), transparent 72%);
+}
+
+/* Focus mode's sky: night at both edges, gone well before the words begin. */
+@utility edges {
+  background:
+    radial-gradient(ellipse 22% 70% at 0% 40%, color-mix(in srgb, var(--color-dusk) 64%, transparent), transparent 100%),
+    radial-gradient(ellipse 22% 70% at 100% 60%, color-mix(in srgb, var(--color-tide) 72%, transparent), transparent 100%);
+  mask-image: linear-gradient(90deg, black, transparent 22%, transparent 78%, black);
 }
 
 /* A phase's own sky, colored by its accent. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { CodeIcon, FlagIcon, LinkIcon, LinkBreakIcon, SparkleIcon, TextBIcon, TextItalicIcon, TextStrikethroughIcon } from "@phosphor-icons/react/dist/ssr";
+import { CodeIcon, FlagIcon, LinkIcon, LinkBreakIcon, SparkleIcon, SpeakerHighIcon, TextBIcon, TextItalicIcon, TextStrikethroughIcon } from "@phosphor-icons/react/dist/ssr";
 import { usePresenting } from "@/components/world/presenting";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
@@ -15,7 +15,9 @@ import { Dialog, floating } from "@/components/ui/overlays";
 import { useToast } from "@/components/ui/toast";
 import { TextNotes, type AboutText } from "@/components/assistant/text-notes";
 import { useAssistantMaybe } from "@/components/assistant/context";
+import { useShell } from "@/components/world/context";
 import { BriefPreview } from "@/components/world/entry-link";
+import { listen, offer } from "@/components/world/listen";
 import { MediaPicker } from "@/components/world/media-picker";
 import { PagePicker } from "@/components/world/page-picker";
 import { getBrief } from "@/components/world/use-brief";
@@ -30,6 +32,7 @@ import { Notes } from "./notes";
 import { asScript, ScriptKeys, type ScriptStorage } from "./script";
 import { Suggestions } from "./suggest";
 import { ToolsContext, type Tools } from "./tools";
+import { centre, writing, writingKey } from "./writing";
 
 export type { Editor };
 type Props = {
@@ -95,6 +98,18 @@ export function RichText({ value, label, editable: may = true, placeholder, clas
     onReady?.(editor);
     return () => { if (editor) kept.current = editor.getJSON(); onReady?.(null); };
   }, [editor, onReady]);
+  // Anything the assistant may read can be read aloud too.
+  const heard = useRef(about); useEffect(() => { heard.current = about; });
+  useEffect(() => (editor && about?.id ? offer(editor, () => heard.current?.title() ?? "") : undefined), [editor, about?.id]);
+  const { focus, setFocus } = useShell(), leave = useRef(setFocus); useEffect(() => { leave.current = setFocus; });
+  useEffect(() => {
+    if (!editor || !editable || !focus) return;
+    editor.registerPlugin(writing(() => leave.current(false)), (mine, others) => [mine, ...others]); const { view } = editor;
+    // On a phone this would throw the keyboard over half the text before anyone asked for it.
+    if (matchMedia("(pointer: fine)").matches && !document.activeElement?.closest(".tiptap")) view.focus();
+    if (view.hasFocus()) centre(view);
+    return () => { if (editor.isDestroyed) return; editor.unregisterPlugin(writingKey); if (view.hasFocus()) requestAnimationFrame(() => { if (!editor.isDestroyed) centre(view); }); };
+  }, [editor, editable, focus]);
   // The cast can change while a script is open.
   useEffect(() => { const e = self.current; if (script && e) (e.storage as unknown as { scriptKeys: ScriptStorage }).scriptKeys.names = names ?? null; }, [editor, script, names]);
 
@@ -154,6 +169,7 @@ function Toolbar({ editor, onFlag, checks }: { editor: Editor; onFlag: Props["on
             {mark("Code", on.code, () => editor.chain().focus().toggleCode().run(), <CodeIcon />)}
             {on.link ? mark("Remove the link", true, () => editor.chain().focus().extendMarkRange("link").unsetLink().run(), <LinkBreakIcon />) : mark("Link to a web page", false, () => setLinking(""), <LinkIcon />)}
             {onFlag && mark("Flag", false, flag, <FlagIcon />)}
+            {checks && mark("Read aloud from here", false, () => listen(editor), <SpeakerHighIcon />)}
             {checks && assistant?.s.editing && assistant.s.status?.ready && !assistant.s.job && mark("Read this closely", false, check, <SparkleIcon />)}
           </>
         )}

@@ -31,9 +31,9 @@ export function Write({ mode = "prose", binder, placeholder = "Write, or type [[
   return (
     <Desk leftName={binder} left={(close) => <Binder label={binder} onOpen={close} />} right={<PartCard part={now} times={scene} beats={scene} summary={scene ? "What happens" : "What this holds"} />}>
       {!(mode !== "prose" && now.key === "episode") && <PartNotice id={now.id} />}
-      <header className="mb-6 flex items-start gap-3"><div className="min-w-0 grow"><PartTitle part={now} /></div><PartMenu part={now} /></header>
+      <header className="mb-6 flex items-start gap-3"><div className="min-w-0 grow"><PartTitle part={now} /></div><div data-aids><PartMenu part={now} /></div></header>
       {mode !== "prose" && now.key === "episode" ? <ScriptText key={now.id} part={now} mode={mode} label={label} /> : <PartText key={now.id} id={now.id} label={label} placeholder={placeholder} className="max-w-measure" />}
-      <footer className="mt-12 flex max-w-measure flex-wrap items-end justify-between gap-4 border-t pt-4">
+      <footer data-aids className="mt-12 flex max-w-measure flex-wrap items-end justify-between gap-4 border-t pt-4">
         <div className="w-menu"><Target words={wordsIn(s, now.id)} target={number(now, "word_target")} /></div>
         <div className="flex gap-2">{all[i - 1] && <Button size="sm" look="quiet" onClick={() => go({ part: all[i - 1].id })}>Previous</Button>}{all[i + 1] && <Button size="sm" look="quiet" onClick={() => go({ part: all[i + 1].id })}>Next</Button>}</div>
       </footer>

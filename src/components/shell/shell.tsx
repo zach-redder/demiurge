@@ -1,10 +1,11 @@
 "use client";
 
-import { EyeSlashIcon, FeatherIcon, PencilLineIcon, SparkleIcon, ListIcon, MagnifyingGlassIcon, SidebarIcon, SidebarSimpleIcon, SignOutIcon } from "@phosphor-icons/react/dist/ssr";
+import { ArrowsInIcon, EyeSlashIcon, FeatherIcon, PencilLineIcon, SparkleIcon, ListIcon, MagnifyingGlassIcon, SidebarIcon, SidebarSimpleIcon, SignOutIcon } from "@phosphor-icons/react/dist/ssr";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AssistantPanel, type AssistantTab } from "@/components/assistant/panel";
 import { useAssistant } from "@/components/assistant/context";
+import { EdgeSky } from "@/components/ui/atmosphere";
 import { Button, IconButton, Kbd } from "@/components/ui/button";
 import type { PaletteAction } from "@/components/ui/command-palette";
 import { OfflineBanner } from "@/components/ui/feedback";
@@ -13,10 +14,12 @@ import { Drawer, Tooltip } from "@/components/ui/overlays";
 import { Beside } from "@/components/world/beside";
 import { CaptureDialog } from "@/components/world/capture";
 import { ShellContext, useWorld, type AsideTab } from "@/components/world/context";
+import { listen, listenOrPause, Player } from "@/components/world/listen";
 import { NewPageDialog } from "@/components/world/new-page";
 import { Palette } from "@/components/world/palette";
 import { followPresenting, present, usePresenting } from "@/components/world/presenting";
 import { useToast } from "@/components/ui/toast";
+import { popupOpen } from "@/components/ui/popup-open";
 import { wide } from "@/components/ui/wide";
 import { toParams } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
@@ -93,6 +96,24 @@ const noPage: AsideTab[] = [
   { value: "outline", label: "Outline", content: note("Open a page to jump between its headings.") },
 ];
 
+/** Only pages with a text can be written on in peace. */
+const hasText = (path: string) => /^\/e\/[^/]+(\/work)?$/.test(path);
+/** All that's left around the words: whether they're saved, and the way out. It fades while typing, unless something is wrong. */
+function FocusBar({ slot, onLeave }: { slot: (el: HTMLElement | null) => void; onLeave: () => void }) {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && (e.target as HTMLElement).isContentEditable) setTyping(true); }, move = (e: PointerEvent) => { if (e.movementX || e.movementY) setTyping(false); }, seen = () => setTyping(false);
+    window.addEventListener("keydown", key); window.addEventListener("pointermove", move); window.addEventListener("focusin", seen);
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("pointermove", move); window.removeEventListener("focusin", seen); };
+  }, []);
+  return (
+    <header className="fixed right-4 top-2 z-20 flex animate-fade-in items-center gap-1 print:hidden">
+      <div ref={slot} data-quiet={typing || undefined} className="quietly rounded-control bg-canvas px-2" />
+      <Tooltip label="Leave focus" keys="Esc"><IconButton label="Leave focus" data-quiet={typing || undefined} className="quietly" onClick={onLeave}><ArrowsInIcon /></IconButton></Tooltip>
+    </header>
+  );
+}
+
 export function Shell({ panels: initial, children }: { panels: Panels; children: ReactNode }) {
   const path = usePathname(), router = useRouter(), online = useOnline(), presenting = usePresenting(), toast = useToast();
   const [panels, setPanels] = useState(initial);
@@ -125,14 +146,18 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
       if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === "KeyN" && !presenting) { e.preventDefault(); if (e.shiftKey) newPage(); else capture(); }
       if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === "KeyE" && !presenting) { e.preventDefault(); setMode(!desk.state.editing); }
       if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === "KeyA") { e.preventDefault(); openAssistant("ask"); }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === "KeyR") { e.preventDefault(); listenOrPause(); }
+      if (e.key === "F9" && !e.ctrlKey && !e.altKey && !e.metaKey && hasText(path)) { e.preventDefault(); setFocusOn((f) => (f === path ? null : path)); }
+      // Whatever else is open takes Escape first.
+      if (e.key === "Escape" && focus && !e.defaultPrevented && !popupOpen()) setFocusOn(null);
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       if (e.key.toLowerCase() === "k" && !e.shiftKey) { e.preventDefault(); setOpen((o) => (o === "palette" ? null : "palette")); }
       if (e.code === "Backslash") { e.preventDefault(); toggle(e.shiftKey ? "aside" : "sidebar"); }
-      if (e.shiftKey && e.code === "KeyF" && path.startsWith("/e/")) { e.preventDefault(); setFocusOn((f) => (f === path ? null : path)); }
+      if (e.shiftKey && e.code === "KeyF" && hasText(path)) { e.preventDefault(); setFocusOn((f) => (f === path ? null : path)); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggle, capture, newPage, path, desk, setMode, openAssistant, presenting]);
+  }, [toggle, capture, newPage, path, desk, setMode, openAssistant, presenting, focus]);
 
   const actions = useMemo<PaletteAction[]>(() => [
     ...places.map((p) => ({ group: "Go to", label: p.label, icon: p.icon, run: () => router.push(p.href) })),
@@ -145,19 +170,24 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
     { group: "View", label: presenting ? "Stop presenting" : "Present your world", icon: "eye", words: ["presentation", "secrets", "hide", "show", "audience", "share"], run: () => setPresenting(!presenting) },
     { group: "Assistant", label: "Ask your world", icon: "sparkle", keys: "Alt A", words: ["question", "claude", "assistant", "chat"], run: () => openAssistant("ask") },
     ...(presenting ? [] : [{ group: "Assistant", label: "Find ideas for this page", icon: "lightbulb", words: ["openings", "question", "assistant"], onlyWhenTyped: true, run: () => openAssistant("ideas") }]),
+    ...(hasText(path) ? [
+      { group: "View", label: focus ? "Leave focus" : "Focus on the text", icon: "feather", keys: "F9", words: ["write", "distraction", "zen", "quiet"], run: () => setFocusOn(focus ? null : path) },
+      { group: "View", label: "Read aloud", icon: "music", keys: "Alt R", words: ["listen", "speak", "voice", "hear", "speech"], run: () => void listen() },
+    ] : []),
     { group: "View", label: "Show or hide the sidebar", icon: "compass", keys: "Ctrl \\", run: () => toggle("sidebar") },
     { group: "View", label: "Show or hide the side panel", icon: "compass", keys: "Ctrl Shift \\", words: ["backlinks", "links", "outline"], run: () => toggle("aside") },
     { group: "View", label: "Component sheet", icon: "palette", words: ["design", "tokens"], run: () => router.push("/design") },
     { group: "Account", label: "Sign out", icon: "shield", run: signOut },
-  ], [router, toggle, capture, newPage, editing, setMode, openAssistant, presenting, setPresenting]);
+  ], [router, toggle, capture, newPage, editing, setMode, openAssistant, presenting, setPresenting, path, focus]);
 
   const here = places.find((p) => isAt(path, p.href))?.label ?? tools.find((t) => isAt(path, t.href))?.label;
   const side = beside ? <Beside id={beside} onClose={() => setBeside(null)} /> : assist ? <AssistantPanel tab={assist} onTab={setAssist} onClose={() => setAssist(null)} /> : <Tabs label="About this page" tabs={tabs ?? noPage} />;
   return (
     <ShellContext value={shell}>
-    <div data-presenting={presenting || undefined} className="flex min-h-dvh">
+    <div data-presenting={presenting || undefined} data-writing={focus || undefined} className="flex min-h-dvh">
+      {focus && <EdgeSky />}
       <a href="#main" className="sr-only z-50 rounded-control bg-overlay px-4 py-2 focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Skip to the page</a>
-      <aside aria-label="Sidebar" className={`print:hidden sticky top-0 flex h-dvh shrink-0 flex-col border-r bg-panel max-md:hidden ${focus ? "hidden" : ""} ${panels.sidebar ? "w-sidebar" : "w-rail"}`}>
+      <aside aria-label="Sidebar" className={`print:hidden sticky top-0 flex h-dvh shrink-0 flex-col border-r bg-panel max-md:hidden ${focus ? "hidden" : "animate-fade-in"} ${panels.sidebar ? "w-sidebar" : "w-rail"}`}>
         <div className={`flex h-12 shrink-0 items-center ${panels.sidebar ? "justify-between pl-6 pr-2" : "justify-center"}`}>
           {panels.sidebar && <span className="font-display text-section font-semibold">Demiurge</span>}
           <Tooltip label={panels.sidebar ? "Collapse" : "Expand"} keys="Ctrl \" side="right">
@@ -172,7 +202,7 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
 
       <div className="flex min-w-0 grow flex-col">
         {!online && <OfflineBanner />}
-        <header className="print:hidden sticky top-0 z-20 flex h-12 shrink-0 items-center gap-1 border-b bg-canvas px-2 md:pl-6">
+        {focus ? <FocusBar slot={setSlot} onLeave={() => setFocusOn(null)} /> : <header className="print:hidden sticky top-0 z-20 flex h-12 shrink-0 items-center gap-1 border-b bg-canvas px-2 md:pl-6">
           <IconButton label="Open the menu" className="md:hidden" onClick={() => setOpen("menu")}><ListIcon /></IconButton>
           <p className="min-w-0 grow truncate text-ui-sm text-muted">{here}</p>
           <div ref={setSlot} className="px-2" />
@@ -185,8 +215,8 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
           <Tooltip label="Side panel" keys="Ctrl Shift \">
             <IconButton label="Side panel" aria-pressed={panels.aside} onClick={() => toggle("aside")}><SidebarIcon className="-scale-x-100" /></IconButton>
           </Tooltip>
-        </header>
-        <div id="main" tabIndex={-1} className="grow outline-none">{children}</div>
+        </header>}
+        <div id="main" tabIndex={-1} className={`grow outline-none ${focus ? "animate-fade-in" : ""}`}>{children}</div>
       </div>
 
       {panels.aside && !focus && (
@@ -199,6 +229,7 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
       </Drawer>
       <Drawer side="right" title={assist && !beside ? "Assistant" : "This page"} open={open === "aside"} onOpenChange={(on) => { show("aside")(on); if (!on) { setAssist(null); setBeside(null); } }}>{side}</Drawer>
       <Palette open={open === "palette"} onOpenChange={show("palette")} actions={actions} onNew={newPage} />
+      <Player />
       {open === "capture" && <CaptureDialog onClose={() => setOpen(null)} />}
       {fresh && <NewPageDialog start={fresh} onClose={() => setFresh(null)} />}
     </div>

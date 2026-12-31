@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowsInIcon, ArrowsMergeIcon, ArrowsOutIcon, ClockCounterClockwiseIcon, DotsThreeIcon, DownloadSimpleIcon, EyeSlashIcon, FlagIcon, ImageIcon, PaletteIcon, PencilSimpleIcon, PenNibIcon, PushPinIcon, PushPinSlashIcon, SwapIcon, TrashIcon } from "@phosphor-icons/react/dist/ssr";
+import { ArrowsMergeIcon, ArrowsOutIcon, ClockCounterClockwiseIcon, DotsThreeIcon, DownloadSimpleIcon, EyeSlashIcon, FlagIcon, ImageIcon, PaletteIcon, PencilSimpleIcon, PenNibIcon, PushPinIcon, PushPinSlashIcon, SwapIcon, TrashIcon } from "@phosphor-icons/react/dist/ssr";
 import { usePresenting } from "@/components/world/presenting";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,6 +26,7 @@ import { useToast } from "@/components/ui/toast";
 import { When } from "@/components/ui/when";
 import { useAside, useShell, useWorld } from "@/components/world/context";
 import { ExportDialog } from "@/components/world/export-dialog";
+import { ListenButton } from "@/components/world/listen";
 import { MediaPicker } from "@/components/world/media-picker";
 import { PagePicker } from "@/components/world/page-picker";
 import { TokenInput } from "@/components/world/token-input";
@@ -218,7 +219,8 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
             {!focus && (!presenting || form.summary) && <QuietText aria-label="Summary" placeholder="One or two sentences that say what this is" value={form.summary} onChange={(e) => set({ summary: e.target.value })} maxLength={4000} className="mt-1 max-w-measure font-reading text-prose text-muted" />}
           </div>
           <div className="flex shrink-0">
-            <Tooltip label={focus ? "Leave focus" : "Focus"} keys="Ctrl Shift F"><IconButton label={focus ? "Leave focus" : "Focus on the text"} aria-pressed={focus} onClick={() => setFocus(!focus)}>{focus ? <ArrowsInIcon /> : <ArrowsOutIcon />}</IconButton></Tooltip>
+            {!focus && !data.asset && <ListenButton />}
+            {!focus && <Tooltip label="Focus" keys="F9"><IconButton label="Focus on the text" onClick={() => setFocus(true)}><ArrowsOutIcon /></IconButton></Tooltip>}
             {!focus && !presenting && <Menu align="end" trigger={<IconButton label="Page menu"><DotsThreeIcon weight="bold" /></IconButton>} list={[
               { label: pinned ? "Unpin" : "Pin to the sidebar", icon: pinned ? <PushPinSlashIcon /> : <PushPinIcon />, onSelect: () => void act(() => pinPage(id, !pinned), "That didn’t work") },
               { label: "Flag this page", icon: <FlagIcon />, onSelect: () => setFlagging({ about: form.title || "Untitled", save: async (kind, note) => { await flagSpot({ entryId: id, kind, note, place: "entry" }); } }) },
@@ -279,7 +281,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
             {!focus && story?.kind === "pieces" && <PieceList view={story} />}
             <PieceTabs on={!focus && story?.kind === "piece"} production={story?.kind === "piece" && <ProductionBoard data={story.production} entryId={id} />} place={story?.kind === "piece" && <PiecePlace view={story} release={releaseId ? (form.fields[releaseId] as string | undefined) ?? null : null} />}>
             <RichText value={entry.body} label="Text" placeholder="Write, or type / for blocks and [[ for links" className={focus ? "max-w-focus" : "max-w-measure"} onChange={(read) => saver.bodyChanged(read)} onReady={setEditor} onFlag={flagText} about={about} onFlagClick={(flagId) => { const f = data.flags.find((x) => x.id === flagId); if (f) toast({ title: f.note || "Flagged", description: "Resolve it when it’s done.", action: { label: "Resolve", onClick: () => resolve(f) } }); }} />
-            <p className="mt-6 text-ui-xs text-faint">{editor && <WordCount editor={editor} />}</p>
+            <p data-aids className="mt-6 text-ui-xs text-faint">{editor && <WordCount editor={editor} />}</p>
             </PieceTabs>
           </div>
         </div>
