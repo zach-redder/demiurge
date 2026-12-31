@@ -23,7 +23,7 @@ export default defineConfig({
     timeout: 90_000,
     env: {
       DATABASE_URL: "postgres://demiurge@127.0.0.1:5440/demiurge_e2e", BETTER_AUTH_URL: site, OWNER_EMAIL: OWNER,
-      BETTER_AUTH_SECRET: "only-for-browser-tests-on-this-computer", LINK_FILE: LINK, RESEND_API_KEY: "", FILES_DIR: ".local/e2e-files",
+      BETTER_AUTH_SECRET: "only-for-browser-tests-on-this-computer", LINK_FILE: LINK, RESEND_API_KEY: "never-used-on-this-computer", FILES_DIR: ".local/e2e-files",
       ANTHROPIC_API_KEY: "for-tests-only", ANTHROPIC_BASE_URL: `http://127.0.0.1:${claude}`,
     },
   }],
