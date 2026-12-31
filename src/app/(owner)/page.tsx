@@ -6,6 +6,7 @@ import { EngravedRule } from "@/components/ui/atmosphere";
 import { Icon } from "@/components/ui/icon";
 import { StoryNews } from "@/components/story/news";
 import { Cards } from "@/components/world/cards";
+import { Continue } from "@/components/world/continue";
 import { Strangers } from "@/components/world/strangers";
 import { PageSkeleton } from "@/components/world/page-skeleton";
 import { sections } from "@/lib/sections";
@@ -23,10 +24,11 @@ const Count = ({ href, icon, n, one, many }: { href: string; icon: string; n: nu
 );
 
 async function World() {
-  const { db, universeId, presenting } = await here(), [home, story, pair, late] = await Promise.all([homeData(db, universeId), storyNews(db, universeId), presenting ? null : strangers(db, universeId, new Date().toISOString().slice(0, 10)), presenting || !usesBlob() ? false : backupWarning(db)]), rediscover = await briefs(db, home.rediscover ? [home.rediscover] : []);
+  const { db, universeId, presenting } = await here(), [home, story, pair, late] = await Promise.all([homeData(db, universeId, !presenting), storyNews(db, universeId), presenting ? null : strangers(db, universeId, new Date().toISOString().slice(0, 10)), presenting || !usesBlob() ? false : backupWarning(db)]), rediscover = await briefs(db, home.rediscover ? [home.rediscover] : []);
   if (!presenting) after(async () => { await Promise.allSettled((await purge(db, { olderThanDays: TRASH_DAYS })).map(deleteFile)); });
   return (
     <div className="grid gap-12">
+      {home.resume && <Continue from={home.resume} />}
       {late && <p data-accent="ember" className="rounded-card border border-accent-line bg-accent-soft px-4 py-3 text-ui-sm">Your world hasn’t been backed up for a few days. <Link href="/settings?tab=backups" className="underline underline-offset-2">See your backups</Link></p>}
       {(home.inbox > 0 || home.flags > 0) && <div className="flex flex-wrap gap-3">
         {home.inbox > 0 && <Count href="/inbox" icon="tray" n={home.inbox} one="1 idea to sort" many="# ideas to sort" />}
@@ -34,7 +36,7 @@ async function World() {
       </div>}
       <StoryNews news={story} />
       {home.recent.length > 0 && <section><Heading>Recently edited</Heading><Cards items={home.recent} /></section>}
-      {rediscover.length > 0 && <section><Heading>Remember this?</Heading><Cards items={rediscover} /></section>}
+      {rediscover.length > 0 && <section><Heading>Remember this?</Heading><Cards items={rediscover} place="rediscover" /></section>}
       {pair && <section><Heading>Two pages that have never met</Heading><Strangers key={pair.map((p) => p.id).join()} first={pair} /></section>}
       <section>
         <Heading>{home.recent.length ? "Everywhere else" : "Where to begin"}</Heading>

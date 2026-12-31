@@ -54,7 +54,7 @@ export const starterRelations: [key: string, name: string, inverse: string][] = 
 ];
 
 /** Goes up when something is added below. Universes that already exist are then offered what is marked with a newer number, once. */
-export const STARTER_VERSION = 6;
+export const STARTER_VERSION = 7;
 
 export type StarterField = { /** For facts the timelines read */ key?: string; since?: number; label: string; kind: FieldKind; choices?: string[]; to?: string[]; relation?: string; inverse?: boolean; secret?: boolean };
 export type StarterType = {
@@ -162,6 +162,7 @@ export const starterTypes: StarterType[] = [
   part("reference_sheet", "Reference sheet", "palette", "teal", [keyed("features", long("Distinguishing features")), keyed("prompt", long("Prompt wording")), keyed("avoid", long("What to avoid"))]),
   // Workshop
   { since: 4, key: "style_guide", name: "Style guide", group: "Workshop", section: "workshop", icon: "palette", accent: "brass", face: "reading", layout: "style", fields: [keyed("mood", long("Mood")), keyed("lighting", long("Lighting")), keyed("prompt", long("Prompt wording")), keyed("avoid", long("What to avoid"))] },
+  { since: 7, key: "board", name: "Idea board", group: "Workshop", section: "workshop", icon: "strategy", accent: "violet", face: "reading", layout: "board" },
   { key: "brainstorm", name: "Brainstorm", group: "Workshop", section: "workshop", icon: "lightbulb", accent: "violet", face: "reading" },
   { key: "inbox", name: "Inbox note", group: "Workshop", section: "workshop", icon: "tray", accent: "faint", face: "reading" },
   { key: "research", name: "Research note", group: "Workshop", section: "workshop", icon: "archive", accent: "faint", face: "reading", fields: [text("Source")] },

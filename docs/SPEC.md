@@ -105,7 +105,7 @@ The site ships with these types, grouped:
 | People | Character, Species or people, Calling or order, Creature, Faction, House or family, Culture, Language, Religion or faith |
 | Lore | System (how a big part of the world works), Rule, Law, Term, Ability or power, Item or technology, Ship, Ship class, Line (scheduled service), Event, Era |
 | Story | Content piece, Series, Phase, Plot thread, Reveal, Scene idea |
-| Workshop | Brainstorm, Inbox note, Research note, Asset, Creator |
+| Workshop | Idea board, Brainstorm, Inbox note, Research note, Asset, Creator |
 
 ### Links
 
@@ -188,6 +188,7 @@ These parts exist on every page and make the site feel like one connected place.
 
 ### Home
 
+- First of all, Continue: the text last written in, its last lines up to where the writing stopped, and one press to be back at that very place.
 - Recently edited pages, the Inbox count, content pieces in progress with their status, the next items on the release slate, open plot threads with no recent progress, and a random “rediscover” entry from the archive.
 
 ### Presentation mode
@@ -570,6 +571,17 @@ The world assistant, sharing, and a pass over everything for speed and feel.
 * [x] An editor inside the pages: spelling, continuity, cuts and explained-already notes, off while drafting
 * [x] Names in the manner of the ones already given, or from the world's own languages
 * [x] Questions, openings and pages that have never met, to start the owner thinking
+
+### Milestone 7: Feel
+
+Writing, thinking and moving around should feel good, with no new AI and no new costs. Details in `docs/plans/milestone-7.md`.
+
+- [x] Focus mode: only the words, the current line in the middle, the rest dimmed, stars at the edges
+- [x] Read aloud with the browser's own voices, sentence by sentence
+- [x] Covers: a wide picture at the top of any page, with the page's glow in the picture's color
+- [x] Continue on Home, back to the exact line where the writing stopped
+- [x] A card's picture grows into the page it opens
+- [x] Idea boards: pages, pictures and notes on an open canvas with drawn lines between them. A drawn line is an idea and belongs to the board; one press makes it a real row in the links table
 
 ### Later: the public Archive
 

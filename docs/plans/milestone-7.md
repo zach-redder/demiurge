@@ -30,6 +30,7 @@ Asked for by the owner on 2026-12-31: six additions that make the site feel bett
 ## 6. Idea boards
 - A new kind of page, in the Workshop. An open canvas for pages, pictures and notes, moved freely, with lines between them.
 - A drawn line is only an idea: it lives on the board. *Make it real* turns it into a row in the links table, and the board then shows the real connection. Connections that already exist between pages on the board are shown too.
+- Double-click writes a note; `N`, `P`, `I` and `L` add a note, page, picture or line. A note can become a page and keeps its lines. Pictures, text and links to pages can be dropped or pasted in, and cards can be copied to another board.
 - Saved, undone, kept in history, exported and backed up like everything else. Hidden while presenting, like the Inbox.
 
 ## Checks

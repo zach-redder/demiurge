@@ -3,23 +3,21 @@
 import { ArrowClockwiseIcon, ArrowCounterClockwiseIcon, ArrowLeftIcon, CaretDownIcon, CaretUpIcon, CopySimpleIcon, CornersOutIcon, CursorIcon, DownloadSimpleIcon, HandIcon, ImageIcon, MapPinIcon, MinusIcon, PathIcon, PlusIcon, PolygonIcon, SlidersHorizontalIcon, StampIcon, TextTIcon, TrashIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type PointerEvent as Press } from "react";
-import { createPortal } from "react-dom";
 import { NumberField } from "@/components/map/parts";
 import { Button, IconButton } from "@/components/ui/button";
-import { Callout } from "@/components/ui/content";
 import { cx } from "@/components/ui/cx";
-import { SaveIndicator } from "@/components/ui/feedback";
 import { Field } from "@/components/ui/inputs";
 import { Tooltip } from "@/components/ui/overlays";
 import { Select } from "@/components/ui/pickers";
 import { useToast } from "@/components/ui/toast";
+import { typing } from "@/components/ui/popup-open";
 import { wide } from "@/components/ui/wide";
-import { useShell, type Brief } from "@/components/world/context";
+import type { Brief } from "@/components/world/context";
+import { useKept } from "@/components/world/kept";
 import { MediaPicker } from "@/components/world/media-picker";
 import { PagePicker } from "@/components/world/page-picker";
 import { getBrief } from "@/components/world/use-brief";
-import { call, fileUrl } from "@/lib/api";
-import { Autosaver, dropDraft, readDraft, type Draft, type SaveStatus } from "@/lib/autosave";
+import { fileUrl } from "@/lib/api";
 import { addItems, around, bounds, changeItems, copyOf, filesIn, itemsIn, layerFor, layerOf, moved, moveToLayer, pastOf, pathOf, redo, removeItems, resized, rotated, shiftItems, simplify, step, tidy, uid, undo, type Area, type Box, type ChartKind, type Drawing, type Item, type Label, type Line, type Pin, type Point, type Symbol } from "@/lib/chart";
 import { areaLooks, lineLooks } from "@/lib/chart-symbols";
 import type { ChartData } from "@/server/world/chart";
@@ -73,35 +71,15 @@ type Gesture = { from: Drawing; run: string; start: Point; went: boolean } & (
 
 /** Copied things stay at hand between maps. */
 let clipboard: Item[] = [];
-const store = { getItem: (k: string) => localStorage.getItem(k), setItem: (k: string, v: string) => localStorage.setItem(k, v), removeItem: (k: string) => localStorage.removeItem(k) };
-const typing = (e: KeyboardEvent) => e.target instanceof Element && Boolean(e.target.closest("textarea, select, [contenteditable=true], [role=dialog], [role=alertdialog], [role=menu], [role=listbox], [role=combobox], input:not([type=range]):not([type=checkbox]):not([type=color])"));
 
 export function ChartEditor({ data }: { data: ChartData }) {
-  const { slot } = useShell(), [status, setStatus] = useState<SaveStatus>("saved"), [draft, setDraft] = useState<Draft | null>(() => { const d = readDraft(store, data.id); return d && d.version !== data.version ? d : null; });
-  const [saver] = useState(() => new Autosaver({ id: data.id, version: data.version, store, delay: 1200, onStatus: setStatus }));
-  const [start] = useState(() => { const d = readDraft(store, data.id); return d && d.version === data.version ? d : null; });
-  const [opened, setOpened] = useState<{ drawing: Drawing | null; round: number }>({ drawing: start?.patch.drawing ?? data.drawing, round: 0 });
-  const begin = useEffectEvent(() => { if (start && !saver.unsaved && saver.version === start.version) saver.change(start.patch, start.links); });
-  useEffect(() => { begin(); }, []);
-  /** Coming back to this screen, or finding it changed in another tab. */
-  const sync = useEffectEvent(async () => { if (saver.unsaved || saver.status !== "saved") return; const now = await call<ChartData>(`/api/chart/${data.id}`).catch(() => null); if (now && now.version > saver.version && !saver.unsaved) { saver.reset(now.version); setOpened((o) => ({ drawing: now.drawing, round: o.round + 1 })); } });
-  useEffect(() => {
-    queueMicrotask(() => void sync());
-    const hide = () => { if (document.visibilityState === "hidden") void saver.flush(true); else void sync(); }, leave = (e: BeforeUnloadEvent) => { if (saver.unsaved) { void saver.flush(true); e.preventDefault(); } };
-    document.addEventListener("visibilitychange", hide); window.addEventListener("beforeunload", leave);
-    return () => { document.removeEventListener("visibilitychange", hide); window.removeEventListener("beforeunload", leave); saver.close(); };
-  }, [saver]);
+  const { saver, opened, open, notices } = useKept<Drawing | null>({ id: data.id, version: data.version, first: data.drawing, url: `/api/chart/${data.id}`, read: (p) => p.drawing, noun: "map" });
   const save = useCallback((drawing: Drawing) => saver.change({ drawing }), [saver]);
-  const trouble = status === "conflict" ? { title: "This map changed somewhere else", text: "What you drew here isn’t saved yet. Whichever you choose, the other version stays in the history.", keep: "Save mine on top" } : status === "gone" ? { title: "This map is in the trash", text: "What you drew is kept on this computer. Restore the page, then save again.", keep: "Save again" } : status === "refused" ? { title: "The last change wasn’t accepted", text: "The server couldn’t read it, so it’s kept on this computer. Undo your last change and it will be saved.", keep: null } : null;
   return (
     <main className="relative">
       <h1 className="sr-only">Edit {data.title || "Untitled map"}</h1>
-      {slot && createPortal(<SaveIndicator state={status === "conflict" || status === "gone" || status === "refused" ? "stopped" : status} />, slot)}
-      {(trouble || draft) && <div className="absolute inset-x-0 top-0 z-20 mx-auto max-w-palette p-4">
-        {trouble ? <div role="alert"><Callout accent="ember" icon="swap" title={trouble.title}><p>{trouble.text}</p>{trouble.keep && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" look="primary" onClick={() => void saver.keepMine()}>{trouble.keep}</Button>{status === "conflict" && <Button size="sm" onClick={() => { saver.reset(saver.version); window.location.reload(); }}>Use the other version</Button>}</div>}</Callout></div>
-          : draft && <Callout accent="brass" icon="clock" title="There’s unsaved work from last time"><p>This computer kept changes that never reached the server, and the map has changed since.</p><div className="mt-3 flex gap-2"><Button size="sm" look="primary" onClick={() => { saver.change(draft.patch, draft.links); if (draft.patch.drawing) setOpened((o) => ({ drawing: draft.patch.drawing!, round: o.round + 1 })); setDraft(null); }}>Bring them back</Button><Button size="sm" look="quiet" onClick={() => { dropDraft(store, data.id); setDraft(null); }}>Discard</Button></div></Callout>}
-      </div>}
-      {opened.drawing ? <Board key={opened.round} id={data.id} title={data.title} first={opened.drawing} pages={data.pages} onChange={save} /> : <StartMap id={data.id} onStart={(d) => { save(d); setOpened((o) => ({ drawing: d, round: o.round + 1 })); }} />}
+      {notices}
+      {opened.value ? <Board key={opened.round} id={data.id} title={data.title} first={opened.value} pages={data.pages} onChange={save} /> : <StartMap id={data.id} onStart={(d) => { save(d); open(d); }} />}
     </main>
   );
 }

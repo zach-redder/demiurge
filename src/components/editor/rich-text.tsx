@@ -28,7 +28,7 @@ import { videoEmbed } from "@/lib/video";
 import type { ScriptMode } from "@/lib/work";
 import { addVideo } from "@/server/actions/entries";
 import { extensions } from "./extensions";
-import { Notes } from "./notes";
+import { flatten, Notes } from "./notes";
 import { asScript, ScriptKeys, type ScriptStorage } from "./script";
 import { Suggestions } from "./suggest";
 import { ToolsContext, type Tools } from "./tools";
@@ -110,6 +110,20 @@ export function RichText({ value, label, editable: may = true, placeholder, clas
     if (view.hasFocus()) centre(view);
     return () => { if (editor.isDestroyed) return; editor.unregisterPlugin(writingKey); if (view.hasFocus()) requestAnimationFrame(() => { if (!editor.isDestroyed) centre(view); }); };
   }, [editor, editable, focus]);
+  // Home's Continue card names the place where the writing stopped. It counts once, so coming back later doesn't jump there again.
+  useEffect(() => {
+    if (!editor || !editable || !about?.id) return;
+    const go = () => {
+      const at = new RegExp(`^#at-${about.id}-(\\d+)$`).exec(window.location.hash)?.[1]; if (!at || editor.isDestroyed) return;
+      const f = flatten(editor.state.doc); let left = Number(at), pos = 0;
+      // Counted without line ends, because empty lines are only in one of the two texts.
+      for (let i = 0; i < f.text.length && left > 0; i++) if (f.text[i] !== "\n") { left--; pos = f.at[i] + 1; }
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search); editor.chain().setTextSelection(Math.min(pos, editor.state.doc.content.size)).focus(undefined, { scrollIntoView: false }).run(); centre(editor.view);
+    };
+    // Two frames later the rest of the page has its height.
+    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(go); }); window.addEventListener("hashchange", go);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("hashchange", go); };
+  }, [editor, editable, about?.id]);
   // The cast can change while a script is open.
   useEffect(() => { const e = self.current; if (script && e) (e.storage as unknown as { scriptKeys: ScriptStorage }).scriptKeys.names = names ?? null; }, [editor, script, names]);
 

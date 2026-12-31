@@ -1,3 +1,4 @@
+import type { Board } from "@/lib/board";
 import { getTableColumns, getTableName } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { strToU8, Zip, ZipDeflate, ZipPassThrough } from "fflate";
@@ -8,6 +9,12 @@ import { isLinkKind } from "@/lib/world";
 import { readFileStream } from "@/server/storage";
 
 /** Every table with something of the owner's in it. Sign-in tables hold only sessions and keys, which must not leave the server. */
+/** A board as words: what's on it, then the lines, which are ideas and not connections. */
+function boardText(b: Board, page: (id: string) => string, file: (id: string) => string) {
+  const names = new Map(b.cards.map((c) => [c.id, c.t === "page" ? page(c.entryId) : c.t === "picture" ? `![](../../files/${file(c.file)})` : c.text.trim().replace(/\s*\n\s*/g, " / ") || "(empty note)"]));
+  return [b.cards.length && `## On the board\n\n${b.cards.map((c) => `- ${names.get(c.id)}`).join("\n")}`, b.lines.length && `## Ideas for connections\n\n${b.lines.map((l) => `- ${names.get(l.from)} — ${l.label || "?"} — ${names.get(l.to)}`).join("\n")}`].filter(Boolean).join("\n\n");
+}
+
 export const exportedTables = {
   universes: schema.universes, entryTypes: schema.entryTypes, typeFields: schema.typeFields, relationTypes: schema.relationTypes, entries: schema.entries, links: schema.links,
   tags: schema.tags, entryTags: schema.entryTags, revisions: schema.revisions, assets: schema.assets, assetUses: schema.assetUses, flags: schema.flags,
@@ -69,6 +76,7 @@ export async function exportFiles(db: Database): Promise<ExportFile[]> {
     const put = (key: string, v: string | string[] | null | undefined) => { if (v?.length) lines.push(`${key}: ${yaml(v)}`); };
     put("title", e.title); put("type", type?.name); put("canon", e.canon); put("aliases", e.aliases); put("tags", (tagsBy.get(e.id) ?? []).map((x) => tagNames.get(x.tagId)!).filter(Boolean)); put("summary", e.summary);
     if (e.imageId && fileNames.has(e.imageId)) put("image", `../../files/${fileNames.get(e.imageId)}`);
+    if (e.cover && fileNames.has(e.cover.id)) put("cover", `../../files/${fileNames.get(e.cover.id)}`);
     for (const f of t.typeFields.filter((x) => x.typeId === e.typeId && !x.deletedAt).sort((a, b) => a.position - b.position)) {
       if (isLinkKind(f.kind)) put(f.label, own.filter((l) => l.fieldId === f.id).map((l) => wiki(l.targetId)));
       else { const v = e.fields[f.id]; if (v !== undefined && v !== null) put(f.label, f.kind === "image" ? fileNames.get(String(v)) : String(v)); }
@@ -79,7 +87,7 @@ export async function exportFiles(db: Database): Promise<ExportFile[]> {
     if (asset) { put("file", fileNames.has(asset.id) ? `../../files/${fileNames.get(asset.id)}` : asset.url); put("credit", asset.credit); put("tool", asset.tool); put("prompt", asset.prompt); put("license", asset.license); if (asset.creatorId && pageNames.has(asset.creatorId)) put("creator", wiki(asset.creatorId)); }
     put("notes", e.authorNotes);
     const body = toMarkdown(e.body, { titleOf: (id) => pageNames.get(id), assetName: (id) => (fileNames.has(id) ? `../../files/${fileNames.get(id)}` : "missing-file") });
-    out.push({ name: `markdown/${safeName(type?.plural ?? "Other")}/${name}.md`, text: `---\n${lines.join("\n")}\n---\n\n${body}\n` });
+    out.push({ name: `markdown/${safeName(type?.plural ?? "Other")}/${name}.md`, text: `---\n${lines.join("\n")}\n---\n\n${[body, e.board && boardText(e.board, (id) => (pageNames.has(id) ? wiki(id) : "a page that’s gone"), (id) => fileNames.get(id) ?? "missing-file")].filter(Boolean).join("\n\n")}\n` });
   }
   return out;
 }

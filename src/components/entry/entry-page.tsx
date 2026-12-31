@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowsMergeIcon, ArrowsOutIcon, ClockCounterClockwiseIcon, DotsThreeIcon, DownloadSimpleIcon, EyeSlashIcon, FlagIcon, ImageIcon, PaletteIcon, PencilSimpleIcon, PenNibIcon, PushPinIcon, PushPinSlashIcon, SwapIcon, TrashIcon } from "@phosphor-icons/react/dist/ssr";
+import { ArrowsMergeIcon, ArrowsOutIcon, ArrowsVerticalIcon, ClockCounterClockwiseIcon, DotsThreeIcon, DownloadSimpleIcon, EyeSlashIcon, FlagIcon, ImageIcon, PaletteIcon, PanoramaIcon, PencilSimpleIcon, PenNibIcon, PushPinIcon, PushPinSlashIcon, StrategyIcon, SwapIcon, TrashIcon } from "@phosphor-icons/react/dist/ssr";
 import { usePresenting } from "@/components/world/presenting";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -44,8 +44,11 @@ import { PieceTabs } from "@/components/story/piece-tabs";
 import { ProductionBoard } from "@/components/story/production";
 import { StageStrip } from "@/components/story/stage-strip";
 import { standsAlone } from "@/lib/work";
+import { tinted } from "@/lib/tint";
+import { arrived, Face } from "@/components/world/travel";
 import { AppearanceDialog } from "./appearance";
 import { AssetPanel } from "./asset-panel";
+import { Cover, coverFrom, MoveCover } from "./cover";
 import { Fields, type Linked } from "./fields";
 import { LanguageCard } from "./language-card";
 import { LookCard } from "./look-card";
@@ -117,9 +120,9 @@ const indicator: Record<SaveStatus, SaveState> = { saved: "saved", saving: "savi
 function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base: EntryData; linkedAtStart: Record<string, Linked[]>; pending: Draft | null; data: EntryData; live: Live; setLive: (f: (l: Live) => Live) => void }) {
   const { entry } = base, id = entry.id, router = useRouter(), toast = useToast(), { typeOf, lookOf, tags: allTags, types } = useWorld(), { focus, setFocus, slot } = useShell(), presenting = usePresenting();
   const type = typeOf(data.entry.typeId), story = data.story, stage = type?.fields.find((f) => f.key === "status"), releaseId = type?.fields.find((f) => f.key === "release")?.id;
-  const [form, setForm] = useState({ title: entry.title, summary: entry.summary, aliases: entry.aliases, canon: entry.canon, accent: entry.accent, icon: entry.icon, imageId: entry.imageId, authorNotes: entry.authorNotes, times: entry.times, fields: entry.fields });
+  const [form, setForm] = useState({ title: entry.title, summary: entry.summary, aliases: entry.aliases, canon: entry.canon, accent: entry.accent, icon: entry.icon, imageId: entry.imageId, cover: entry.cover, authorNotes: entry.authorNotes, times: entry.times, fields: entry.fields });
   const [linked, setLinked] = useState(linkedAtStart), [tags, setTags] = useState(base.tags), [editor, setEditor] = useState<Editor | null>(null);
-  const [open, setOpen] = useState<"look" | "image" | "merge" | "type" | "trash" | "export" | null>(null), [flagging, setFlagging] = useState<{ about: string; save: (kind: FlagKind, note: string) => Promise<void> } | null>(null);
+  const [open, setOpen] = useState<"look" | "image" | "cover" | "move" | "merge" | "type" | "trash" | "export" | null>(null), [flagging, setFlagging] = useState<{ about: string; save: (kind: FlagKind, note: string) => Promise<void> } | null>(null);
 
   const [saver] = useState(() => {
     let named = [...mentionsIn(entry.body).keys()].sort().join();
@@ -191,12 +194,17 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
     summary: { get: () => form.summary, set: (summary) => set({ summary }) },
     facts: () => ({ empty: (type?.fields ?? []).filter((f) => (isLinkKind(f.kind) ? !linked[f.id]?.length : f.kind !== "image" && f.kind !== "color" && !form.fields[f.id])).map((f) => f.label), linked: [...new Set(outgoing.map((l) => l.entry.title).filter(Boolean))] }),
   };
+  useEffect(() => arrived(), []);
+  const { cover } = form, banner = focus ? null : cover, faced = !presenting && !cover && (type?.layout === "world" || ["character", "piece"].includes(type?.key ?? ""));
+  const chooseCover = async (file: string) => { try { set({ cover: await coverFrom(file) }); } catch (e) { toast({ title: "The cover wasn’t added", description: messageOf(e), error: true }); } };
   const status = live.status, face = titleFace(form.title, look.face), pinned = data.entry.pinned;
   return (
-    <main data-accent={look.accent} className="@container pb-24">
+    <main data-accent={look.accent} style={tinted(cover)} className="@container relative isolate pb-24">
+      {banner && (form.imageId ? <Cover cover={banner} /> : <Face id={id}><Cover cover={banner} /></Face>)}
+      {banner && open === "move" && <MoveCover cover={banner} onMove={(y) => set({ cover: { ...banner, y } })} onDone={() => setOpen(null)} />}
       {slot && !presenting && createPortal(<SaveIndicator state={indicator[status]} />, slot)}
       <h1 className="sr-only">{form.title || "Untitled"}</h1>
-      <div className={cx("mx-auto px-4 pt-8 md:px-12", focus ? "max-w-focus" : "max-w-page")}>
+      <div className={cx("mx-auto px-4 md:px-12", banner ? "pt-under-cover" : "pt-8", focus ? "max-w-focus" : "max-w-page")}>
         {status === "conflict" && (
           <div role="alert" className="mb-6"><Callout accent="ember" icon="swap" title="This page changed somewhere else">
             <p>What you typed here isn’t saved yet. Whichever you choose, the other version stays in the history.</p>
@@ -211,8 +219,9 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
         )}
         {status === "refused" && <div role="alert" className="mb-6"><Callout accent="ember" icon="shield" title="The last change wasn’t accepted"><p>The server couldn’t read it, so it’s kept on this computer. Undo your last change, or copy your text somewhere safe and reload the page.</p></Callout></div>}
 
+        {faced && !focus && <Button data-edits size="sm" look="quiet" className="-ml-3 mb-3 md:ml-12" onClick={() => setOpen("cover")}><PanoramaIcon aria-hidden className="size-4" />Add a cover</Button>}
         <header className="flex items-start gap-4">
-          {!focus && <div className="pt-1 max-md:hidden"><TypeMark type={look} size="lg" /></div>}
+          {!focus && <div className="pt-1 max-md:hidden">{form.imageId || cover ? <TypeMark type={look} size="lg" /> : <Face id={id}><span className="block"><TypeMark type={look} size="lg" /></span></Face>}</div>}
           <div className="min-w-0 grow">
             <QuietText aria-label="Title" placeholder="Untitled" value={form.title} onChange={(e) => set({ title: e.target.value })} maxLength={500}
               className={cx("font-semibold", face === "display" ? "font-display text-display-sm md:text-display" : "font-reading text-title-sm md:text-title", form.canon === "Retired" && "text-muted line-through decoration-faint")} />
@@ -226,6 +235,8 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
               { label: "Flag this page", icon: <FlagIcon />, onSelect: () => setFlagging({ about: form.title || "Untitled", save: async (kind, note) => { await flagSpot({ entryId: id, kind, note, place: "entry" }); } }) },
               { label: form.imageId ? "Change the image" : "Add an image", icon: <ImageIcon />, onSelect: () => setOpen("image") },
               ...(form.imageId ? [{ label: "Remove the image", icon: <ImageIcon />, onSelect: () => set({ imageId: null }) }] : []),
+              { label: cover ? "Change the cover" : "Add a cover", icon: <PanoramaIcon />, onSelect: () => setOpen("cover") },
+              ...(cover ? [{ label: "Move the cover", icon: <ArrowsVerticalIcon />, onSelect: () => { window.scrollTo({ top: 0 }); setOpen("move"); } }, { label: "Remove the cover", icon: <PanoramaIcon />, onSelect: () => { const was = cover; set({ cover: null }); toast({ title: "The cover is gone", action: { label: "Undo", onClick: () => set({ cover: was }) } }); } }] : []),
               { label: "Appearance", icon: <PaletteIcon />, onSelect: () => setOpen("look") },
               { label: "Change the type", icon: <SwapIcon />, disabled: Boolean(data.asset), onSelect: () => setOpen("type") },
               "divider",
@@ -253,7 +264,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
         <div className={cx("mt-8 grid gap-8", !focus && "@split:grid-cols-3")}>
           {!focus && (
             <div className={cx("grid content-start gap-4 @split:order-last", type?.layout === "chart" && "order-last")}>
-              {form.imageId && <Picture id={form.imageId} alt={form.title} className="w-full rounded-card border shadow-lit" />}
+              {form.imageId && <Face id={id}><Picture id={form.imageId} alt={form.title} loading="eager" className="w-full rounded-card border shadow-lit" /></Face>}
               {type && <Fields type={type} hide={["status"]} self={id} values={form.fields} linked={linked} flagged={new Set(data.flags.flatMap((f) => (f.fieldId ? [f.fieldId] : [])))}
                 onValue={(f, v) => { setForm((x) => ({ ...x, fields: { ...x.fields, [f]: v } })); saver.change({ fields: { [f]: v } }); }}
                 onLinks={(f, v) => { setLinked((x) => ({ ...x, [f]: v })); saver.change({}, { [f]: v.map((l) => l.id) }); }}
@@ -275,6 +286,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
           <div className={cx("min-w-0", !focus && "@split:col-span-2")}>
             {data.asset && !focus && <div className="mb-8"><AssetPanel asset={data.asset} title={form.title} /></div>}
             {!focus && (type?.layout === "chart" || data.entry.drawing) && <div className="mb-8">{data.entry.drawing ? <ChartViewer id={id} d={data.entry.drawing} pages={pinnedPages} title={form.title} /> : <EmptyState icon="map" title="Nothing drawn yet" action={<Button asChild look="primary"><Link href={`/e/${id}/draw`}><PencilSimpleIcon aria-hidden className="size-icon" />Start drawing</Link></Button>}>Draw coasts, roads and towns, or put your own picture underneath and pin pages on it.</EmptyState>}</div>}
+            {!focus && (data.board || data.entry.onBoard !== undefined) && <div className="mb-8 flex flex-wrap items-center gap-4"><Button asChild look="primary"><Link href={`/e/${id}/board`}><StrategyIcon aria-hidden className="size-icon" />Open the board</Link></Button><p className="text-ui-sm text-muted">{data.entry.onBoard ? `${data.entry.onBoard} ${data.entry.onBoard === 1 ? "thing" : "things"} on it` : "Nothing on it yet"}</p></div>}
             {!focus && type?.layout === "world" && data.places.length > 0 && <div className="mb-8"><Globe id={id} title={form.title} /></div>}
             {!focus && type?.key === "journey" && <JourneyStops id={id} links={data.links} />}
             {!focus && story?.kind === "beats" && <Beats id={id} view={story} />}
@@ -302,6 +314,7 @@ function EntryForm({ base, linkedAtStart, pending, data, live, setLive }: { base
 
       <AppearanceDialog open={open === "look"} onOpenChange={(o) => setOpen(o ? "look" : null)} accent={look.accent as Accent} icon={look.icon} own={Boolean(form.accent || form.icon)} onChange={set} />
       <MediaPicker open={open === "image"} onOpenChange={(o) => setOpen(o ? "image" : null)} kind="image" onPick={([a]) => set({ imageId: a })} />
+      <MediaPicker open={open === "cover"} onOpenChange={(o) => setOpen(o ? "cover" : null)} kind="image" onPick={([a]) => void chooseCover(a)} />
       <PagePicker open={open === "merge"} onOpenChange={(o) => setOpen(o ? "merge" : null)} title="Add this page’s text to the end of…" canCreate={false} exclude={[id]} onPick={(t) => void act(async () => { router.push(`/e/${t.id}`); await mergePage(id, t.id); toast({ title: `Merged into ${t.title}`, description: "The old page is in the trash." }); }, "The pages weren’t merged")} />
       <Dialog open={open === "type"} onOpenChange={(o) => setOpen(o ? "type" : null)} title="Change the type" description="The text, links and history stay. Facts the new type doesn’t have are hidden, not lost.">
         <Combobox label="Type" placeholder="Choose a type" empty="No type has that name." value={data.entry.typeId} options={types.filter((t) => standsAlone(t)).map((t) => ({ value: t.id, label: t.name }))} onChange={(t) => { setOpen(null); void act(() => changeType(id, t), "The type wasn’t changed"); }} />

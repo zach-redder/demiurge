@@ -8,7 +8,7 @@ export const icons = {
   graph: P.GraphIcon, handshake: P.HandshakeIcon, heart: P.HeartIcon, hourglass: P.HourglassIcon, house: P.HouseIcon, image: P.ImageIcon, infinity: P.InfinityIcon, key: P.KeyIcon,
   leaf: P.LeafIcon, lightbulb: P.LightbulbIcon, lightning: P.LightningIcon, link: P.LinkIcon, map: P.MapTrifoldIcon, mask: P.MaskHappyIcon, microphone: P.MicrophoneIcon, moon: P.MoonIcon, mountains: P.MountainsIcon,
   music: P.MusicNotesIcon, note: P.NotePencilIcon, palette: P.PaletteIcon, path: P.PathIcon, planet: P.PlanetIcon, plus: P.PlusIcon, puzzle: P.PuzzlePieceIcon, question: P.QuestionIcon, quotes: P.QuotesIcon,
-  rocket: P.RocketLaunchIcon, scales: P.ScalesIcon, scroll: P.ScrollIcon, search: P.MagnifyingGlassIcon, shield: P.ShieldIcon, skull: P.SkullIcon, sparkle: P.SparkleIcon, stack: P.StackIcon, star: P.StarIcon, sun: P.SunIcon,
+  rocket: P.RocketLaunchIcon, scales: P.ScalesIcon, scroll: P.ScrollIcon, search: P.MagnifyingGlassIcon, shield: P.ShieldIcon, skull: P.SkullIcon, sparkle: P.SparkleIcon, stack: P.StackIcon, star: P.StarIcon, strategy: P.StrategyIcon, sun: P.SunIcon,
   sword: P.SwordIcon, swap: P.ArrowsLeftRightIcon, tag: P.TagIcon, translate: P.TranslateIcon, trash: P.TrashIcon, tray: P.TrayIcon, tree: P.TreeIcon, user: P.UserCircleIcon, users: P.UsersThreeIcon, video: P.VideoIcon, waves: P.WavesIcon, wrench: P.WrenchIcon,
 };
 export type IconName = keyof typeof icons;

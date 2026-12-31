@@ -154,9 +154,9 @@ export const filesIn = (d: Drawing | null | undefined) => new Set(d ? [...(d.gro
 export const wordsOn = (d: Drawing | null | undefined) => (d ? itemsIn(d).flatMap((i) => (i.t === "label" ? [i.text] : [])).join(" ") : "");
 
 /** Steps back and forward through a drawing. Changes with the same `run` in a row, such as a drag, are one step. */
-export type Past = { now: Drawing; back: Drawing[]; ahead: Drawing[]; run: string | null };
+export type Past<T = Drawing> = { now: T; back: T[]; ahead: T[]; run: string | null };
 const STEPS = 300;
-export const pastOf = (now: Drawing): Past => ({ now, back: [], ahead: [], run: null });
-export const step = (p: Past, next: Drawing, run: string | null = null): Past => (next === p.now ? p : { now: next, back: run && run === p.run ? p.back : [...p.back.slice(-STEPS + 1), p.now], ahead: [], run });
-export const undo = (p: Past): Past => (p.back.length ? { now: p.back.at(-1)!, back: p.back.slice(0, -1), ahead: [p.now, ...p.ahead], run: null } : p);
-export const redo = (p: Past): Past => (p.ahead.length ? { now: p.ahead[0], back: [...p.back, p.now], ahead: p.ahead.slice(1), run: null } : p);
+export const pastOf = <T,>(now: T): Past<T> => ({ now, back: [], ahead: [], run: null });
+export const step = <T,>(p: Past<T>, next: T, run: string | null = null): Past<T> => (next === p.now ? p : { now: next, back: run && run === p.run ? p.back : [...p.back.slice(-STEPS + 1), p.now], ahead: [], run });
+export const undo = <T,>(p: Past<T>): Past<T> => (p.back.length ? { now: p.back.at(-1)!, back: p.back.slice(0, -1), ahead: [p.now, ...p.ahead], run: null } : p);
+export const redo = <T,>(p: Past<T>): Past<T> => (p.ahead.length ? { now: p.ahead[0], back: [...p.back, p.now], ahead: p.ahead.slice(1), run: null } : p);

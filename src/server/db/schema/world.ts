@@ -3,7 +3,9 @@ import { boolean, customType, date, index, integer, jsonb, pgTable, text, timest
 import type { Accent } from "@/components/ui/cx";
 import type { Canon, CreditKind, FieldKind, FieldOptions, FlagKind, FlagPlace, LinkOrigin, Snapshot, ViewFilters } from "@/lib/world";
 import type { Calendar, Times, WorldDate } from "@/lib/calendar";
+import type { Board } from "@/lib/board";
 import type { Drawing } from "@/lib/chart";
+import type { Cover } from "@/lib/tint";
 import type { Doc } from "@/lib/doc";
 import type { Look, MapSettings, Orbit, PathLook, PathPoint, RegionShape, Shape, StateLook, Vec, ViewData } from "@/lib/map";
 import type { Slot, Work } from "@/lib/work";
@@ -76,9 +78,16 @@ export const entries = pgTable("entries", {
   words: integer().notNull().default(0),
   /** What a 2D map is made of. */
   drawing: jsonb().$type<Drawing>(),
+  /** What an idea board holds. */
+  board: jsonb().$type<Board>(),
   accent: text().$type<Accent>(),
   icon: text(),
   imageId: uuid(),
+  /** The wide picture at the top, and the color it gives the page. */
+  cover: jsonb().$type<Cover>(),
+  /** When its text was last written in, and how far into the text that was. */
+  writtenAt: time(),
+  stoppedAt: integer(),
   version: integer().notNull().default(1),
   pinnedAt: time(),
   importBatchId: uuid(),
@@ -87,6 +96,7 @@ export const entries = pgTable("entries", {
 }, (t) => [
   index("idx_entries_type_id").on(t.typeId).where(live(t)),
   index("idx_entries_updated_at").on(t.universeId, t.updatedAt.desc()).where(live(t)),
+  index("idx_entries_written_at").on(t.universeId, t.writtenAt.desc()).where(sql`${t.writtenAt} is not null and ${t.deletedAt} is null`),
   index("idx_entries_deleted").on(t.deletedAt).where(sql`${t.deletedAt} is not null`),
   index("idx_entries_search").using("gin", t.search),
   index("idx_entries_title_trgm").using("gin", t.title.op("gin_trgm_ops")),

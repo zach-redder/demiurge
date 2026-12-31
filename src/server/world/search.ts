@@ -41,7 +41,7 @@ export async function searchEntries(db: Tx, universeId: string, f: ViewFilters &
   const rank = sql`case when ${name} = ${q.toLowerCase()} then 0 when ${name} like ${`${like}%`} then 1 when ${name} like ${`%${like}%`} then 2 when lower(join_text(${entries.aliases})) like ${`%${like}%`} then 3 ${query ? sql`when ${entries.search} @@ ${ts} then 4` : sql``} else 5 end`;
   const order = f.sort === "title" ? [asc(name)] : q && f.sort !== "recent" ? [rank, ...(query ? [desc(sql`ts_rank(${entries.search}, ${ts})`)] : []), desc(entries.updatedAt)] : [desc(entries.updatedAt)];
   const rows = await db.select({
-    id: entries.id, title: entries.title, summary: entries.summary, canon: entries.canon, accent: entries.accent, icon: entries.icon, imageId: entries.imageId,
+    id: entries.id, title: entries.title, summary: entries.summary, canon: entries.canon, accent: entries.accent, icon: entries.icon, imageId: entries.imageId, cover: entries.cover,
     typeId: entries.typeId, updatedAt: entries.updatedAt, pinnedAt: entries.pinnedAt, aliases: entries.aliases,
     excerpt: query ? sql<string | null>`case when to_tsvector('english', ${entries.bodyText}) @@ ${ts} then ts_headline('english', ${entries.bodyText}, ${ts}, 'StartSel=⟦, StopSel=⟧, MaxWords=24, MinWords=12, MaxFragments=1') end` : sql<null>`null`,
     total: sql<number>`count(*) over ()::int`,
@@ -82,7 +82,7 @@ export async function graph(db: Tx, universeId: string, center?: string, depth =
     ids = [...reached];
   }
   const nodes = await db.select({ id: entries.id, title: entries.title, typeId: entries.typeId, accent: entries.accent, canon: entries.canon }).from(entries).innerJoin(entryTypes, eq(entryTypes.id, entries.typeId))
-    .where(and(eq(entries.universeId, universeId), isNull(entries.deletedAt), ids ? inArray(entries.id, ids) : sql`${entryTypes.key} not in ('asset', 'inbox') and ${entryTypes.layout} <> 'part'`));
+    .where(and(eq(entries.universeId, universeId), isNull(entries.deletedAt), ids ? inArray(entries.id, ids) : sql`${entryTypes.key} not in ('asset', 'inbox') and ${entryTypes.layout} not in ('part', 'board')`));
   const there = new Set(nodes.map((n) => n.id));
   const rows = await db.select({ source: links.sourceId, target: links.targetId, relationId: links.relationTypeId }).from(links).where(and(eq(links.universeId, universeId), isNull(links.deletedAt), ids ? inArray(links.sourceId, ids) : undefined));
   const edges = [...new Map(rows.filter((r) => there.has(r.source) && there.has(r.target)).map((r) => [`${r.source}${r.target}${r.relationId}`, r])).values()];

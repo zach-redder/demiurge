@@ -93,7 +93,7 @@ An empty list is a good answer. ${MATERIAL}`;
 export async function pagesIn(w: World, id: string, signal?: AbortSignal): Promise<{ pages: Proposed[]; cost: number }> {
   const [entry, types, named] = await Promise.all([getEntry(w.db, id), getTypes(w.db, w.universeId), namedPages(w)]); if (!entry) throw new NotFound();
   if (!entry.bodyText.trim()) return { pages: [], cost: 0 };
-  const usable = types.filter((t) => !["part", "asset", "style", "chart"].includes(t.layout) && !["inbox", "brainstorm", "research", "creator", "scene_idea", "universe", "piece", "series", "phase", "thread", "reveal"].includes(t.key ?? "")), text = entry.bodyText.slice(0, 200_000), here = [...new Set(findNames(text, named).map((f) => f.text))];
+  const usable = types.filter((t) => !["part", "asset", "style", "chart", "board"].includes(t.layout) && !["inbox", "brainstorm", "research", "creator", "scene_idea", "universe", "piece", "series", "phase", "thread", "reveal"].includes(t.key ?? "")), text = entry.bodyText.slice(0, 200_000), here = [...new Set(findNames(text, named).map((f) => f.text))];
   const { data, cost } = await shaped(w.db, "pages", pageShape, { system: PAGES, text: `Types: ${usable.map((t) => t.name).join("; ")}\nKnown names: ${inside(here.join("; ")) || "none"}\n\n<text>\n${inside(text)}\n</text>` }, { effort: "low", signal });
   const taken = new Set(named.flatMap((n) => n.names.map((x) => evenly(x).toLowerCase()))), seen = new Set<string>();
   return { cost, pages: data.pages.slice(0, 40).flatMap((p) => {

@@ -42,11 +42,11 @@ export function HitRow({ hit, note }: { hit: Brief & { excerpt?: string | null }
 }
 
 /** Finds a page by name, or makes one on the spot. */
-export function PagePicker({ open, onOpenChange, title, onPick, filters = {}, exclude = [], createAs, canCreate = true }: {
+export function PagePicker({ open, onOpenChange, title, onPick, filters = {}, exclude = [], createAs, canCreate = true, start = "" }: {
   open: boolean; onOpenChange: (o: boolean) => void; title: string; onPick: (entry: { id: string; title: string }) => void;
-  filters?: ViewFilters; exclude?: string[]; createAs?: string[]; canCreate?: boolean;
+  filters?: ViewFilters; exclude?: string[]; createAs?: string[]; canCreate?: boolean; /** What to look for at first */ start?: string;
 }) {
-  const [q, setQ] = useState(""), [choosing, setChoosing] = useState(false), [error, setError] = useState(false);
+  const [q, setQ] = useState(start), [choosing, setChoosing] = useState(false), [error, setError] = useState(false);
   const { types } = useWorld(), { items, loading, failed } = useSearch(q, filters, open), name = q.trim();
   const shown = items.filter((i) => !exclude.includes(i.id)), exact = items.some((i) => i.title.toLowerCase() === name.toLowerCase());
   const done = (e: { id: string; title: string }) => { onOpenChange(false); setQ(""); setChoosing(false); onPick(e); };
@@ -58,7 +58,8 @@ export function PagePicker({ open, onOpenChange, title, onPick, filters = {}, ex
         <RDialog.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <RDialog.Content {...returnFocus} aria-describedby={undefined} className={cx(dialogBox, "max-w-palette overflow-hidden")}>
           <RDialog.Title className="px-4 pt-4 text-ui-sm font-medium">{choosing ? `What is “${name}”?` : title}</RDialog.Title>
-          <Command label={title} shouldFilter={choosing} loop>
+          {/* A list of its own for each step: the name typed in the first must not filter the types in the second. */}
+          <Command key={choosing ? "type" : "page"} label={title} shouldFilter={choosing} loop>
             {!choosing && (
               <div className="flex items-center gap-3 border-b px-4">
                 <MagnifyingGlassIcon aria-hidden className="size-icon text-muted" />

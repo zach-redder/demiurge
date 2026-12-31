@@ -64,3 +64,46 @@ test("reading starts where the selection is, and a browser without voices says s
   await voices(page); await make(page, "term", "Test Heard From"); await write(page, 1); await editor(page).locator("p").nth(2).click({ clickCount: 3 }); await page.getByRole("toolbar", { name: "Format" }).getByRole("button", { name: "Read aloud from here" }).click(); await expect(editor(page).locator(".spoken")).toHaveText(lines[2]);
   const context = await browser.newContext({ storageState: ".local/e2e-state.json" }), silent = await context.newPage(); await voices(silent, []); await make(silent, "term", "Test Unheard"); await write(silent, 1); await silent.keyboard.press("Alt+r"); await expect(silent.getByRole("region", { name: "Reading aloud" })).toContainText("no voices"); await context.close();
 });
+
+/** A made-up picture in two colors, as a file */
+async function painted(page: Page, top: string, bottom: string) {
+  const data = await page.evaluate(([a, b]) => { const c = document.createElement("canvas"); c.width = 1600; c.height = 900; const g = c.getContext("2d")!, l = g.createLinearGradient(0, 0, 0, 900); l.addColorStop(0, a); l.addColorStop(1, b); g.fillStyle = l; g.fillRect(0, 0, 1600, 900); g.fillStyle = a; g.beginPath(); g.arc(1150, 420, 210, 0, 7); g.fill(); return c.toDataURL("image/png").split(",")[1]; }, [top, bottom]);
+  return { name: "painted.png", mimeType: "image/png", buffer: Buffer.from(data, "base64") };
+}
+const cover = (page: Page) => page.locator("main .cover-light img").filter({ visible: true }), tint = (page: Page) => page.locator("main").filter({ visible: true }).evaluate((e) => getComputedStyle(e).getPropertyValue("--accent").trim());
+
+test("a cover gives its page a face and a color, can be moved and taken away again", async ({ page }) => {
+  const id = await make(page, "world", "Test Ossa"), plain = await tint(page); await page.getByRole("button", { name: "Add a cover" }).click();
+  await saves(page, async () => page.getByRole("dialog").locator("input[type=file]").setInputFiles(await painted(page, "#c8783c", "#5a2f1a"))); await expect(cover(page)).toBeVisible(); await expect(page.getByRole("dialog")).toBeHidden();
+  const warm = await tint(page); expect(warm).toMatch(/^#[0-9a-f]{6}$/); expect(warm).not.toBe(plain); expect(parseInt(warm.slice(1, 3), 16)).toBeGreaterThan(parseInt(warm.slice(5, 7), 16) + 30);
+  await page.getByLabel("Summary").fill("A dry world of terraces and wind."); await saved(page); await page.waitForTimeout(1500); await page.mouse.move(5, 500); await shot(page, "cover"); await clean(page);
+  await page.getByRole("button", { name: "Page menu" }).click(); await page.getByRole("menuitem", { name: "Move the cover", exact: true }).click(); await saves(page, () => page.getByRole("slider", { name: "Height of the cover picture" }).fill("12")); await shot(page, "cover-move"); await page.getByRole("button", { name: "Done" }).click();
+  await page.reload(); await expect(cover(page)).toHaveCSS("object-position", "50% 12%"); expect(await tint(page)).toBe(warm);
+  await page.keyboard.press("F9"); await expect(cover(page)).toBeHidden(); await page.keyboard.press("Escape"); await expect(cover(page)).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 800 }); expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375); await shot(page, "cover-phone"); await clean(page); await page.setViewportSize({ width: 1280, height: 800 });
+  await saves(page, async () => { await page.getByRole("button", { name: "Page menu" }).click(); await page.getByRole("menuitem", { name: "Remove the cover" }).click(); }); await expect(cover(page)).toHaveCount(0); await saves(page, () => page.getByRole("button", { name: "Undo" }).click()); await expect(cover(page)).toBeVisible();
+  expect((await page.request.get(`/api/entries/${id}`)).status()).toBeLessThan(500);
+});
+
+test("Continue on Home goes back to the very line where the writing stopped", async ({ page }) => {
+  await make(page, "term", "Test Continue"); await saves(page, () => write(page, 8)); const middle = editor(page).locator("> p").nth(12); await middle.click(); await page.keyboard.press("End"); await saves(page, () => page.keyboard.type(" And then the kiln spoke."));
+  await page.getByRole("link", { name: "Home" }).first().click(); const card = page.getByRole("link", { name: /Continue Test Continue/ }); await expect(card).toContainText("And then the kiln spoke."); await page.waitForTimeout(400); await shot(page, "continue"); await clean(page);
+  await card.click(); await expect(editor(page)).toBeFocused(); await expect.poll(() => caretAt(page)).toBeGreaterThan(0.4); await expect.poll(() => caretAt(page)).toBeLessThan(0.5); expect(page.url()).not.toContain("#");
+  await saves(page, () => page.keyboard.type(" Twice.")); await expect(middle).toContainText("And then the kiln spoke. Twice.");
+});
+
+test("Continue opens a scene in its workspace, at the same place", async ({ page, request }) => {
+  const { items } = (await (await request.get("/api/search", { params: { q: "The Warden of Cinderwick" } })).json()) as { items: { id: string; title: string }[] }, root = items.find((i) => i.title === "The Warden of Cinderwick")!.id, id = crypto.randomUUID();
+  expect((await request.post(`/api/work/${root}`, { data: { op: "part.add", id, parentId: root, type: "scene", title: "Test Continue here" } })).ok()).toBe(true);
+  await page.goto(`/e/${root}/work?part=${id}`); const text = page.getByRole("textbox", { name: "Text of Test Continue here" }); await text.click(); await saves(page, () => page.keyboard.type("The lamp went out and nobody lit it."));
+  await page.goto("/"); const card = page.getByRole("link", { name: /Continue/ }).filter({ hasText: "Test Continue here" }).first(); await expect(card).toContainText("nobody lit it."); await card.click();
+  await expect(page).toHaveURL(new RegExp(`/e/${root}/work`)); await expect(text).toBeFocused(); await page.keyboard.type(" Not yet."); await expect(text).toHaveText("The lamp went out and nobody lit it. Not yet."); await saved(page);
+});
+
+test("a card's picture grows into its page, and only when motion is wanted", async ({ page, browser }) => {
+  const id = await make(page, "character", "Test Ilse"); await page.getByRole("button", { name: "Page menu" }).click(); await page.getByRole("menuitem", { name: "Add an image" }).click(); await saves(page, async () => page.getByRole("dialog").locator("input[type=file]").setInputFiles(await painted(page, "#6f8fc8", "#1d2a4a")));
+  const watch = async (p: Page) => p.evaluate(() => { const w = window as unknown as { seen: string[] }; w.seen = []; const was = document.startViewTransition.bind(document); document.startViewTransition = ((x: never) => { const t = was(x); void t.ready.then(() => { for (const a of document.getAnimations()) { const e = a.effect as KeyframeEffect; if (e.pseudoElement?.includes("face-")) w.seen.push(`${e.pseudoElement} ${e.getTiming().duration}`); } }, () => {}); return t; }) as typeof document.startViewTransition; });
+  await page.goto("/characters"); const card = page.locator(`a[href="/e/${id}"]`).last(); await expect(card.locator("img")).toBeVisible(); await shot(page, "card-picture"); await watch(page); await card.click(); await expect(title(page)).toHaveValue("Test Ilse");
+  const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen); expect(seen.some((s) => s.includes(`::view-transition-group(face-${id})`))).toBe(true); expect(seen.every((s) => s.endsWith(" 250"))).toBe(true);
+  const still = await browser.newContext({ storageState: ".local/e2e-state.json", reducedMotion: "reduce" }), p = await still.newPage(); await p.goto("/characters"); await p.getByRole("button", { name: "Capture an idea" }).waitFor(); await watch(p); await p.locator(`a[href="/e/${id}"]`).last().click(); await expect(title(p)).toHaveValue("Test Ilse"); expect((await p.evaluate(() => (window as unknown as { seen: string[] }).seen)).every((s) => s.endsWith(" 0"))).toBe(true); await still.close();
+});

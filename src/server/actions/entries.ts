@@ -68,10 +68,11 @@ export const restoreVersion = ownerAction(async (revisionId: string) => { const 
 
 export const linkPages = ownerAction(async (input: { sourceId: string; targetId: string; relationTypeId: string; note: string; backwards: boolean }) => {
   const { backwards, sourceId, targetId, ...rest } = z.object({ sourceId: s.id, targetId: s.id, relationTypeId: s.id, note: z.string().max(1000), backwards: z.boolean() }).parse(input), { db, universeId } = await here();
-  await e.addLink(db, { universeId, ...rest, ...(backwards ? { sourceId: targetId, targetId: sourceId } : { sourceId, targetId }) });
-  refresh();
+  const link = await e.addLink(db, { universeId, ...rest, ...(backwards ? { sourceId: targetId, targetId: sourceId } : { sourceId, targetId }) });
+  refresh(); return link;
 });
 export const unlinkPages = ownerAction(async (linkId: string) => { const { db } = await here(); await e.removeLink(db, s.id.parse(linkId)); refresh(); });
+export const relinkPages = ownerAction(async (linkId: string) => { const { db } = await here(), id = await e.restoreLink(db, s.id.parse(linkId)); refresh(); return id; });
 export const describeConnection = ownerAction(async (linkId: string, about: { note: string; starts: WorldDate | null; ends: WorldDate | null }) => {
   const { db } = await here();
   await e.describeLink(db, s.id.parse(linkId), z.object({ note: z.string().max(1000), starts: s.worldDate.nullable(), ends: s.worldDate.nullable() }).parse(about));

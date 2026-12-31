@@ -112,6 +112,9 @@
   --spacing-slate: 720px;
   --spacing-slate-low: 560px;
   --spacing-lane: 160px;
+  /* The wide picture at the top of a page, and where the title begins on its faded part */
+  --spacing-cover: clamp(208px, 44dvh, 432px);
+  --spacing-under-cover: clamp(136px, 30dvh, 296px);
   --container-dialog: 480px;
   --container-palette: 640px;
   --container-measure: 68ch;

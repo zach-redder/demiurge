@@ -19,6 +19,7 @@ import { NewPageDialog } from "@/components/world/new-page";
 import { Palette } from "@/components/world/palette";
 import { followPresenting, present, usePresenting } from "@/components/world/presenting";
 import { useToast } from "@/components/ui/toast";
+import { arrived } from "@/components/world/travel";
 import { popupOpen } from "@/components/ui/popup-open";
 import { wide } from "@/components/ui/wide";
 import { toParams } from "@/lib/api";
@@ -184,7 +185,7 @@ export function Shell({ panels: initial, children }: { panels: Panels; children:
   const side = beside ? <Beside id={beside} onClose={() => setBeside(null)} /> : assist ? <AssistantPanel tab={assist} onTab={setAssist} onClose={() => setAssist(null)} /> : <Tabs label="About this page" tabs={tabs ?? noPage} />;
   return (
     <ShellContext value={shell}>
-    <div data-presenting={presenting || undefined} data-writing={focus || undefined} className="flex min-h-dvh">
+    <div data-presenting={presenting || undefined} data-writing={focus || undefined} onClickCapture={arrived} onKeyDownCapture={arrived} className="flex min-h-dvh">
       {focus && <EdgeSky />}
       <a href="#main" className="sr-only z-50 rounded-control bg-overlay px-4 py-2 focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Skip to the page</a>
       <aside aria-label="Sidebar" className={`print:hidden sticky top-0 flex h-dvh shrink-0 flex-col border-r bg-panel max-md:hidden ${focus ? "hidden" : "animate-fade-in"} ${panels.sidebar ? "w-sidebar" : "w-rail"}`}>

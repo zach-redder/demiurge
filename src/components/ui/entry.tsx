@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { CircleDashedIcon, CircleHalfIcon, CircleIcon, MinusCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import type { Canon } from "@/lib/world";
 import { titleFace } from "@/lib/title-face";
@@ -59,10 +59,10 @@ export function EntryTitle({ title, type, size = "sm", as: As = "h3", className 
   return <As className={cx("font-semibold", face === "display" ? "font-display" : "font-reading", titleSizes[size][face], className)}>{title}</As>;
 }
 
-export function EntrySummary({ title, type, summary, canon }: { title: string; type: TypeLook; summary: string; canon: Canon }) {
+export function EntrySummary({ title, type, summary, canon, face }: { title: string; type: TypeLook; summary: string; canon: Canon; /** Its picture, in place of the type's mark */ face?: ReactNode }) {
   return (
     <div className="flex gap-3">
-      <TypeMark type={type} />
+      {face ?? <TypeMark type={type} />}
       <div className="min-w-0 grow">
         <EntryTitle title={title} type={type} className={canon === "Retired" ? "text-muted line-through decoration-faint" : undefined} />
         <p className="mt-1 text-ui-sm text-muted">{summary}</p>
@@ -75,8 +75,8 @@ export function EntrySummary({ title, type, summary, canon }: { title: string; t
   );
 }
 
-export const EntryCard = ({ href, ...entry }: { href: string } & Parameters<typeof EntrySummary>[0]) => (
-  <Link href={href} data-accent={entry.type.accent} className="accent-light block rounded-card border bg-panel p-4 shadow-lit transition hover:border-accent-line hover:bg-raised hover:shadow-glow active:translate-y-px">
+export const EntryCard = ({ href, tint, onClick, ...entry }: { href: string; /** Its cover's color */ tint?: string; onClick?: (e: MouseEvent) => void } & Parameters<typeof EntrySummary>[0]) => (
+  <Link href={href} onClick={onClick} style={tint ? ({ "--accent": tint } as React.CSSProperties) : undefined} data-accent={entry.type.accent} className="accent-light block rounded-card border bg-panel p-4 shadow-lit transition hover:border-accent-line hover:bg-raised hover:shadow-glow active:translate-y-px">
     <EntrySummary {...entry} />
   </Link>
 );

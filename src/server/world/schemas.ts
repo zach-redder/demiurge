@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { chartFonts, chartKinds, inks, lineStyles, textures, type ChartFont, type ChartKind, type Drawing, type LineStyle, type Texture } from "@/lib/chart";
+import type { Board } from "@/lib/board";
 import type { Doc } from "@/lib/doc";
+import type { Cover } from "@/lib/tint";
 import { cardFrames, workspaces, type CardFrame, type Workspace } from "@/lib/work";
 import { canons, credits, fieldKinds, flagKinds, flagPlaces, type FieldKind, type FlagKind, type CreditKind, type ViewFilters } from "@/lib/world";
 
@@ -53,9 +55,18 @@ export const drawing = z.strictObject({
   layers: z.array(z.strictObject({ id: named, name: line(120), hidden: z.boolean(), locked: z.boolean(), opacity: share, items: z.array(item).max(10_000) })).max(100),
 }) satisfies z.ZodType<Drawing>;
 
+const place = { id: named, at: spot, w: z.number().min(20).max(4000) };
+export const board = z.strictObject({
+  cards: z.array(z.discriminatedUnion("t", [
+    z.strictObject({ ...place, t: z.literal("page"), entryId: id }), z.strictObject({ ...place, t: z.literal("picture"), file: id, h: z.number().min(10).max(20_000) }), z.strictObject({ ...place, t: z.literal("note"), text: line(10_000), accent: accent.nullable() }),
+  ])).max(2000),
+  lines: z.array(z.strictObject({ id: named, from: named, to: named, label: line(500) })).max(5000),
+}) satisfies z.ZodType<Board>;
+export const cover = z.strictObject({ id, y: z.number().min(0).max(100), tint: z.string().regex(/^#[0-9a-f]{6}$/) }) satisfies z.ZodType<Cover>;
+
 export const patch = z.strictObject({
   title: line(500), aliases: z.array(line(300)).max(100), summary: line(4000), body: doc.nullable(), fields: z.record(id, z.union([line(50_000), z.number(), z.boolean(), z.null()])),
-  authorNotes: line(200_000), times, work, drawing, canon: z.enum(canons), typeId: id, accent: accent.nullable(), icon: line(40).nullable(), imageId: id.nullable(),
+  authorNotes: line(200_000), times, work, drawing, board, canon: z.enum(canons), typeId: id, accent: accent.nullable(), icon: line(40).nullable(), imageId: id.nullable(), cover: cover.nullable(),
 }).partial();
 export const save = z.strictObject({ version: z.number().int().positive(), patch: patch.optional(), links: z.record(id, z.array(id).max(500)).optional(), day: day.optional() });
 

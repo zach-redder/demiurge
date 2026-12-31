@@ -1,4 +1,5 @@
 import type { Times } from "./calendar";
+import type { Board } from "./board";
 import type { Drawing } from "./chart";
 import type { Doc } from "./doc";
 import type { Work, Workspace } from "./work";
@@ -33,6 +34,7 @@ export type Snapshot = {
   work?: Work;
   /** Only for 2D maps. */
   drawing?: Drawing;
+  board?: Board;
 };
 
 export type ViewFilters = { q?: string; type?: string[]; tag?: string[]; canon?: Canon[]; linksTo?: string; section?: string; sort?: "recent" | "title" };

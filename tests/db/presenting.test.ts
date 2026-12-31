@@ -79,6 +79,14 @@ describe("what a presentation can see", () => {
   });
 });
 
+it("shows covers, but no idea board and not where the writing stopped", async () => {
+  const pages = await Promise.all(["Seen cover", "Hidden cover"].map(async (n) => { const id = await make("asset", n); return (await t.db.insert(assets).values({ entryId: id, kind: "image", path: "assets/x.png" }).returning())[0]; })), cover = (i: number) => ({ id: pages[i].id, y: 50, tint: "#d0a070" });
+  const [open, other] = [await make("world", "Ossa"), await make("world", "Vail")]; await saveEntry(t.db, open, 1, { cover: cover(0), body: says(words("Sand.")) }); await saveEntry(t.db, other, 1, { cover: cover(1) }); await setLinkField(t.db, reveal, (await getEntry(t.db, reveal))!.version, field("reveal", "hides"), [villain, pages[1].entryId]);
+  const board = await make("board", "BOARD-SECRET", { board: { cards: [{ id: "1", t: "note", at: [0, 0], w: 200, text: "GUESS-SECRET", accent: null }, { id: "2", t: "page", at: [0, 0], w: 200, entryId: open }], lines: [] } });
+  expect((await getEntry(t.db, open))!.writtenAt).toBeInstanceOf(Date); expect(await getEntry(seen, open)).toMatchObject({ cover: cover(0), writtenAt: null, stoppedAt: null }); expect((await getEntry(seen, other))!.cover).toBeNull();
+  expect(await getEntry(seen, board)).toBeFalsy(); expect(await linksOf(seen, open)).toEqual([]); expect((await everything()).match(/[A-Z]+-SECRET/g) ?? []).toEqual([]);
+});
+
 it("the screens everyone meets read well through the views", async () => { expect((await listTags(seen, u)).map((x) => x.name)).toEqual(["shared"]); expect((await homeData(seen, u)).inbox).toBe(0); expect((await loadMap(seen, u)).entries.map((e) => e.title)).not.toContain("VILLAIN-SECRET"); });
 
 describe("what a presentation can't do", () => {

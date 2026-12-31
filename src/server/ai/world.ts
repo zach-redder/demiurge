@@ -23,7 +23,7 @@ export type World = { db: Tx; universeId: string };
 /** Every page a text could name, with its other names. Files, notes and parts of pieces aren't names readers meet. */
 export async function namedPages({ db, universeId }: World): Promise<Named[]> {
   const rows = await db.select({ id: entries.id, title: entries.title, aliases: entries.aliases }).from(entries).innerJoin(entryTypes, eq(entryTypes.id, entries.typeId))
-    .where(and(eq(entries.universeId, universeId), isNull(entries.deletedAt), sql`${entryTypes.layout} not in ('part', 'asset', 'style', 'chart')`, sql`${entryTypes.key} not in ('inbox', 'brainstorm', 'research', 'creator', 'scene_idea')`));
+    .where(and(eq(entries.universeId, universeId), isNull(entries.deletedAt), sql`${entryTypes.layout} not in ('part', 'asset', 'style', 'chart', 'board')`, sql`${entryTypes.key} not in ('inbox', 'brainstorm', 'research', 'creator', 'scene_idea')`));
   return rows.map((r) => ({ id: r.id, names: [r.title, ...r.aliases] }));
 }
 

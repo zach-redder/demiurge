@@ -1,10 +1,12 @@
 import type { Times } from "./calendar";
+import type { Board } from "./board";
 import type { Drawing } from "./chart";
 import type { Doc } from "./doc";
+import type { Cover } from "./tint";
 import type { Work } from "./work";
 
 export type Patch = Partial<{
-  title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, string | number | boolean | null>; authorNotes: string; times: Times; canon: string; accent: string | null; icon: string | null; imageId: string | null; work: Work; drawing: Drawing;
+  title: string; aliases: string[]; summary: string; body: Doc | null; fields: Record<string, string | number | boolean | null>; authorNotes: string; times: Times; canon: string; accent: string | null; icon: string | null; imageId: string | null; cover: Cover | null; work: Work; drawing: Drawing; board: Board;
 }>;
 export type Change = { patch: Patch; links: Record<string, string[]> };
 export type SaveStatus = "saved" | "saving" | "offline" | "conflict" | "gone" | "refused";
@@ -46,6 +48,8 @@ export class Autosaver {
   private newest = 0;
   constructor(private o: Options) { this.version = o.version; }
 
+  /** Who to tell once the server has it */
+  tell(onSaved: (change: Change) => void) { this.o.onSaved = onSaved; }
   get unsaved() { return Boolean(this.body || this.sending) || !isEmpty(this.waiting); }
   private set(status: SaveStatus) { if (status !== this.status) { this.status = status; this.o.onStatus(status); } }
 

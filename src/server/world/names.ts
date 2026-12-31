@@ -19,7 +19,7 @@ export async function namesOf(db: Tx, universeId: string, o: { typeIds: string[]
 /** Two pages that nothing joins yet. The same pair for the same seed, so it can stay up all day. */
 export async function strangers(db: Tx, universeId: string, seed: string): Promise<[Brief, Brief] | null> {
   const rows = await db.select({ id: entries.id, typeId: entries.typeId }).from(entries).innerJoin(entryTypes, eq(entryTypes.id, entries.typeId))
-    .where(and(eq(entries.universeId, universeId), isNull(entries.deletedAt), sql`${entries.title} <> ''`, sql`${entries.canon} <> 'Retired'`, sql`${entryTypes.layout} not in ('part', 'asset', 'style', 'chart')`, sql`coalesce(${entryTypes.key}, '') not in ('inbox', 'brainstorm', 'research', 'creator', 'universe', 'phase', 'series', 'piece')`))
+    .where(and(eq(entries.universeId, universeId), isNull(entries.deletedAt), sql`${entries.title} <> ''`, sql`${entries.canon} <> 'Retired'`, sql`${entryTypes.layout} not in ('part', 'asset', 'style', 'chart', 'board')`, sql`coalesce(${entryTypes.key}, '') not in ('inbox', 'brainstorm', 'research', 'creator', 'universe', 'phase', 'series', 'piece')`))
     .orderBy(sql`md5(${entries.id}::text || ${seed})`).limit(16);
   const ids = rows.map((r) => r.id), joined = ids.length ? await db.select({ a: links.sourceId, b: links.targetId }).from(links).where(and(isNull(links.deletedAt), inArray(links.sourceId, ids), inArray(links.targetId, ids))) : [], met = new Set(joined.flatMap((l) => [`${l.a}${l.b}`, `${l.b}${l.a}`]));
   const pairs = rows.flatMap((a, i) => rows.slice(i + 1).filter((b) => !met.has(`${a.id}${b.id}`)).map((b) => [a, b] as const)), pair = pairs.find(([a, b]) => a.typeId !== b.typeId) ?? pairs[0]; if (!pair) return null;
